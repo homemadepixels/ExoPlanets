@@ -18,15 +18,15 @@
   #map canvas:first-child { cursor: grab; touch-action: none; }
   #map canvas:first-child:active { cursor: grabbing; }
   #map .overlay { pointer-events: none; }
-  #mapctl { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 6px; }
+  #mapctl { position: fixed; right: 16px; bottom: calc(var(--sheet-min, 0px) + 16px); display: flex; flex-direction: column; gap: 6px; }
   #mapctl button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
     color: var(--text); font: 600 16px/1 -apple-system, Segoe UI, sans-serif; cursor: pointer;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   #mapctl #tiltBtn { font-size: 13px; }
   #mapctl #compass { display: flex; align-items: center; justify-content: center; padding: 0; }
   #needle { transform-origin: 12px 12px; }
-  .howto { color: var(--muted); font-size: 11px; margin: -6px 0 12px; }
-  #depthPanel { position: fixed; right: 68px; bottom: 16px; width: 280px; max-height: calc(100% - 32px); overflow-y: auto;
+  .howto { color: var(--muted); font-size: 11px; margin: -6px 0 0; }
+  #depthPanel { position: fixed; left: 16px; top: 16px; width: 280px; max-height: calc(100% - var(--sheet-min, 0px) - 32px); overflow-y: auto; z-index: 6;
     background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 12px;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   #depthPanel[hidden] { display: none; }
@@ -41,11 +41,25 @@
   #depthPanel input[type=range] { width: 100%; accent-color: var(--fill); margin: 4px 0 0; }
   #dcOut { background: rgba(255,255,255,0.06); border-radius: 8px; padding: 8px; font-size: 11px; white-space: pre-wrap;
     user-select: all; margin: 10px 0 0; }
-  @media (max-width: 700px) { #depthPanel { right: 12px; left: 12px; width: auto; top: 64px; bottom: auto; max-height: 60%; } }
+  @media (max-width: 700px) { #depthPanel { right: 12px; left: 12px; width: auto; top: 12px; } }
 
-  #panel { position: fixed; top: 16px; left: 16px; width: 320px; max-height: calc(100% - 32px); overflow-y: auto;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 12px;
+  /* Bottom sheet (Material style): floats over the map, snaps between collapsed (header only)
+     and expanded (50% of the screen). The sheet is always 50% tall; collapsing slides it down. */
+  #panel { position: fixed; left: 50%; bottom: 0; width: min(720px, 100%); height: 50vh; z-index: 5;
+    display: flex; flex-direction: column;
+    transform: translate(-50%, var(--sheet-y, 0px)); transition: transform .28s cubic-bezier(.2,.8,.2,1);
+    background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0;
+    box-shadow: 0 -6px 24px rgba(0,0,0,.45);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  #panel.dragging { transition: none; }
+  #sheetHandle { flex: none; height: 24px; display: flex; align-items: center; justify-content: center;
+    cursor: grab; touch-action: none; }
+  #sheetHandle span { width: 36px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.35); }
+  #panel.dragging #sheetHandle { cursor: grabbing; }
+  .sheet-head { flex: none; padding: 0 16px 10px; touch-action: none; }
+  #panel .body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; border-top: 1px solid var(--line); }
+  #panel .body > :first-child { margin-top: 10px; }
+  @media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
   h1 { font-size: 15px; margin: 0 0 2px; letter-spacing: .02em; }
   .sub { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
   .seg { display: flex; background: rgba(255,255,255,0.06); border-radius: 9px; padding: 3px; margin-bottom: 14px; }
@@ -90,7 +104,6 @@
   #zoomMatches { flex-basis: 100%; }
   .btns button { flex: 1; border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 8px;
     padding: 7px; font: inherit; font-size: 12px; cursor: pointer; }
-  #collapse { display: none; }
 
   #card { position: fixed; right: 16px; top: 16px; width: 290px; max-height: calc(100% - 32px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line);
     border-radius: 14px; padding: 14px 16px; display: none; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
@@ -107,11 +120,7 @@
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); }
 
   @media (max-width: 700px) {
-    #panel { top: auto; bottom: 0; left: 0; right: 0; width: auto; border-radius: 14px 14px 0 0; max-height: 45%; padding: 12px 14px; }
-    #panel.min .body { display: none; }
-    #collapse { display: block; position: absolute; right: 12px; top: 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; }
     #card { left: 12px; right: 12px; top: 12px; width: auto; }
-    #mapctl { top: 12px; bottom: auto; }
   }
 </style>
 </head>
@@ -127,15 +136,17 @@
 <div id="loading">Loading map…</div>
 
 <div id="panel">
-  <button id="collapse">Hide</button>
-  <h1>Exoplanets around the Sun</h1>
-  <div class="sub" id="sub">NASA Exoplanet Archive</div>
-  <div class="body">
+  <div id="sheetHandle" role="button" tabindex="0" aria-label="Show or hide filters" aria-expanded="false"><span></span></div>
+  <div class="sheet-head" id="sheetHead">
+    <h1>Exoplanets around the Sun</h1>
+    <div class="sub" id="sub">NASA Exoplanet Archive</div>
     <div class="seg" id="views">
       <button data-view="solar" class="on">Near the Sun (20,000 ly)</button>
       <button data-view="full">Whole galaxy</button>
     </div>
     <div class="howto">Drag to move · Scroll or pinch to zoom · Right-drag or Ctrl-drag to tilt and turn · Two fingers to tilt and turn on touch</div>
+  </div>
+  <div class="body">
     <div id="filters"></div>
     <div class="counts" id="counts"></div>
     <div class="legend" id="legend"></div>
@@ -373,15 +384,61 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   controls.minPolarAngle = 0; controls.maxPolarAngle = MAX_TILT;      // tilt limits
   controls.rotateSpeed = 0.6;
 
+  // ---------- Bottom sheet ----------
+  // Two resting points: collapsed (only the handle and header show) and expanded (50% of the
+  // screen). Drag the handle or header to move it; it snaps to the nearer point, or follows a
+  // quick flick. Tapping the handle switches between the two.
+  const sheet = (() => {
+    const el = document.getElementById('panel'), handle = document.getElementById('sheetHandle');
+    const head = document.getElementById('sheetHead');
+    let minH = 0, open = false, y = 0;
+    const closedY = () => Math.max(0, el.offsetHeight - minH);
+    const setY = v => { y = Math.max(0, Math.min(closedY(), v)); el.style.setProperty('--sheet-y', y + 'px'); };
+    const snap = o => { open = o; setY(o ? 0 : closedY()); handle.setAttribute('aria-expanded', String(o)); };
+    function measure() {
+      minH = handle.offsetHeight + head.offsetHeight;
+      document.documentElement.style.setProperty('--sheet-min', minH + 'px');
+      el.classList.add('dragging'); snap(open); void el.offsetHeight; el.classList.remove('dragging');
+      return minH;
+    }
+    let drag = null;
+    const start = e => {
+      if (e.button > 0 || (e.target.closest('button') && e.target !== handle)) return;
+      drag = { id: e.pointerId, y0: e.clientY, s0: y, t0: performance.now(), last: e.clientY, lastT: performance.now(), v: 0, moved: false };
+      el.classList.add('dragging'); e.currentTarget.setPointerCapture(e.pointerId);
+    };
+    const move = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dy = e.clientY - drag.y0;
+      if (Math.abs(dy) > 4) drag.moved = true;
+      const now = performance.now();
+      drag.v = (e.clientY - drag.last) / Math.max(1, now - drag.lastT); drag.last = e.clientY; drag.lastT = now;
+      setY(drag.s0 + dy);
+    };
+    const end = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      el.classList.remove('dragging');
+      if (!drag.moved) { if (e.currentTarget === handle) snap(!open); else snap(open); }
+      else if (Math.abs(drag.v) > 0.5) snap(drag.v < 0);            // a quick flick up opens, down closes
+      else snap(y < closedY() / 2);
+      drag = null;
+    };
+    for (const t of [handle, head]) {
+      t.addEventListener('pointerdown', start); t.addEventListener('pointermove', move);
+      t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
+    }
+    handle.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); snap(!open); } });
+    return { measure };
+  })();
+
   // The open map area is the part of the screen not covered by the panel. The camera's
   // center line is aimed at the middle of that area, so the orbit point sits there.
   const view = { W: 1, H: 1, left: 0, bottom: 0, fullW: 1, fullH: 1 };
   function layout() {
-    const W = innerWidth, H = innerHeight, wide = W > 700;
-    const panel = document.getElementById('panel');
+    const W = innerWidth, H = innerHeight;
     view.W = W; view.H = H;
-    view.left = wide ? 352 : 0;
-    view.bottom = wide ? 0 : Math.min(panel.getBoundingClientRect().height, H * 0.5);
+    view.left = 0;
+    view.bottom = sheet.measure();      // the map's center sits above the collapsed sheet, and stays put as the sheet moves
     view.fullW = W + view.left; view.fullH = H + view.bottom;
     renderer.setSize(W, H);
     const dpr = renderer.getPixelRatio();
@@ -757,11 +814,6 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     }
     const size = Math.max(x1 - x0, z1 - z0, 20) * 1.15;
     flyTo({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, dist: fitDistance(size) });
-  };
-  document.getElementById('collapse').onclick = e => {
-    const pnl = document.getElementById('panel'); pnl.classList.toggle('min');
-    e.target.textContent = pnl.classList.contains('min') ? 'Show filters' : 'Hide';
-    layout();
   };
   window.addEventListener('resize', layout);
 
