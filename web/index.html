@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>ExoPlanets Map</title>
+<title>Exoplanets of the Milky Way</title>
 <style>
   :root {
     --bg: #07080c; --panel: rgba(14,16,24,0.92); --line: rgba(255,255,255,0.12);
@@ -43,9 +43,9 @@
     user-select: all; margin: 10px 0 0; }
   @media (max-width: 700px) { #depthPanel { right: 12px; left: 12px; width: auto; top: 12px; } }
 
-  /* Bottom sheet (Material style): floats over the map, snaps between collapsed (header only)
-     and expanded (50% of the screen). The sheet is always 50% tall; collapsing slides it down. */
-  #panel { position: fixed; left: 50%; bottom: 0; width: min(720px, 100%); height: 50vh; z-index: 5;
+  /* Bottom sheet (Material style): floats over the map and rests at 60% or 30% of the screen,
+     or collapsed to just the title row. The sheet is always 60% tall; lower states slide it down. */
+  #panel { position: fixed; left: 50%; bottom: 0; width: min(720px, 100%); height: 60vh; z-index: 5;
     display: flex; flex-direction: column;
     transform: translate(-50%, var(--sheet-y, 0px)); transition: transform .28s cubic-bezier(.2,.8,.2,1);
     background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0;
@@ -57,11 +57,15 @@
   #sheetHandle span { width: 36px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.35); }
   #panel.dragging #sheetHandle { cursor: grabbing; }
   .sheet-head { flex: none; padding: 0 16px 10px; touch-action: none; }
-  #panel .body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; border-top: 1px solid var(--line); }
-  #panel .body > :first-child { margin-top: 10px; }
+  /* top padding keeps the space the old detail line used, between the title and the view buttons */
+  #panel .body { flex: 1; min-height: 0; overflow-y: auto; padding: 26px 16px 16px; }
+  #panel .howto { margin: 0 0 16px; }
   @media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
-  h1 { font-size: 15px; margin: 0 0 2px; letter-spacing: .02em; }
-  .sub { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+  h1 { font-size: 15px; margin: 0; letter-spacing: .02em; }
+  .title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  #shownCount { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #shownCount b { color: var(--text); font-size: 14px; }
+  .sub { color: var(--muted); font-size: 11px; margin-top: 12px; }
   .seg { display: flex; background: rgba(255,255,255,0.06); border-radius: 9px; padding: 3px; margin-bottom: 14px; }
   .seg button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 7px 6px; border-radius: 7px;
     font: inherit; font-size: 12px; cursor: pointer; }
@@ -138,15 +142,14 @@
 <div id="panel">
   <div id="sheetHandle" role="button" tabindex="0" aria-label="Show or hide filters" aria-expanded="false"><span></span></div>
   <div class="sheet-head" id="sheetHead">
-    <h1>Exoplanets around the Sun</h1>
-    <div class="sub" id="sub">NASA Exoplanet Archive</div>
+    <div class="title-row"><h1>Exoplanets of the Milky Way</h1><span id="shownCount"></span></div>
+  </div>
+  <div class="body">
     <div class="seg" id="views">
       <button data-view="solar" class="on">Near the Sun (20,000 ly)</button>
       <button data-view="full">Whole galaxy</button>
     </div>
     <div class="howto">Drag to move · Scroll or pinch to zoom · Right-drag or Ctrl-drag to tilt and turn · Two fingers to tilt and turn on touch</div>
-  </div>
-  <div class="body">
     <div id="filters"></div>
     <div class="counts" id="counts"></div>
     <div class="legend" id="legend"></div>
@@ -155,6 +158,7 @@
       <button id="resetFilters">Reset sliders</button>
       <button id="resetView">Reset view</button>
     </div>
+    <div class="sub" id="sub">NASA Exoplanet Archive</div>
   </div>
 </div>
 
@@ -358,8 +362,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       p.match = ok;
       if (ok) match++; else if (missing) noData++;
     }
+    document.getElementById('shownCount').innerHTML = `<b>${match.toLocaleString()}</b> planets shown`;
     document.getElementById('counts').innerHTML =
-      `<div><b>${match.toLocaleString()}</b> planets shown</div>` +
       (noData ? `<div>${noData.toLocaleString()} more hidden because they have no data for ${[...names].join(', ').toLowerCase()}</div>` : '') +
       `<div>${state.hidden.toLocaleString()} always hidden: missing planet size or star temperature</div>`;
     state.filterVer++;
@@ -391,20 +395,22 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const sheet = (() => {
     const el = document.getElementById('panel'), handle = document.getElementById('sheetHandle');
     const head = document.getElementById('sheetHead');
-    let minH = 0, open = false, y = 0;
+    let minH = 0, y = 0, state = 0;                 // state: 0 = title only, 1 = 30%, 2 = 60%
     const closedY = () => Math.max(0, el.offsetHeight - minH);
+    // How far the 60%-tall sheet slides down for each resting point
+    const stops = () => [closedY(), Math.min(closedY(), el.offsetHeight - innerHeight * 0.3), 0];
     const setY = v => { y = Math.max(0, Math.min(closedY(), v)); el.style.setProperty('--sheet-y', y + 'px'); };
-    const snap = o => { open = o; setY(o ? 0 : closedY()); handle.setAttribute('aria-expanded', String(o)); };
+    const snap = st => { state = st; setY(stops()[st]); handle.setAttribute('aria-expanded', String(st > 0)); };
     function measure() {
       minH = handle.offsetHeight + head.offsetHeight;
       document.documentElement.style.setProperty('--sheet-min', minH + 'px');
-      el.classList.add('dragging'); snap(open); void el.offsetHeight; el.classList.remove('dragging');
+      el.classList.add('dragging'); snap(state); void el.offsetHeight; el.classList.remove('dragging');
       return minH;
     }
     let drag = null;
     const start = e => {
-      if (e.button > 0 || (e.target.closest('button') && e.target !== handle)) return;
-      drag = { id: e.pointerId, y0: e.clientY, s0: y, t0: performance.now(), last: e.clientY, lastT: performance.now(), v: 0, moved: false };
+      if (e.button > 0) return;
+      drag = { id: e.pointerId, y0: e.clientY, s0: y, last: e.clientY, lastT: performance.now(), v: 0, moved: false };
       el.classList.add('dragging'); e.currentTarget.setPointerCapture(e.pointerId);
     };
     const move = e => {
@@ -418,16 +424,19 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const end = e => {
       if (!drag || e.pointerId !== drag.id) return;
       el.classList.remove('dragging');
-      if (!drag.moved) { if (e.currentTarget === handle) snap(!open); else snap(open); }
-      else if (Math.abs(drag.v) > 0.5) snap(drag.v < 0);            // a quick flick up opens, down closes
-      else snap(y < closedY() / 2);
+      const st = stops();
+      if (!drag.moved) snap((state + 1) % 3);                     // tap: title only → 30% → 60% → title only
+      else if (Math.abs(drag.v) > 0.5) {                           // flick: go one step in that direction
+        const nearest = st.reduce((b, v, i) => Math.abs(v - y) < Math.abs(st[b] - y) ? i : b, 0);
+        snap(Math.max(0, Math.min(2, drag.v < 0 ? Math.max(nearest, state + 1) : Math.min(nearest, state - 1))));
+      } else snap(st.reduce((b, v, i) => Math.abs(v - y) < Math.abs(st[b] - y) ? i : b, 0));   // nearest stop
       drag = null;
     };
     for (const t of [handle, head]) {
       t.addEventListener('pointerdown', start); t.addEventListener('pointermove', move);
       t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
     }
-    handle.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); snap(!open); } });
+    handle.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); snap((state + 1) % 3); } });
     return { measure };
   })();
 
