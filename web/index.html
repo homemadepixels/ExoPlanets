@@ -70,7 +70,6 @@
   .title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   #shownCount { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   #shownCount b { color: var(--text); font-size: 14px; }
-  .sub { color: var(--muted); font-size: 11px; margin-top: 12px; }
   .seg { display: flex; background: rgba(255,255,255,0.06); border-radius: 9px; padding: 3px; margin-bottom: 14px; }
   .seg button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 7px 6px; border-radius: 7px;
     font: inherit; font-size: 12px; cursor: pointer; }
@@ -166,7 +165,6 @@
     </div>
     <div class="pane" id="pane-search" role="tabpanel" aria-labelledby="tab-search" hidden></div>
     <div class="pane" id="pane-similar" role="tabpanel" aria-labelledby="tab-similar" hidden></div>
-    <div class="sub" id="sub">NASA Exoplanet Archive</div>
   </div>
 </div>
 
@@ -921,7 +919,6 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
                dist: r.distance_ly, size: r.planet_size_earths, temp: r.star_temp_k / data.sun_temp_k, raw: r,
                wx: -r.y_ly, wy: r.z_ly, wz: -r.x_ly };
     });
-    document.getElementById('sub').textContent = `NASA Exoplanet Archive · downloaded ${data.nasa_download}`;
     document.getElementById('loading').remove();
     layout();
     const v = galaxyView();      // start with the whole galaxy in view
