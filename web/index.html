@@ -43,9 +43,10 @@
     user-select: all; margin: 10px 0 0; }
   @media (max-width: 700px) { #depthPanel { right: 12px; left: 12px; width: auto; top: 12px; } }
 
-  /* Bottom sheet (Material style): floats over the map and rests at 60% or 30% of the screen,
-     or collapsed to just the title row. The sheet is always 60% tall; lower states slide it down. */
-  #panel { position: fixed; left: 50%; bottom: 0; width: min(720px, 100%); height: 60vh; z-index: 5;
+  /* Bottom sheet (Material style): floats over the map and rests at 75% or 50% of the screen,
+     or low enough to show just the title row and the view buttons. The sheet is always 75% tall;
+     lower states slide it down. */
+  #panel { position: fixed; left: 50%; bottom: 0; width: min(720px, 100%); height: 75vh; z-index: 5;
     display: flex; flex-direction: column;
     transform: translate(-50%, var(--sheet-y, 0px)); transition: transform .28s cubic-bezier(.2,.8,.2,1);
     background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0;
@@ -395,14 +396,20 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const sheet = (() => {
     const el = document.getElementById('panel'), handle = document.getElementById('sheetHandle');
     const head = document.getElementById('sheetHead');
-    let minH = 0, y = 0, state = 0;                 // state: 0 = title only, 1 = 30%, 2 = 60%
+    const body = el.querySelector('.body'), views = document.getElementById('views');
+    let minH = 0, y = 0, state = 0;                 // state: 0 = title + view buttons, 1 = 50%, 2 = 75%
     const closedY = () => Math.max(0, el.offsetHeight - minH);
-    // How far the 60%-tall sheet slides down for each resting point
-    const stops = () => [closedY(), Math.min(closedY(), el.offsetHeight - innerHeight * 0.3), 0];
+    // How far the 75%-tall sheet slides down for each resting point
+    const stops = () => [closedY(), Math.min(closedY(), el.offsetHeight - innerHeight * 0.5), 0];
     const setY = v => { y = Math.max(0, Math.min(closedY(), v)); el.style.setProperty('--sheet-y', y + 'px'); };
-    const snap = st => { state = st; setY(stops()[st]); handle.setAttribute('aria-expanded', String(st > 0)); };
+    const snap = st => {
+      state = st; setY(stops()[st]); handle.setAttribute('aria-expanded', String(st > 0));
+      if (st === 0) body.scrollTo({ top: 0, behavior: 'smooth' });   // lowest: make sure the view buttons show
+    };
     function measure() {
-      minH = handle.offsetHeight + head.offsetHeight;
+      // Lowest position shows the handle, the title row, the gap, and the view buttons
+      const bodyPad = parseFloat(getComputedStyle(body).paddingTop);
+      minH = handle.offsetHeight + head.offsetHeight + bodyPad + views.offsetHeight + 14;
       document.documentElement.style.setProperty('--sheet-min', minH + 'px');
       el.classList.add('dragging'); snap(state); void el.offsetHeight; el.classList.remove('dragging');
       return minH;
@@ -425,7 +432,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       if (!drag || e.pointerId !== drag.id) return;
       el.classList.remove('dragging');
       const st = stops();
-      if (!drag.moved) snap((state + 1) % 3);                     // tap: title only → 30% → 60% → title only
+      if (!drag.moved) snap((state + 1) % 3);                     // tap: lowest → 50% → 75% → lowest
       else if (Math.abs(drag.v) > 0.5) {                           // flick: go one step in that direction
         const nearest = st.reduce((b, v, i) => Math.abs(v - y) < Math.abs(st[b] - y) ? i : b, 0);
         snap(Math.max(0, Math.min(2, drag.v < 0 ? Math.max(nearest, state + 1) : Math.min(nearest, state - 1))));
