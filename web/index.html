@@ -43,10 +43,10 @@
     user-select: all; margin: 10px 0 0; }
   @media (max-width: 700px) { #depthPanel { right: 12px; left: 12px; width: auto; top: 12px; } }
 
-  /* Bottom sheet (Material style): floats over the map and rests at 75% or 50% of the screen,
-     or low enough to show just the title row and the view buttons. The sheet is always 75% tall;
+  /* Bottom sheet (Material style): floats over the map and rests at 85% or 50% of the screen,
+     or low enough to show just the title row and the tabs. The sheet is always 85% tall;
      lower states slide it down. */
-  #panel { position: fixed; left: 50%; bottom: 0; width: min(720px, 100%); height: 75vh; z-index: 5;
+  #panel { position: fixed; left: 50%; bottom: 0; width: min(720px, 100%); height: 85vh; z-index: 5;
     display: flex; flex-direction: column;
     transform: translate(-50%, var(--sheet-y, 0px)); transition: transform .28s cubic-bezier(.2,.8,.2,1);
     background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0;
@@ -60,7 +60,8 @@
   .sheet-head { flex: none; padding: 0 16px 10px; touch-action: none; }
   /* top padding keeps the space the old detail line used, between the title and the view buttons */
   #panel .body { flex: 1; min-height: 0; overflow-y: auto; padding: 26px 16px 16px; }
-  #panel .howto { margin: 0 0 16px; }
+  #tabs { margin-bottom: 16px; }
+  .pane[hidden] { display: none; }
   @media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
   h1 { font-size: 15px; margin: 0; letter-spacing: .02em; }
   .title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -146,19 +147,23 @@
     <div class="title-row"><h1>Exoplanets of the Milky Way</h1><span id="shownCount"></span></div>
   </div>
   <div class="body">
-    <div class="seg" id="views">
-      <button data-view="solar" class="on">Near the Sun (20,000 ly)</button>
-      <button data-view="full">Whole galaxy</button>
+    <div class="seg" id="tabs" role="tablist">
+      <button role="tab" id="tab-filter" aria-controls="pane-filter" aria-selected="true" class="on">Planet Filter</button>
+      <button role="tab" id="tab-search" aria-controls="pane-search" aria-selected="false">Search</button>
+      <button role="tab" id="tab-similar" aria-controls="pane-similar" aria-selected="false">Similar Planets</button>
     </div>
-    <div class="howto">Drag to move · Scroll or pinch to zoom · Right-drag or Ctrl-drag to tilt and turn · Two fingers to tilt and turn on touch</div>
-    <div id="filters"></div>
-    <div class="counts" id="counts"></div>
-    <div class="legend" id="legend"></div>
-    <div class="btns">
-      <button id="zoomMatches">Zoom to shown planets</button>
-      <button id="resetFilters">Reset sliders</button>
-      <button id="resetView">Reset view</button>
+    <div class="pane" id="pane-filter" role="tabpanel" aria-labelledby="tab-filter">
+      <div id="filters"></div>
+      <div class="counts" id="counts"></div>
+      <div class="legend" id="legend"></div>
+      <div class="btns">
+        <button id="zoomMatches">Zoom to shown planets</button>
+        <button id="resetFilters">Reset sliders</button>
+        <button id="resetView">Reset view</button>
+      </div>
     </div>
+    <div class="pane" id="pane-search" role="tabpanel" aria-labelledby="tab-search" hidden></div>
+    <div class="pane" id="pane-similar" role="tabpanel" aria-labelledby="tab-similar" hidden></div>
     <div class="sub" id="sub">NASA Exoplanet Archive</div>
   </div>
 </div>
@@ -396,15 +401,15 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const sheet = (() => {
     const el = document.getElementById('panel'), handle = document.getElementById('sheetHandle');
     const head = document.getElementById('sheetHead');
-    const body = el.querySelector('.body'), views = document.getElementById('views');
-    let minH = 0, y = 0, state = 0;                 // state: 0 = title + view buttons, 1 = 50%, 2 = 75%
+    const body = el.querySelector('.body'), views = document.getElementById('tabs');
+    let minH = 0, y = 0, state = 0;                 // state: 0 = title + tabs, 1 = 50%, 2 = 85%
     const closedY = () => Math.max(0, el.offsetHeight - minH);
-    // How far the 75%-tall sheet slides down for each resting point
+    // How far the 85%-tall sheet slides down for each resting point
     const stops = () => [closedY(), Math.min(closedY(), el.offsetHeight - innerHeight * 0.5), 0];
     const setY = v => { y = Math.max(0, Math.min(closedY(), v)); el.style.setProperty('--sheet-y', y + 'px'); };
     const snap = st => {
       state = st; setY(stops()[st]); handle.setAttribute('aria-expanded', String(st > 0));
-      if (st === 0) body.scrollTo({ top: 0, behavior: 'smooth' });   // lowest: make sure the view buttons show
+      if (st === 0) body.scrollTo({ top: 0, behavior: 'smooth' });   // lowest: make sure the tabs show
     };
     function measure() {
       // Lowest position shows the handle, the title row, the gap, and the view buttons
@@ -432,7 +437,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       if (!drag || e.pointerId !== drag.id) return;
       el.classList.remove('dragging');
       const st = stops();
-      if (!drag.moved) snap((state + 1) % 3);                     // tap: lowest → 50% → 75% → lowest
+      if (!drag.moved) snap((state + 1) % 3);                     // tap: lowest → 50% → 85% → lowest
       else if (Math.abs(drag.v) > 0.5) {                           // flick: go one step in that direction
         const nearest = st.reduce((b, v, i) => Math.abs(v - y) < Math.abs(st[b] - y) ? i : b, 0);
         snap(Math.max(0, Math.min(2, drag.v < 0 ? Math.max(nearest, state + 1) : Math.min(nearest, state - 1))));
@@ -680,7 +685,6 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     depthRange.textContent = shown.length ? `Nearest on screen ${fmtNum(near)} ly · farthest ${fmtNum(far)} ly from the camera` : '';
     renderer.render(scene, camera);
     drawOverlay(ppl, r);
-    viewBtns.forEach(b => b.classList.toggle('on', (b.dataset.view === 'solar') === (a > 0.5)));
     document.getElementById('tiltBtn').textContent = tilt() > 0.05 ? '2D' : '3D';
     // Compass needle points toward the galaxy's center on screen
     needle.style.transform = `rotate(${heading() * 180 / Math.PI}deg)`;
@@ -812,11 +816,26 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
 
 
   // ---------- Buttons ----------
-  const viewBtns = document.querySelectorAll('#views button');
   const nearView = () => ({ x: 0, z: 0, dist: fitDistance(REGION.size) });
   const galaxyView = () => ({ x: GALAXY.cx, z: GALAXY.cz, dist: fitDistance(GALAXY.size) });
-  viewBtns.forEach(b => b.onclick = () => flyTo(b.dataset.view === 'solar' ? nearView() : galaxyView()));
-  document.getElementById('resetView').onclick = () => flyTo({ ...nearView(), phi: 0, theta: 0 });
+  // Tabs: each shows its own set of controls in the sheet
+  const tabBtns = [...document.querySelectorAll('#tabs [role=tab]')];
+  function showTab(btn) {
+    tabBtns.forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+      document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
+    });
+  }
+  tabBtns.forEach((b, i) => {
+    b.onclick = () => showTab(b);
+    b.onkeydown = e => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { const n = tabBtns[(i + d + tabBtns.length) % tabBtns.length]; showTab(n); n.focus(); }
+    };
+  });
+  showTab(tabBtns[0]);
+  document.getElementById('resetView').onclick = () => flyTo({ ...galaxyView(), phi: 0, theta: 0 });
   document.getElementById('zoomIn').onclick = () => flyTo({ dist: camDist() / 2 }, 400);
   document.getElementById('zoomOut').onclick = () => flyTo({ dist: camDist() * 2 }, 400);
   const needle = document.getElementById('needle');
@@ -903,8 +922,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     document.getElementById('sub').textContent = `NASA Exoplanet Archive · downloaded ${data.nasa_download}`;
     document.getElementById('loading').remove();
     layout();
-    const v = nearView();
-    controls.target.set(0, 0, 0); camera.position.set(0, v.dist, 1e-6 * v.dist); controls.update();
+    const v = galaxyView();      // start with the whole galaxy in view
+    controls.target.set(v.x, 0, v.z); camera.position.set(v.x, v.dist, v.z + 1e-6 * v.dist); controls.update();
     SLIDERS.forEach(f => f.update());
     tick();
   }).catch(err => { document.getElementById('loading').textContent = 'Could not load the map data: ' + err; });
