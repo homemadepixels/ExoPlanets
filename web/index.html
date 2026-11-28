@@ -79,15 +79,20 @@
   .frow { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
   .fname { font-weight: 600; font-size: 13px; }
   .fval { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-  .range { position: relative; height: 26px; margin-top: 8px; }
+  /* The whole slider row (plus an invisible margin around it) is the touch area. Sideways drags
+     move the nearer handle; up-and-down swipes still scroll the sheet. */
+  .range { --thumb: 18px; position: relative; height: 26px; margin-top: 8px; touch-action: pan-y;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+  .range::after { content: ''; position: absolute; left: -14px; right: -14px; top: -12px; bottom: -12px; }
+  @media (pointer: coarse) { .range { --thumb: 24px; } }
   .range .track, .range .fillbar { position: absolute; top: 11px; height: 4px; border-radius: 2px; }
   .range .track { left: 0; right: 0; background: var(--track); }
   .range .fillbar { background: var(--fill); }
   .range input { position: absolute; left: 0; top: 0; width: 100%; height: 26px; margin: 0; background: none;
     -webkit-appearance: none; appearance: none; pointer-events: none; }
-  .range input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 18px; height: 18px;
+  .range input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: none; width: var(--thumb); height: var(--thumb);
     border-radius: 50%; background: #fff; border: 2px solid var(--fill); cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.6); }
-  .range input::-moz-range-thumb { pointer-events: auto; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  .range input::-moz-range-thumb { pointer-events: none; width: calc(var(--thumb) - 2px); height: calc(var(--thumb) - 2px); border-radius: 50%; background: #fff;
     border: 2px solid var(--fill); cursor: pointer; }
   .range input::-webkit-slider-runnable-track { background: none; }
   .range input::-moz-range-track { background: none; }
@@ -104,8 +109,6 @@
   /* When two labels are close, one is pushed left of its tick and the other right */
   .range .ticklbl.end { transform: translateX(calc(-100% + 3px)); }
   .range .ticklbl.start { transform: translateX(-3px); }
-  .est-toggle { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); cursor: pointer; white-space: nowrap; }
-  .est-toggle input { margin: 0; accent-color: var(--fill); }
   .filter.idle .fval { opacity: .7; }
 
   .counts { border-top: 1px solid var(--line); padding-top: 10px; font-size: 12px; color: var(--muted); }
@@ -274,7 +277,6 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // Other sliders hide planets without a value only while that slider is in use.
   // ref: Earth's (or the Sun's) value, drawn as a white tick on the track.
   // more: other solar system planets, drawn as gray ticks (experiment: Mars and Jupiter).
-  // estimate: which values count as estimates for the "Hide estimates" switch.
   const FILTERS = [
     { group: 'Location' },
     { key: 'dist', unit: ' ly', name: 'Distance from Earth', min: 4, max: 30000, scale: 'log', required: true,
@@ -283,11 +285,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     { key: 'size', unit: ' × Earth', name: 'Planet size', min: 0.3, max: 80, scale: 'log', required: true, ref: 1, refLabel: 'Earth', more: [{ v: 0.53, label: 'Mars' }, { v: 11.2, label: 'Jupiter' }],
       get: p => p.size, fmt: v => `${fmtNum(v)}× Earth`, hint: 'Radius compared to Earth' },
     { key: 'mass', unit: ' × Earth', name: 'Planet mass', min: 0.03, max: 13000, scale: 'log', ref: 1, refLabel: 'Earth', more: [{ v: 0.107, label: 'Mars' }, { v: 318, label: 'Jupiter' }],
-      get: p => p.raw.planet_mass_earths, fmt: v => `${fmtNum(v)}× Earth`, hint: 'Compared to Earth',
-      estimate: p => ['estimated from size', 'upper limit', 'lower limit'].includes(p.raw.planet_mass_source) },
+      get: p => p.raw.planet_mass_earths, fmt: v => `${fmtNum(v)}× Earth`, hint: 'Compared to Earth' },
     { key: 'grav', unit: ' × Earth', name: 'Surface gravity', min: 0.03, max: 100, scale: 'log', ref: 1, refLabel: 'Earth', more: [{ v: 0.38, label: 'Mars' }, { v: 2.53, label: 'Jupiter' }],
-      get: p => p.raw.surface_gravity_earths, fmt: v => `${fmtNum(v)}× Earth`, hint: 'How heavy you would feel',
-      estimate: p => p.raw.surface_gravity_source === 'uses estimated values' },
+      get: p => p.raw.surface_gravity_earths, fmt: v => `${fmtNum(v)}× Earth`, hint: 'How heavy you would feel' },
     { key: 'light', unit: ' × Earth', name: 'Starlight received', min: 0.001, max: 100000, scale: 'log', ref: 1, refLabel: 'Earth', refAlign: 'start', more: [{ v: 0.43, label: 'Mars', align: 'end' }, { v: 0.037, label: 'Jupiter' }],
       get: p => p.raw.starlight_earths, fmt: v => `${fmtNum(v)}× Earth`, hint: 'Energy from its star, compared to Earth' },
     { group: 'Star' },
@@ -310,6 +310,49 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     return trim(v.toPrecision(2));
   }
 
+  // ---------- Touch and mouse dragging for the two-handle sliders ----------
+  // The native handles are too small to grab reliably on a phone, so the whole slider row
+  // takes the touch. A tap moves the nearer handle there; a sideways drag moves it along.
+  // A swipe that starts mostly up or down is left to the browser, so the sheet still scrolls.
+  // Left edge for a mark at `pct` (0–100) of the slider, matching where a handle's center stops
+  const atPct = pct => `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${pct / 100})`;
+  function dragSlider(range, lo, hi, update) {
+    let g = null;
+    const valueAt = x => {
+      const r = range.getBoundingClientRect(), th = parseFloat(getComputedStyle(range).getPropertyValue('--thumb')) || 18;
+      return Math.round(Math.max(0, Math.min(1, (x - r.left - th / 2) / (r.width - th))) * STEPS);
+    };
+    const pick = (v, dx) => {
+      const a = +lo.value, b = +hi.value;
+      if (Math.abs(a - b) < 15) return (dx < 0 || (dx === 0 && v < a)) ? lo : hi;   // handles stacked: follow the drag direction
+      return Math.abs(v - a) <= Math.abs(v - b) ? lo : hi;
+    };
+    const set = (inp, v) => { inp.value = v; update(inp); };
+    range.addEventListener('pointerdown', e => {
+      if (e.button > 0) return;
+      g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, inp: null, touch: e.pointerType !== 'mouse' };
+      if (!g.touch) {               // mouse: grab right away
+        e.preventDefault(); g.inp = pick(valueAt(e.clientX), 0); range.setPointerCapture(e.pointerId); set(g.inp, valueAt(e.clientX));
+      }
+    });
+    range.addEventListener('pointermove', e => {
+      if (!g || e.pointerId !== g.id) return;
+      const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+      if (!g.inp) {
+        if (Math.hypot(dx, dy) < 6) return;
+        if (Math.abs(dy) > Math.abs(dx)) { g = null; return; }   // vertical: let the sheet scroll
+        g.inp = pick(valueAt(g.x0), dx); try { range.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      set(g.inp, valueAt(e.clientX));
+    });
+    const end = e => {
+      if (!g || e.pointerId !== g.id) return;
+      if (!g.inp && e.type === 'pointerup') { const v = valueAt(g.x0); set(pick(v, 0), v); }   // a tap
+      g = null;
+    };
+    range.addEventListener('pointerup', end); range.addEventListener('pointercancel', () => { g = null; });
+  }
+
   // ---------- Build slider UI ----------
   const filtersEl = document.getElementById('filters');
   FILTERS.forEach(f => {
@@ -319,24 +362,23 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const refPct = f.ref != null ? toT(f, f.ref) / STEPS * 100 : null;
     el.innerHTML = `<div class="frow"><span class="fname">${f.name}</span><span class="fval"></span></div>
       <div class="range"><div class="track"></div><div class="fillbar"></div>
-      ${refPct != null ? `<div class="tick" style="left:${refPct}%"></div><div class="ticklbl ${f.refAlign || ''}" style="left:${refPct}%">${f.refLabel}</div>` : ''}
+      ${refPct != null ? `<div class="tick" style="left:${atPct(refPct)}"></div><div class="ticklbl ${f.refAlign || ''}" style="left:${atPct(refPct)}">${f.refLabel}</div>` : ''}
       ${(f.more || []).map(m => { const pct = toT(f, m.v) / STEPS * 100;
-        return `<div class="tick minor" style="left:${pct}%"></div><div class="ticklbl minor ${m.align || ''}" style="left:${pct}%">${m.label}</div>`; }).join('')}
+        return `<div class="tick minor" style="left:${atPct(pct)}"></div><div class="ticklbl minor ${m.align || ''}" style="left:${atPct(pct)}">${m.label}</div>`; }).join('')}
       <input type="range" min="0" max="${STEPS}" value="0" aria-label="${f.name} minimum">
       <input type="range" min="0" max="${STEPS}" value="${STEPS}" aria-label="${f.name} maximum"></div>
-      <div class="hint"><span>${f.hint}</span>${f.estimate ? `<label class="est-toggle"><input type="checkbox"> Hide estimates</label>` : ''}</div>`;
+      <div class="hint"><span>${f.hint}</span></div>`;
     filtersEl.appendChild(el);
     const [lo, hi] = el.querySelectorAll('.range input');
     const fill = el.querySelector('.fillbar'), label = el.querySelector('.fval');
-    const est = el.querySelector('.est-toggle input');
-    f.ui = { lo, hi, est };
+    f.ui = { lo, hi };
     const update = (moved) => {
       let a = +lo.value, b = +hi.value;
       if (a > b) { if (moved === lo) lo.value = a = b; else hi.value = b = a; }
       f.active = a > 0 || b < STEPS;
       f.lo = toVal(f, a); f.hi = toVal(f, b);
-      fill.style.left = (a / STEPS * 100) + '%';
-      fill.style.width = ((b - a) / STEPS * 100) + '%';
+      fill.style.left = atPct(a / STEPS * 100);
+      fill.style.width = `calc((100% - var(--thumb)) * ${(b - a) / STEPS})`;
       // Always show the real range, unit written once. A handle at the far right also
       // includes anything above it, so that end gets a "+" (for example "4 – 30,000+ ly").
       label.textContent = `${fmtNum(f.lo)} – ${fmtNum(f.hi)}${b === STEPS ? '+' : ''}${f.unit}`;
@@ -348,22 +390,22 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     };
     lo.addEventListener('input', () => update(lo));
     hi.addEventListener('input', () => update(hi));
-    if (est) est.addEventListener('change', () => { applyFilters(); redraw(); });
     f.update = update;
+    dragSlider(el.querySelector('.range'), lo, hi, update);
   });
   document.getElementById('resetFilters').onclick = () => {
-    SLIDERS.forEach(f => { f.ui.lo.value = 0; f.ui.hi.value = STEPS; if (f.ui.est) f.ui.est.checked = false; f.update(); });
+    SLIDERS.forEach(f => { f.ui.lo.value = 0; f.ui.hi.value = STEPS; f.update(); });
   };
   document.getElementById('legend').innerHTML = Object.entries(COLORS)
     .map(([k, c]) => `<span><i style="background:${c}"></i>${k}</span>`).join('');
 
   // ---------- Filtering ----------
   // A planet is shown when, for every slider that is in use, it has a value inside the range
-  // (and, if "Hide estimates" is on, that value isn't an estimate). The ends of each slider
+  // The ends of each slider
   // are open: at the far left or right, values beyond the slider's range still count.
   function applyFilters() {
     let match = 0, noData = 0;
-    const active = SLIDERS.filter(f => f.active || (f.ui.est && f.ui.est.checked));
+    const active = SLIDERS.filter(f => f.active);
     const names = new Set();
     for (const p of state.planets) {
       let ok = true, missing = false;
@@ -372,7 +414,6 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
         if (v == null) { ok = false; missing = true; names.add(f.name); continue; }
         const loOK = +f.ui.lo.value === 0 || v >= f.lo, hiOK = +f.ui.hi.value === STEPS || v <= f.hi;
         if (!loOK || !hiOK) ok = false;
-        if (f.ui.est && f.ui.est.checked && f.estimate(p)) ok = false;
       }
       p.match = ok;
       if (ok) match++; else if (missing) noData++;
