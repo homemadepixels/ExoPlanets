@@ -90,9 +90,8 @@
   .range input::-webkit-slider-runnable-track { background: none; }
   .range input::-moz-range-track { background: none; }
   .hint { color: var(--muted); font-size: 11px; margin-top: 1px; display: flex; justify-content: space-between; gap: 8px; }
-  .group { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .04em; margin: 4px 0 8px;
-    padding-top: 10px; border-top: 1px solid var(--line); }
-  .group:first-child { border-top: 0; padding-top: 0; }
+  .group { margin: 4px 0 12px; border-top: 1px solid var(--line); }
+  .group:first-child { display: none; }
   .range .tick { position: absolute; top: 5px; width: 2px; height: 16px; margin-left: -1px; background: #fff; border-radius: 1px;
     opacity: .85; pointer-events: none; z-index: 1; }
   .range .ticklbl { position: absolute; top: -9px; transform: translateX(-50%); font-size: 10px; color: #fff; opacity: .8;
@@ -307,7 +306,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const filtersEl = document.getElementById('filters');
   FILTERS.forEach(f => {
     const el = document.createElement('div');
-    if (f.group) { el.className = 'group'; el.textContent = f.group; filtersEl.appendChild(el); return; }
+    if (f.group) { el.className = 'group'; filtersEl.appendChild(el); return; }
     el.className = 'filter';
     const refPct = f.ref != null ? toT(f, f.ref) / STEPS * 100 : null;
     el.innerHTML = `<div class="frow"><span class="fname">${f.name}</span><span class="fval"></span></div>
