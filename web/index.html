@@ -428,8 +428,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   ];
   const SIMILAR_OPTS = [['size', 'Size'], ['mass', 'Mass'], ['grav', 'Gravity']];
   const SIMILAR_MARGIN = 0.10;   // ±10%
-  // Which of size / mass / gravity are on, remembered for each planet. All on to start.
-  similar.opts = Object.fromEntries(SOLAR.map(p => [p.name, { size: true, mass: true, grav: true }]));
+  // Which of size / mass / gravity are on, remembered for each planet. Only size is on to start.
+  similar.opts = Object.fromEntries(SOLAR.map(p => [p.name, { size: true, mass: false, grav: false }]));
   function applySimilar() {
     const pl = SOLAR.find(p => p.name === similar.planet);
     const opts = pl ? similar.opts[pl.name] : {};
