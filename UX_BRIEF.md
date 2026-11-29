@@ -1,6 +1,6 @@
 # UX Brief: ExoPlanets
 
-_Last updated: Nov 24, 2026 by App UX Partner_
+_Last updated: Nov 28, 2026 by App UX Partner_
 
 ## What the app is
 - **One line:** An iPhone app for exploring every known exoplanet on a map of the Milky Way, and finding the ones most like Earth.
@@ -43,6 +43,9 @@ _Last updated: Nov 24, 2026 by App UX Partner_
 | Nov 24, 2026 | "Sky from here" view: the star's size and color in the sky vs our Sun | Avant-garde | Sky Guide (ADA Spatial Computing finalist 2024) for the motion idea |
 | Nov 24, 2026 | Discovery timeline slider that replays planets appearing 1992 → today | Avant-garde | Needs discovery year added to the catalog |
 | Nov 24, 2026 | Extra screens: Saved planets, Famous planets / tours, About the data, "New since your last visit" | Proven + standout | |
+| Nov 28, 2026 | Similar Planets tab, option A: a row of the 8 planets drawn by size (pick one), then 3 checkbox rows (Size, Mass, Gravity) each with its own count, a "Matching all checked" total, and a "Show N on map" button. One set of trait choices instead of 24 buttons. | Proven | Lovi, Snapchat (Mobbin), Crouton checklist (Mobbin) |
+| Nov 28, 2026 | Similar Planets option B: count grid, planets as rows and Size / Mass / Gravity as columns, each cell shows how many exoplanets match and is tinted by that count; tap a cell to show those planets | Standout | Premier League fixture grid (Mobbin) |
+| Nov 28, 2026 | Similar Planets option C: planets lined up to scale, one trait chip at a time, and a strip of every exoplanet's value with a shaded "close enough" band around the picked planet that people can drag wider or narrower | Avant-garde | Strava length filter sheet (Mobbin) for the range control |
 
 ## Explored but not chosen
 | Date | Idea | Why not | Reference |
@@ -50,6 +53,8 @@ _Last updated: Nov 24, 2026 by App UX Partner_
 | | | | |
 
 ## Open questions
+- [ ] Similar Planets layout: A (pick and toggle), B (count grid), or C (lineup with a draggable "close enough" band)?
+- [ ] Should "similar" stay fixed at within 10%, or should people be able to change it?
 - [ ] Keep the 3-card side-swipe for details, or switch to one scrolling page with jump chips?
 - [ ] Which 3–4 filters show as chips by default, and which go under "More filters"?
 - [ ] How should the planet picture be labeled, since almost all are artist's impressions?
@@ -58,3 +63,4 @@ _Last updated: Nov 24, 2026 by App UX Partner_
 
 ## Session log
 - Nov 24, 2026: First session. Wrote the brief from Marcus's description of the app and the README. Gave round 1 of written suggestions on structure, the map sheet, filters, details and comparison pages, and extra screens.
+- Nov 28, 2026: Critiqued the Similar Planets tab (24 look-alike buttons, no counts per choice, link to the sliders hidden). Sketched three rough wireframes (A, B, C), waiting on Marcus to pick.
