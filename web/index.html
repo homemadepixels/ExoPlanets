@@ -748,6 +748,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   }
   const dotRadius = k => Math.max(1.2, Math.min(3, 1.2 + 0.65 * Math.log2(Math.max(1, k / 860))));
   let lastRegionOpacity = 1;
+  if (/[?&]debug\b/.test(location.search)) window.__dbg = { DC, camera, controls, state, redraw: () => redraw() };   // for testing only
   function render() {
     const d = camDist();
     camera.near = Math.max(0.05, d * 0.005); camera.far = d * 20 + GALAXY.size * 2;
@@ -792,7 +793,13 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       const eff = mid + (dd - mid) * w;
       if (eff < near) near = eff; if (eff > far) far = eff;
     });
-    if (!(far > near)) { near = mid * 0.999; far = mid * 1.001; }
+    if (near === Infinity) { near = mid * 0.999; far = mid * 1.001; }        // nothing on screen
+    else if (far - near < 1e-3 * mid) {
+      // One planet on screen (or several at the same distance): there is no near or far, so show
+      // it as near (fully visible). The range starts just in front of it and reaches well past it,
+      // so it stays visible while the range glides as the camera moves.
+      far = near + 0.5 * mid; near -= 0.02 * mid;
+    }
     // Draw far planets first and near planets last, so nearer planets always sit on top,
     // whatever color they are
     if (drawOrder.length) {
