@@ -65,6 +65,21 @@
     padding: 26px 16px calc(16px + var(--sheet-y, 0px) + env(safe-area-inset-bottom, 0px)); }
   #tabs { margin-bottom: 16px; }
   .pane[hidden] { display: none; }
+
+  /* Similar Planets: one row per solar system planet. Picking a planet sets the Planet Filter
+     sliders to within 10% of its size, mass and gravity (whichever of the three are on). */
+  .sp-list { display: flex; flex-direction: column; gap: 6px; }
+  .sp-row { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 10px; border: 1px solid var(--line);
+    border-radius: 10px; transition: border-color .15s, background .15s; }
+  .sp-row.on { border-color: rgba(201,184,255,0.7); background: rgba(201,184,255,0.08); }
+  .sp-name { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0; border: 0;
+    background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+  .sp-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--muted); box-sizing: border-box; }
+  .sp-row.on .sp-dot { border-color: var(--fill); background: radial-gradient(circle, var(--fill) 0 3.5px, transparent 4px); }
+  .sp-chip { min-height: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: transparent;
+    color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+  .sp-chip[aria-pressed="true"] { background: rgba(201,184,255,0.18); border-color: rgba(201,184,255,0.55); color: var(--text); }
+  .sp-row:not(.on) .sp-chip { opacity: .55; }
   @media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
   h1 { font-size: 15px; margin: 0; letter-spacing: .02em; }
   .title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -173,7 +188,9 @@
       </div>
     </div>
     <div class="pane" id="pane-search" role="tabpanel" aria-labelledby="tab-search" hidden></div>
-    <div class="pane" id="pane-similar" role="tabpanel" aria-labelledby="tab-similar" hidden></div>
+    <div class="pane" id="pane-similar" role="tabpanel" aria-labelledby="tab-similar" hidden>
+      <div class="sp-list" id="similarList"></div>
+    </div>
   </div>
 </div>
 
@@ -353,6 +370,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     range.addEventListener('pointerup', end); range.addEventListener('pointercancel', () => { g = null; });
   }
 
+  const similar = { planet: null, opts: {}, presetting: false };
+
   // ---------- Build slider UI ----------
   const filtersEl = document.getElementById('filters');
   FILTERS.forEach(f => {
@@ -387,12 +406,72 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       const loTop = moved === lo || a >= STEPS - 5;
       lo.style.zIndex = loTop ? 3 : 2; hi.style.zIndex = loTop ? 2 : 3;
       applyFilters(); redraw();
+      if (!similar.presetting && similar.planet) { similar.planet = null; renderSimilar(); }   // moved by hand: no longer "like Mars"
     };
     lo.addEventListener('input', () => update(lo));
     hi.addEventListener('input', () => update(hi));
     f.update = update;
     dragSlider(el.querySelector('.range'), lo, hi, update);
   });
+  // ---------- Similar Planets ----------
+  // Solar system values compared to Earth (NASA planetary fact sheet). Gravity is at the
+  // cloud tops for the gas giants, matching how the catalog works it out (mass ÷ size²).
+  const SOLAR = [
+    { name: 'Mercury', size: 0.383, mass: 0.0553, grav: 0.378 },
+    { name: 'Venus',   size: 0.949, mass: 0.815,  grav: 0.905 },
+    { name: 'Earth',   size: 1,     mass: 1,      grav: 1 },
+    { name: 'Mars',    size: 0.532, mass: 0.107,  grav: 0.378 },
+    { name: 'Jupiter', size: 11.21, mass: 317.8,  grav: 2.53 },
+    { name: 'Saturn',  size: 9.45,  mass: 95.2,   grav: 1.07 },
+    { name: 'Uranus',  size: 4.01,  mass: 14.5,   grav: 0.90 },
+    { name: 'Neptune', size: 3.88,  mass: 17.1,   grav: 1.14 },
+  ];
+  const SIMILAR_OPTS = [['size', 'Size'], ['mass', 'Mass'], ['grav', 'Gravity']];
+  const SIMILAR_MARGIN = 0.10;   // ±10%
+  // Which of size / mass / gravity are on, remembered for each planet. All on to start.
+  similar.opts = Object.fromEntries(SOLAR.map(p => [p.name, { size: true, mass: true, grav: true }]));
+  function applySimilar() {
+    const pl = SOLAR.find(p => p.name === similar.planet);
+    const opts = pl ? similar.opts[pl.name] : {};
+    const clampT = t => Math.max(0, Math.min(STEPS, Math.round(t)));
+    similar.presetting = true;
+    // Every slider not set by the planet goes back to fully open
+    SLIDERS.forEach(f => {
+      let a = 0, b = STEPS;
+      if (pl && opts[f.key]) { a = clampT(toT(f, pl[f.key] * (1 - SIMILAR_MARGIN))); b = clampT(toT(f, pl[f.key] * (1 + SIMILAR_MARGIN))); }
+      f.ui.lo.value = a; f.ui.hi.value = b; f.update();
+    });
+    // Handles can only stop at fixed points along the slider, so use the exact ±10% values for
+    // the filtering itself (the handles sit at the nearest point to them).
+    if (pl) SLIDERS.forEach(f => { if (opts[f.key]) { f.lo = pl[f.key] * (1 - SIMILAR_MARGIN); f.hi = pl[f.key] * (1 + SIMILAR_MARGIN); } });
+    applyFilters(); redraw();
+    similar.presetting = false;
+    renderSimilar();
+  }
+  function renderSimilar() {
+    const list = document.getElementById('similarList');
+    list.innerHTML = SOLAR.map(p => {
+      const on = similar.planet === p.name, o = similar.opts[p.name];
+      return `<div class="sp-row${on ? ' on' : ''}">
+        <button class="sp-name" data-planet="${p.name}" aria-pressed="${on}"><span class="sp-dot"></span>${p.name}</button>
+        ${SIMILAR_OPTS.map(([k, label]) => `<button class="sp-chip" data-planet="${p.name}" data-opt="${k}" aria-pressed="${o[k]}">${label}</button>`).join('')}
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('similarList').addEventListener('click', e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    const name = btn.dataset.planet;
+    if (btn.dataset.opt) {
+      // A chip on the chosen planet turns that quality on or off. A chip on another planet picks that planet.
+      if (similar.planet === name) similar.opts[name][btn.dataset.opt] = !similar.opts[name][btn.dataset.opt];
+      else similar.planet = name;
+    } else {
+      similar.planet = similar.planet === name ? null : name;   // tap the chosen planet again to clear it
+    }
+    applySimilar();
+  });
+  renderSimilar();
+
   document.getElementById('resetFilters').onclick = () => {
     SLIDERS.forEach(f => { f.ui.lo.value = 0; f.ui.hi.value = STEPS; f.update(); });
   };
