@@ -223,6 +223,14 @@
   <div class="dp-row"><span>Lines and rings fade</span><output id="dcLinesV"></output></div>
   <input type="range" id="dcLines" min="0" max="100" step="1">
   <div class="dp-hint">How much height lines and rings fade with their planet. 0% = no fade, 100% = same as the dots</div>
+  <div class="dp-row" style="margin-top:16px"><span>Depth of field</span></div>
+  <label class="dp-check"><input type="checkbox" id="dofOn"> On</label>
+  <div class="dp-row"><span>Sharp zone</span><output id="dofSharpV"></output></div>
+  <input type="range" id="dofSharp" min="0" max="50" step="1">
+  <div class="dp-hint">Planets this close to the map's center (in front or behind, as a % of the camera's distance) stay sharp. Follows the camera as you zoom</div>
+  <div class="dp-row"><span>Blur amount</span><output id="dofBlurV"></output></div>
+  <input type="range" id="dofBlur" min="0" max="100" step="1">
+  <div class="dp-hint">How blurry the nearest and farthest planets on screen get</div>
   <div class="dp-hint" id="depthRange"></div>
   <pre id="dcOut"></pre>
   <div class="btns"><button id="dcCopy">Copy settings</button><button id="dcReset">Reset</button></div>
@@ -254,12 +262,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // planet on screen is darkened by this amount, and everything between is in proportion.
   // The range is recalculated from whatever is visible, so it works at any zoom.
   const DEPTH_DEFAULTS = { on: true, farAlpha: 0, strength: 0.15, color: '#000000', nearSize: 1.8, farSize: 0.2,
-                           start: 0, end: 100, curve: 1, lineFade: 0.5, preview: false, style: 'dots' };
+                           start: 0, end: 100, curve: 1, lineFade: 0.5, preview: false, style: 'dots',
+                           dof: false, dofSharp: 0.15, dofBlur: 0.5 };
   const depth = { ...DEPTH_DEFAULTS };
   // Shared by the dots, lines and rings, so one set of settings drives all three
   const DC = { uNear: { value: 0 }, uFar: { value: 1 }, uDim: { value: depth.strength }, uStart: { value: 0 }, uEnd: { value: 1 },
                uCurve: { value: 1 }, uFog: { value: new THREE.Color(0, 0, 0) }, uPreview: { value: 0 },
-               uFarAlpha: { value: 0 }, uNearSize: { value: 1.8 }, uFarSize: { value: 0.2 } };
+               uFarAlpha: { value: 0 }, uNearSize: { value: 1.8 }, uFarSize: { value: 0.2 },
+               uDof: { value: 0 }, uFocus: { value: 1 }, uSharp: { value: 0.15 } };
   const DC_GLSL = `uniform float uNear, uFar, uDim, uStart, uEnd, uCurve, uPreview, uFarAlpha, uNearSize, uFarSize; uniform vec3 uFog;
     // How see-through: near = solid, far = uFarAlpha, so far things blend into whatever is behind them
     float dcAlpha(float t) { return uPreview > 0.5 ? 1.0 : mix(1.0, uFarAlpha, t); }
@@ -272,6 +282,20 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     vec3 dcApply(vec3 c, float t) {
       if (uPreview > 0.5) return mix(vec3(1.0, 0.82, 0.25), vec3(0.25, 0.45, 1.0), t);   // yellow near, blue far
       return mix(c, uFog, uDim * t);
+    }
+    // Depth of field: 0 = in focus, 1 = fully blurred. The focus is the map's center (the point the
+    // view turns around), so it moves with the camera as you zoom. Planets within uSharp × that
+    // distance of it stay sharp; blur then builds to full at the nearest / farthest planet on
+    // screen (the same gliding range the depth cueing uses), so the look scales with zoom.
+    uniform float uDof, uFocus, uSharp;
+    float dofBlur(float dist) {
+      if (uDof <= 0.0) return 0.0;
+      float half_ = uSharp * uFocus, a = uFocus - half_, b = uFocus + half_;
+      float minSpan = 0.1 * uFocus;   // keeps the ramp gentle when no planet lies far outside the sharp zone
+      float bNear = clamp((a - dist) / max(a - uNear, minSpan), 0.0, 1.0);
+      float bFar  = clamp((dist - b) / max(uFar - b, minSpan), 0.0, 1.0);
+      float x = max(bNear, bFar);
+      return x * x * (3.0 - 2.0 * x);
     }`;
 
   const COLORS = {
@@ -628,19 +652,37 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const srgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   const pointMat = new THREE.ShaderMaterial({
     uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, ...DC },
-    vertexShader: `const float DOT_BRIGHTNESS = 1.15; attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; uniform float uSize; ${DC_GLSL}
+    vertexShader: `const float DOT_BRIGHTNESS = 1.15; attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; uniform float uSize; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float t = dcT(length(mv.xyz));
+        vBlur = dofBlur(length(mv.xyz)) * uDof;            // uDof also carries the blur amount (0–1)
         vRgb = dcApply(min(rgb * DOT_BRIGHTNESS, vec3(1.0)), t); vA = dcAlpha(t);   // dots start 15% brighter
         vSize = uSize * mix(uNearSize, uFarSize, t);       // near dots bigger, far dots smaller
+        // Out of focus: the dot spreads into a soft disc up to 3× wider, and gets fainter as it
+        // spreads so a blurred planet doesn't read as a brighter one
+        float grow = 1.0 + 2.0 * vBlur;
+        vSize *= grow; vA /= grow;
         gl_PointSize = vSize; gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: `varying vec3 vRgb; varying float vA; varying float vSize; uniform float uDpr, uSphere;
+    fragmentShader: `varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; uniform float uDpr, uSphere;
       void main() {
         vec2 p = gl_PointCoord * 2.0 - 1.0;
         float d = length(p);
         if (d > 1.0) discard;
+        if (vBlur > 0.01) {
+          // Out-of-focus disc: the edge softens from crisp to a smooth falloff, with no outline,
+          // and shading flattens out
+          float soft = max(2.0 * uDpr / vSize, vBlur);
+          float edge = smoothstep(1.0, 1.0 - soft, d);
+          float shade = 1.0;
+          if (uSphere > 0.5) {
+            vec3 n = vec3(p.x, -p.y, sqrt(max(0.0, 1.0 - d * d)));
+            shade = mix(0.18 + 0.92 * max(dot(n, normalize(vec3(-0.45, 0.55, 0.7))), 0.0), 0.75, vBlur);
+          }
+          gl_FragColor = vec4(vRgb * shade, vA * edge);
+          return;
+        }
         if (uSphere > 0.5) {
           // Shaded sphere (Lambert), like the default sphere in Maya or Blender: each dot is drawn as
           // the front of a ball lit by a soft key light from the upper left of the camera.
@@ -781,8 +823,10 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       const eff = mid + (dd - mid) * w;
       if (eff < near) near = eff; if (eff > far) far = eff;
     });
+    let lone = false;
     if (near === Infinity) { near = mid * 0.999; far = mid * 1.001; }        // nothing on screen
     else if (far - near < 1e-3 * mid) {
+      lone = true;
       // One planet on screen (or several at the same distance): there is no near or far, so show
       // it as near (fully visible). The range starts just in front of it and reaches well past it,
       // so it stays visible while the range glides as the camera moves.
@@ -806,6 +850,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     if (Math.abs(tn - depthEase.n) > 1e-4 * tn || Math.abs(tf - depthEase.f) > 1e-4 * tf) dirty = true;   // keep gliding
     near = depthEase.n * mid; far = depthEase.f * mid;
     DC.uNear.value = near; DC.uFar.value = far;
+    // Depth of field: focus at the map's center. A lone planet on screen is always kept sharp.
+    DC.uFocus.value = mid;
+    DC.uDof.value = depth.dof && !depth.preview && !lone ? Math.max(depth.dofBlur, 1e-3) : 0;
     depthRange.textContent = shown.length ? `Nearest on screen ${fmtNum(near)} ly · farthest ${fmtNum(far)} ly from the camera` : '';
     renderer.render(scene, camera);
     drawOverlay(ppl, r);
@@ -997,11 +1044,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     $('dcStartV').textContent = depth.start + '%'; $('dcEndV').textContent = depth.end + '%';
     $('dcCurveV').textContent = depth.curve.toFixed(2);
     pointMat.uniforms.uSphere.value = depth.style === 'spheres' ? 1 : 0;
+    DC.uSharp.value = depth.dofSharp;
+    $('dofSharpV').textContent = '±' + Math.round(depth.dofSharp * 100) + '%'; $('dofBlurV').textContent = Math.round(depth.dofBlur * 100) + '%';
     document.querySelectorAll('#dcStyle button').forEach(b => b.classList.toggle('on', b.dataset.style === depth.style));
     $('dcOut').textContent = `Planet style: ${depth.style === 'spheres' ? 'shaded spheres' : 'dots'}\nDepth cueing: ${depth.on ? 'on' : 'off'}\nFar dot visibility: ${Math.round(depth.farAlpha * 100)}%\n` +
       `Near dot size: ${Math.round(depth.nearSize * 100)}%\nFar dot size: ${Math.round(depth.farSize * 100)}%\n` +
       `Darkening: ${Math.round(depth.strength * 100)}%\nFade color: ${depth.color}\n` +
-      `Starts at: ${depth.start}%\nFull strength at: ${depth.end}%\nCurve: ${depth.curve.toFixed(2)}\nLines and rings fade: ${Math.round(depth.lineFade * 100)}%`;
+      `Starts at: ${depth.start}%\nFull strength at: ${depth.end}%\nCurve: ${depth.curve.toFixed(2)}\nLines and rings fade: ${Math.round(depth.lineFade * 100)}%\n` +
+      `Depth of field: ${depth.dof ? 'on' : 'off'}\nSharp zone: ±${Math.round(depth.dofSharp * 100)}%\nBlur amount: ${Math.round(depth.dofBlur * 100)}%`;
     dirty = true;
   }
   document.querySelectorAll('#dcStyle button').forEach(b => b.onclick = () => { depth.style = b.dataset.style; applyDepth(); });
@@ -1011,6 +1061,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     $('dcAlpha').value = Math.round(depth.farAlpha * 100);
     $('dcNearSize').value = Math.round(depth.nearSize * 100); $('dcFarSize').value = Math.round(depth.farSize * 100);
     $('dcStart').value = depth.start; $('dcEnd').value = depth.end; $('dcCurve').value = Math.round(depth.curve * 100);
+    $('dofOn').checked = depth.dof; $('dofSharp').value = Math.round(depth.dofSharp * 100); $('dofBlur').value = Math.round(depth.dofBlur * 100);
     applyDepth();
   }
   $('dcOn').onchange = e => { depth.on = e.target.checked; applyDepth(); };
@@ -1024,6 +1075,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   $('dcStart').oninput = e => { depth.start = +e.target.value; if (depth.end <= depth.start) { depth.end = Math.min(100, depth.start + 1); $('dcEnd').value = depth.end; } applyDepth(); };
   $('dcEnd').oninput = e => { depth.end = +e.target.value; if (depth.end <= depth.start) { depth.start = Math.max(0, depth.end - 1); $('dcStart').value = depth.start; } applyDepth(); };
   $('dcCurve').oninput = e => { depth.curve = e.target.value / 100; applyDepth(); };
+  $('dofOn').onchange = e => { depth.dof = e.target.checked; applyDepth(); };
+  $('dofSharp').oninput = e => { depth.dofSharp = e.target.value / 100; applyDepth(); };
+  $('dofBlur').oninput = e => { depth.dofBlur = e.target.value / 100; applyDepth(); };
   $('dcReset').onclick = () => { Object.assign(depth, DEPTH_DEFAULTS); syncDepthInputs(); };
   $('dcCopy').onclick = async () => {
     try { await navigator.clipboard.writeText($('dcOut').textContent); $('dcCopy').textContent = 'Copied'; }
