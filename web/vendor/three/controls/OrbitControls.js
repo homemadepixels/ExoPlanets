@@ -467,16 +467,19 @@ class OrbitControls extends Controls {
 					_ray.origin.copy( this.object.position );
 					_ray.direction.set( 0, 0, - 1 ).transformDirection( this.object.matrix );
 
-					// if the camera is 20 degrees above the horizon then don't adjust the focus target to avoid
-					// extremely large values
-					if ( Math.abs( this.object.up.dot( _ray.direction ) ) < _TILT_LIMIT ) {
+					// ExoPlanets change: the original turned the camera to face the old target whenever it was
+					// tilted more than 70° from straight down, which swung the view sideways while zooming.
+					// The map caps tilt below 90°, so the camera's view always meets the galaxy plane:
+					// keep the camera's direction and put the target where its view meets the plane.
+					// Only if it somehow doesn't meet the plane does it fall back to the original turn.
+					_plane.setFromNormalAndCoplanarPoint( this.object.up, this.target );
+					if ( _ray.intersectPlane( _plane, _v ) === null || Math.abs( this.object.up.dot( _ray.direction ) ) < 1e-3 ) {
 
 						this.object.lookAt( this.target );
 
 					} else {
 
-						_plane.setFromNormalAndCoplanarPoint( this.object.up, this.target );
-						_ray.intersectPlane( _plane, this.target );
+						this.target.copy( _v );
 
 					}
 
