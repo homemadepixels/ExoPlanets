@@ -39,6 +39,16 @@
   .dp-check { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; cursor: pointer; }
   .dp-check input { margin-top: 2px; accent-color: var(--fill); }
   #depthPanel input[type=range] { width: 100%; accent-color: var(--fill); margin: 4px 0 0; }
+  .cc { margin-top: 6px; }
+  .cc-label { font-size: 12px; color: var(--muted); }
+  .cc-row { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+  .cc-row input { min-width: 0; height: 28px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 6px;
+    background: rgba(255,255,255,0.06); color: var(--text); font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .cc-row input[type=color] { flex: none; width: 32px; padding: 2px; cursor: pointer; }
+  .cc-row .cc-hex { flex: 1.6; padding: 0 6px; text-transform: uppercase; }
+  .cc-row .cc-ch { flex: 1; padding: 0 4px; text-align: center; -moz-appearance: textfield; }
+  .cc-row .cc-ch::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .cc-row small { color: var(--muted); font-size: 10px; margin-right: -3px; }
   #dcOut { background: rgba(255,255,255,0.06); border-radius: 8px; padding: 8px; font-size: 11px; white-space: pre-wrap;
     user-select: all; margin: 10px 0 0; }
   @media (max-width: 700px) { #depthPanel { right: 12px; left: 12px; width: auto; top: 12px; } }
@@ -193,6 +203,9 @@
   <div class="dp-head"><b>Display</b><button id="depthClose" aria-label="Close">×</button></div>
   <div class="dp-row"><span>Planet style</span></div>
   <div class="seg" id="dcStyle" style="margin:6px 0 10px"><button data-style="dots">Dots</button><button data-style="spheres">Shaded spheres</button></div>
+  <div class="dp-row" style="margin-top:0"><span>Colors</span></div>
+  <div id="colorRows"></div>
+  <div class="dp-hint">Pick a color, type a hex value, or set red, green and blue (0–255)</div>
   <div class="dp-row" style="margin-top:0"><span>Depth cueing</span></div>
   <label class="dp-check"><input type="checkbox" id="dcOn" checked> On</label>
   <label class="dp-check"><input type="checkbox" id="dcPreview"> Preview: show depth as colors (yellow = near, blue = far)</label>
@@ -259,7 +272,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // The range is recalculated from whatever is visible, so it works at any zoom.
   const DEPTH_DEFAULTS = { on: true, farAlpha: 0, strength: 0.15, color: '#000000', nearSize: 1.8, farSize: 0.2,
                            start: 0, end: 100, curve: 1, lineFade: 0.5, preview: false, style: 'dots',
-                           dof: false, dofSharp: 0.15, dofBlur: 0.5 };
+                           dof: false, dofSharp: 0.15, dofBlur: 0.5,
+                           dotColor: '#4D8DFF', lineColor: '#FFFFFF', ringColor: '#FFFFFF' };
   const depth = { ...DEPTH_DEFAULTS };
   // Shared by the dots, lines and rings, so one set of settings drives all three
   const DC = { uNear: { value: 0 }, uFar: { value: 1 }, uDim: { value: depth.strength }, uStart: { value: 0 }, uEnd: { value: 1 },
@@ -294,8 +308,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       return x * x * (3.0 - 2.0 * x);
     }`;
 
-  // Every planet is drawn in one color (also used for its height line and ring)
-  const PLANET_COLOR = '#315CFF';
+  // Every planet is drawn in one color, set in the Display panel (depth.dotColor), as are the
+  // height line and ring colors. The per-planet rgb below is no longer used for drawing.
+  const PLANET_COLOR = '#4D8DFF';
 
 
   const state = { planets: [], hidden: 0, selected: null, hover: null, filterVer: 0 };
@@ -642,13 +657,13 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // ---------- Planets: dots at their real 3D positions, plus height lines when tilted ----------
   const srgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   const pointMat = new THREE.ShaderMaterial({
-    uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, ...DC },
-    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; uniform float uSize; ${DC_GLSL}
+    uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, uColor: { value: new THREE.Color() }, ...DC },
+    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; uniform float uSize; uniform vec3 uColor; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float t = dcT(length(mv.xyz));
         vBlur = dofBlur(length(mv.xyz)) * uDof;            // uDof also carries the blur amount (0–1)
-        vRgb = dcApply(rgb, t); vA = dcAlpha(t);
+        vRgb = dcApply(uColor, t); vA = dcAlpha(t);
         vSize = uSize * mix(uNearSize, uFarSize, t);       // near dots bigger, far dots smaller
         // Out of focus: the dot spreads into a soft disc up to 3× wider, and gets fainter as it
         // spreads so a blurred planet doesn't read as a brighter one
@@ -693,13 +708,13 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const pointGeo = new THREE.BufferGeometry();
   const points = new THREE.Points(pointGeo, pointMat); points.renderOrder = 3; points.frustumCulled = false; scene.add(points);
   const stemMat = new THREE.ShaderMaterial({
-    uniforms: { uOpacity: { value: 0 }, uUseDC: { value: 0 }, ...DC },
-    vertexShader: `attribute vec3 rgb; attribute vec3 foot; varying vec3 vRgb; varying float vA; uniform float uUseDC; ${DC_GLSL}
+    uniforms: { uOpacity: { value: 0 }, uUseDC: { value: 0 }, uColor: { value: new THREE.Color() }, ...DC },
+    vertexShader: `attribute vec3 rgb; attribute vec3 foot; varying vec3 vRgb; varying float vA; uniform float uUseDC; uniform vec3 uColor; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float t = dcT(length((modelViewMatrix * vec4(foot, 1.0)).xyz));   // whole line shaded by its planet's distance
         t *= uUseDC;                                        // how much lines fade (0 = none, 1 = like the dots)
-        vRgb = dcApply(rgb, t); vA = dcAlpha(t);
+        vRgb = dcApply(uColor, t); vA = dcAlpha(t);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `varying vec3 vRgb; varying float vA; uniform float uOpacity; void main() { gl_FragColor = vec4(vRgb, uOpacity * vA); }`,
@@ -714,12 +729,12 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const footGeo = new THREE.InstancedBufferGeometry();
   footGeo.index = ringShape.index; footGeo.setAttribute('position', ringShape.getAttribute('position'));
   const footMat = new THREE.ShaderMaterial({
-    uniforms: { uScale: { value: 1 }, uOpacity: { value: 0 }, uUseDC: { value: 0 }, ...DC },
-    vertexShader: `attribute vec3 offset; attribute vec3 top; uniform float uScale, uUseDC; varying vec3 vRgb; varying float vA; ${DC_GLSL}
+    uniforms: { uScale: { value: 1 }, uOpacity: { value: 0 }, uUseDC: { value: 0 }, uColor: { value: new THREE.Color() }, ...DC },
+    vertexShader: `attribute vec3 offset; attribute vec3 top; uniform float uScale, uUseDC; uniform vec3 uColor; varying vec3 vRgb; varying float vA; ${DC_GLSL}
       void main() {
         float t = dcT(length((modelViewMatrix * vec4(top, 1.0)).xyz));    // shaded by its planet's distance
         t *= uUseDC;                                        // how much rings fade (0 = none, 1 = like the dots)
-        vRgb = dcApply(vec3(1.0), t); vA = dcAlpha(t);
+        vRgb = dcApply(uColor, t); vA = dcAlpha(t);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position * uScale + offset, 1.0);
       }`,
     fragmentShader: `uniform float uOpacity; varying vec3 vRgb; varying float vA; void main() { gl_FragColor = vec4(vRgb, uOpacity * vA); }`,
@@ -1034,6 +1049,10 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     $('dcStartV').textContent = depth.start + '%'; $('dcEndV').textContent = depth.end + '%';
     $('dcCurveV').textContent = depth.curve.toFixed(2);
     pointMat.uniforms.uSphere.value = depth.style === 'spheres' ? 1 : 0;
+    pointMat.uniforms.uColor.value.setStyle(depth.dotColor);
+    stemMat.uniforms.uColor.value.setStyle(depth.lineColor);
+    footMat.uniforms.uColor.value.setStyle(depth.ringColor);
+    COLOR_KEYS.forEach(([k]) => showColor(k, colorEditing));
     DC.uSharp.value = depth.dofSharp;
     $('dofSharpV').textContent = '±' + Math.round(depth.dofSharp * 100) + '%'; $('dofBlurV').textContent = Math.round(depth.dofBlur * 100) + '%';
     document.querySelectorAll('#dcStyle button').forEach(b => b.classList.toggle('on', b.dataset.style === depth.style));
@@ -1041,10 +1060,53 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       `Near dot size: ${Math.round(depth.nearSize * 100)}%\nFar dot size: ${Math.round(depth.farSize * 100)}%\n` +
       `Darkening: ${Math.round(depth.strength * 100)}%\nFade color: ${depth.color}\n` +
       `Starts at: ${depth.start}%\nFull strength at: ${depth.end}%\nCurve: ${depth.curve.toFixed(2)}\nLines and rings fade: ${Math.round(depth.lineFade * 100)}%\n` +
+      `Dot color: ${depth.dotColor}\nLine color: ${depth.lineColor}\nRing color: ${depth.ringColor}\n` +
       `Depth of field: ${depth.dof ? 'on' : 'off'}\nSharp zone: ±${Math.round(depth.dofSharp * 100)}%\nBlur amount: ${Math.round(depth.dofBlur * 100)}%`;
     dirty = true;
   }
   document.querySelectorAll('#dcStyle button').forEach(b => b.onclick = () => { depth.style = b.dataset.style; applyDepth(); });
+
+  // ---------- Color controls: a color picker, a hex field and red / green / blue fields per item ----------
+  const COLOR_KEYS = [['dotColor', 'Planets'], ['lineColor', 'Height lines'], ['ringColor', 'Rings']];
+  const hex2 = n => n.toString(16).padStart(2, '0').toUpperCase();
+  const toRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const toHex = rgb => '#' + rgb.map(hex2).join('');
+  function parseHex(v) {   // accepts "4d8dff", "#4D8DFF" or the short "#48f"
+    v = v.trim().replace(/^#/, '');
+    if (/^[0-9a-f]{3}$/i.test(v)) v = v.split('').map(c => c + c).join('');
+    return /^[0-9a-f]{6}$/i.test(v) ? '#' + v.toUpperCase() : null;
+  }
+  const colorRowsEl = document.getElementById('colorRows');
+  colorRowsEl.innerHTML = COLOR_KEYS.map(([k, label]) => `
+    <div class="cc" data-key="${k}"><div class="cc-label">${label}</div>
+      <div class="cc-row">
+        <input type="color" class="cc-pick" aria-label="${label} color">
+        <input type="text" class="cc-hex" maxlength="7" spellcheck="false" aria-label="${label} hex value">
+        ${['R', 'G', 'B'].map((c, i) => `<small>${c}</small><input type="number" class="cc-ch" data-ch="${i}" min="0" max="255" step="1" inputmode="numeric" aria-label="${label} ${['red', 'green', 'blue'][i]} (0–255)">`).join('')}
+      </div></div>`).join('');
+  function showColor(k, except) {   // put depth[k] into its fields, leaving alone the one being typed in
+    const row = colorRowsEl.querySelector(`[data-key="${k}"]`), h = depth[k], rgb = toRGB(h);
+    row.querySelector('.cc-pick').value = h.toLowerCase();
+    const hexEl = row.querySelector('.cc-hex'); if (hexEl !== except) hexEl.value = h;
+    row.querySelectorAll('.cc-ch').forEach((el, i) => { if (el !== except) el.value = rgb[i]; });
+  }
+  colorRowsEl.addEventListener('input', e => {
+    const row = e.target.closest('.cc'); if (!row) return;
+    const k = row.dataset.key, el = e.target;
+    let h = null;
+    if (el.classList.contains('cc-pick')) h = el.value.toUpperCase();
+    else if (el.classList.contains('cc-hex')) h = parseHex(el.value);          // wait until it's a full value
+    else if (el.classList.contains('cc-ch')) {
+      if (el.value === '') return;
+      const rgb = toRGB(depth[k]); rgb[+el.dataset.ch] = Math.max(0, Math.min(255, Math.round(+el.value) || 0)); h = toHex(rgb);
+    }
+    if (!h) return;
+    depth[k] = h; applyDepthExcept(el);
+  });
+  // When a field is left with a half-typed or out-of-range value, show the color actually in use
+  colorRowsEl.addEventListener('focusout', e => { const row = e.target.closest('.cc'); if (row) showColor(row.dataset.key); });
+  let colorEditing = null;
+  function applyDepthExcept(el) { colorEditing = el; applyDepth(); colorEditing = null; }
   function syncDepthInputs() {
     $('dcOn').checked = depth.on; $('dcPreview').checked = depth.preview; $('dcLines').value = Math.round(depth.lineFade * 100);
     $('dcStrength').value = Math.round(depth.strength * 100); $('dcColor').value = depth.color;
