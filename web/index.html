@@ -255,7 +255,7 @@
   <div class="dp-row"><span>Near dot size</span><output id="dcNearSizeV"></output></div>
   <input type="range" id="dcNearSize" min="50" max="300" step="5">
   <div class="dp-row"><span>Far dot size</span><output id="dcFarSizeV"></output></div>
-  <input type="range" id="dcFarSize" min="20" max="150" step="5">
+  <input type="range" id="dcFarSize" min="0" max="150" step="5">
   <div class="dp-hint">Compared to the normal dot size (100%)</div>
   <div class="dp-row"><span>Darkening</span><output id="dcStrengthV"></output></div>
   <input type="range" id="dcStrength" min="0" max="100" step="1">
@@ -304,7 +304,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const MAX_PX_PER_LY = 20;                              // closest zoom: 1 light-year = 20 px
   const DEPTH_EASE_MS = 300;      // how quickly the depth range glides to a new value
   const depthEase = { n: null, f: null, t: 0 };
-  const DEPTH_EDGE = 1.5;         // planets fade into the depth range over a band reaching 50% past the screen edges
+  const DEPTH_EDGE = 1.05;        // planets ease into the depth range over a thin band just past the edges of the open map area
   const MAX_TILT = 85 * Math.PI / 180;                   // camera can tilt from top-down to 85°
   const FOV = 40;
   // Depth cueing (like Softimage): the nearest planet on screen keeps full color, the farthest
@@ -982,12 +982,15 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     // the camera moves, never in a jump.
     const mid = camDist();
     let near = Infinity, far = -Infinity;
+    // "On screen" means the open map area above the sheet: planets hidden behind the sheet, or
+    // past the screen edges, don't count, so the farthest planet you can see reaches full fade
+    const yb = -1 + 2 * view.bottom / view.H, yc = (1 + yb) / 2, yh = (1 - yb) / 2;
     shown.forEach((p, i) => {
       const dd = Math.hypot(p.wx - camPos.x, p.wy - camPos.y, p.wz - camPos.z);
       camDistances[i] = dd;
       v3.set(p.wx, p.wy, p.wz).project(camera);
       if (v3.z > 1) return;                                        // behind the camera
-      const e = Math.max(Math.abs(v3.x), Math.abs(v3.y));          // 1 = screen edge
+      const e = Math.max(Math.abs(v3.x), Math.abs(v3.y - yc) / yh);  // 1 = edge of the open area
       let w = 1 - (e - 1) / (DEPTH_EDGE - 1);                      // 1 on screen, 0 past the band
       if (w <= 0) return;
       w = Math.min(1, w); w = w * w * (3 - 2 * w);
