@@ -41,14 +41,14 @@
   #depthPanel input[type=range] { width: 100%; accent-color: var(--fill); margin: 4px 0 0; }
   .cc { margin-top: 6px; }
   .cc-label { font-size: 12px; color: var(--muted); }
-  .cc-row { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+  .cc-row { display: flex; align-items: center; gap: 4px; margin-top: 3px; }
   .cc-row input { min-width: 0; height: 28px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 6px;
     background: rgba(255,255,255,0.06); color: var(--text); font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }
   .cc-row input[type=color] { flex: none; width: 32px; padding: 2px; cursor: pointer; }
-  .cc-row .cc-hex { flex: 1.6; padding: 0 6px; text-transform: uppercase; }
-  .cc-row .cc-ch { flex: 1; padding: 0 4px; text-align: center; -moz-appearance: textfield; }
+  .cc-row .cc-hex { flex: 0 0 76px; padding: 0 6px; text-transform: uppercase; }
+  .cc-row .cc-ch { flex: 1; width: 0; padding: 0 2px; text-align: center; -moz-appearance: textfield; }
   .cc-row .cc-ch::-webkit-inner-spin-button { -webkit-appearance: none; }
-  .cc-row small { color: var(--muted); font-size: 10px; margin-right: -3px; }
+  .cc-row small { color: var(--muted); font-size: 10px; margin: 0 -1px 0 2px; }
   #dcOut { background: rgba(255,255,255,0.06); border-radius: 8px; padding: 8px; font-size: 11px; white-space: pre-wrap;
     user-select: all; margin: 10px 0 0; }
   @media (max-width: 700px) { #depthPanel { right: 12px; left: 12px; width: auto; top: 12px; } }
@@ -205,7 +205,7 @@
   <div class="seg" id="dcStyle" style="margin:6px 0 10px"><button data-style="dots">Dots</button><button data-style="spheres">Shaded spheres</button></div>
   <div class="dp-row" style="margin-top:0"><span>Colors</span></div>
   <div id="colorRows"></div>
-  <div class="dp-hint">Pick a color, type a hex value, or set red, green and blue (0–255)</div>
+  <div class="dp-hint">Planets blend from the near color to the far color by their distance from the Sun (4 ly to 30,000 ly, spaced like the Distance slider). Pick a color, type a hex value, or set red, green and blue (0–255)</div>
   <div class="dp-row" style="margin-top:0"><span>Depth cueing</span></div>
   <label class="dp-check"><input type="checkbox" id="dcOn" checked> On</label>
   <label class="dp-check"><input type="checkbox" id="dcPreview"> Preview: show depth as colors (yellow = near, blue = far)</label>
@@ -273,7 +273,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const DEPTH_DEFAULTS = { on: true, farAlpha: 0, strength: 0.15, color: '#000000', nearSize: 1.8, farSize: 0.2,
                            start: 0, end: 100, curve: 1, lineFade: 0.5, preview: false, style: 'dots',
                            dof: false, dofSharp: 0.15, dofBlur: 0.5,
-                           dotColor: '#4D8DFF', lineColor: '#FFFFFF', ringColor: '#FFFFFF' };
+                           dotColor: '#4D8DFF', dotColorFar: '#FF8A3D', lineColor: '#FFFFFF', ringColor: '#FFFFFF' };
   const depth = { ...DEPTH_DEFAULTS };
   // Shared by the dots, lines and rings, so one set of settings drives all three
   const DC = { uNear: { value: 0 }, uFar: { value: 1 }, uDim: { value: depth.strength }, uStart: { value: 0 }, uEnd: { value: 1 },
@@ -657,13 +657,17 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // ---------- Planets: dots at their real 3D positions, plus height lines when tilted ----------
   const srgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   const pointMat = new THREE.ShaderMaterial({
-    uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, uColor: { value: new THREE.Color() }, ...DC },
-    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; uniform float uSize; uniform vec3 uColor; ${DC_GLSL}
+    uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, uColor: { value: new THREE.Color() }, uColorFar: { value: new THREE.Color() }, ...DC },
+    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; uniform float uSize; uniform vec3 uColor, uColorFar; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float t = dcT(length(mv.xyz));
         vBlur = dofBlur(length(mv.xyz)) * uDof;            // uDof also carries the blur amount (0–1)
-        vRgb = dcApply(uColor, t); vA = dcAlpha(t);
+        // Color by distance from the Sun (which sits at 0,0,0; positions are in light-years), from
+        // the near color at 4 ly to the far color at 30,000 ly, on the same log scale as the
+        // Distance slider. Fixed per planet, so it never changes as other planets are filtered.
+        float g = clamp(log(max(length(position), 4.0) / 4.0) / log(30000.0 / 4.0), 0.0, 1.0);
+        vRgb = dcApply(mix(uColor, uColorFar, g), t); vA = dcAlpha(t);
         vSize = uSize * mix(uNearSize, uFarSize, t);       // near dots bigger, far dots smaller
         // Out of focus: the dot spreads into a soft disc up to 3× wider, and gets fainter as it
         // spreads so a blurred planet doesn't read as a brighter one
@@ -1049,7 +1053,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     $('dcStartV').textContent = depth.start + '%'; $('dcEndV').textContent = depth.end + '%';
     $('dcCurveV').textContent = depth.curve.toFixed(2);
     pointMat.uniforms.uSphere.value = depth.style === 'spheres' ? 1 : 0;
-    pointMat.uniforms.uColor.value.setStyle(depth.dotColor);
+    pointMat.uniforms.uColor.value.setStyle(depth.dotColor); pointMat.uniforms.uColorFar.value.setStyle(depth.dotColorFar);
     stemMat.uniforms.uColor.value.setStyle(depth.lineColor);
     footMat.uniforms.uColor.value.setStyle(depth.ringColor);
     COLOR_KEYS.forEach(([k]) => showColor(k, colorEditing));
@@ -1060,14 +1064,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       `Near dot size: ${Math.round(depth.nearSize * 100)}%\nFar dot size: ${Math.round(depth.farSize * 100)}%\n` +
       `Darkening: ${Math.round(depth.strength * 100)}%\nFade color: ${depth.color}\n` +
       `Starts at: ${depth.start}%\nFull strength at: ${depth.end}%\nCurve: ${depth.curve.toFixed(2)}\nLines and rings fade: ${Math.round(depth.lineFade * 100)}%\n` +
-      `Dot color: ${depth.dotColor}\nLine color: ${depth.lineColor}\nRing color: ${depth.ringColor}\n` +
+      `Planet color near the Sun: ${depth.dotColor}\nPlanet color far from the Sun: ${depth.dotColorFar}\nLine color: ${depth.lineColor}\nRing color: ${depth.ringColor}\n` +
       `Depth of field: ${depth.dof ? 'on' : 'off'}\nSharp zone: ±${Math.round(depth.dofSharp * 100)}%\nBlur amount: ${Math.round(depth.dofBlur * 100)}%`;
     dirty = true;
   }
   document.querySelectorAll('#dcStyle button').forEach(b => b.onclick = () => { depth.style = b.dataset.style; applyDepth(); });
 
   // ---------- Color controls: a color picker, a hex field and red / green / blue fields per item ----------
-  const COLOR_KEYS = [['dotColor', 'Planets'], ['lineColor', 'Height lines'], ['ringColor', 'Rings']];
+  const COLOR_KEYS = [['dotColor', 'Planets near the Sun'], ['dotColorFar', 'Planets far from the Sun'], ['lineColor', 'Height lines'], ['ringColor', 'Rings']];
   const hex2 = n => n.toString(16).padStart(2, '0').toUpperCase();
   const toRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const toHex = rgb => '#' + rgb.map(hex2).join('');
