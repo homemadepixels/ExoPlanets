@@ -205,7 +205,7 @@
   <div class="seg" id="dcStyle" style="margin:6px 0 10px"><button data-style="dots">Dots</button><button data-style="spheres">Shaded spheres</button></div>
   <div class="dp-row" style="margin-top:0"><span>Colors</span></div>
   <div id="colorRows"></div>
-  <div class="dp-hint">Planets blend from the near color to the far color evenly by their distance from the Sun, from the Sun to Kepler-917 b (about 11,300 ly). Farther planets get the far color. Pick a color, type a hex value, or set red, green and blue (0–255)</div>
+  <div class="dp-hint">Planets blend from the near color to the far color evenly by their distance from the Sun, from the Sun to Kepler-1283 b (about 9,500 ly). Farther planets get the far color. Pick a color, type a hex value, or set red, green and blue (0–255)</div>
   <div class="dp-row" style="margin-top:0"><span>Depth cueing</span></div>
   <label class="dp-check"><input type="checkbox" id="dcOn" checked> On</label>
   <label class="dp-check"><input type="checkbox" id="dcPreview"> Preview: show depth as colors (yellow = near, blue = far)</label>
@@ -657,14 +657,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // ---------- Planets: dots at their real 3D positions, plus height lines when tilted ----------
   const srgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   const pointMat = new THREE.ShaderMaterial({
-    uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, uColor: { value: new THREE.Color() }, uColorFar: { value: new THREE.Color() }, uGradEnd: { value: 11287 }, ...DC },
+    uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, uColor: { value: new THREE.Color() }, uColorFar: { value: new THREE.Color() }, uGradEnd: { value: 9530 }, ...DC },
     vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; uniform float uSize, uGradEnd; uniform vec3 uColor, uColorFar; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float t = dcT(length(mv.xyz));
         vBlur = dofBlur(length(mv.xyz)) * uDof;            // uDof also carries the blur amount (0–1)
         // Color by distance from the Sun (which sits at 0,0,0; positions are in light-years): a
-        // straight, even blend from the near color at the Sun to the far color at Kepler-917 b's
+        // straight, even blend from the near color at the Sun to the far color at Kepler-1283 b's
         // distance (uGradEnd). Planets farther than that keep the far color. Fixed per planet, so
         // it never changes as other planets are filtered.
         float g = clamp(length(position) / uGradEnd, 0.0, 1.0);
@@ -1158,8 +1158,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
                wx: -r.y_ly, wy: r.z_ly, wz: -r.x_ly };
     });
     document.getElementById('loading').remove();
-    // The color gradient ends at Kepler-917 b
-    const gradEnd = state.planets.find(p => p.name === 'Kepler-917 b');
+    // The color gradient ends at Kepler-1283 b
+    const gradEnd = state.planets.find(p => p.name === 'Kepler-1283 b');
     if (gradEnd) pointMat.uniforms.uGradEnd.value = gradEnd.dist;
     layout();
     const v = galaxyView();      // start with the whole galaxy in view
