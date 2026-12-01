@@ -237,7 +237,7 @@
   <div class="dp-hint">Below 1: fades early. 1: even. Above 1: stays bright, then fades late</div>
   <div class="dp-row"><span>Lines and rings fade</span><output id="dcLinesV"></output></div>
   <input type="range" id="dcLines" min="0" max="100" step="1">
-  <div class="dp-hint">How much height lines and rings fade with their planet. 0% = no fade, 100% = same as the dots</div>
+  <div class="dp-hint">How much height lines and rings fade and dim with their planet. 100% = exactly like the dots, 0% = no fade</div>
   <div class="dp-row" style="margin-top:16px"><span>Depth of field</span></div>
   <label class="dp-check"><input type="checkbox" id="dofOn"> On</label>
   <div class="dp-row"><span>Sharp zone</span><output id="dofSharpV"></output></div>
@@ -277,7 +277,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // planet on screen is darkened by this amount, and everything between is in proportion.
   // The range is recalculated from whatever is visible, so it works at any zoom.
   const DEPTH_DEFAULTS = { on: true, farAlpha: 0, strength: 0.15, color: '#000000', nearSize: 1.8, farSize: 0.2,
-                           start: 0, end: 100, curve: 1, lineFade: 0.5, preview: false, style: 'dots',
+                           start: 0, end: 100, curve: 1, lineFade: 1, preview: false, style: 'dots',
                            dof: false, dofSharp: 0.15, dofBlur: 0.5,
                            dotColor: '#4D8DFF', dotColorMid: '#E05CC8', dotColorFar: '#FF8A3D',
                            rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFFFFF', ringColor: '#FFFFFF' };
@@ -729,9 +729,11 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     vertexShader: `attribute vec3 rgb; attribute vec3 foot; varying vec3 vRgb; varying float vA; uniform float uUseDC; uniform vec3 uColor; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        float t = dcT(length((modelViewMatrix * vec4(foot, 1.0)).xyz));   // whole line shaded by its planet's distance
+        float dist = length((modelViewMatrix * vec4(foot, 1.0)).xyz);
+        float t = dcT(dist);                                // whole line shaded by its planet's distance
         t *= uUseDC;                                        // how much lines fade (0 = none, 1 = like the dots)
         vRgb = dcApply(uColor, t); vA = dcAlpha(t);
+        vA /= 1.0 + 2.0 * dofBlur(dist) * uDof * uUseDC;    // out of focus: dims as much as its planet's dot
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `varying vec3 vRgb; varying float vA; uniform float uOpacity; void main() { gl_FragColor = vec4(vRgb, uOpacity * vA); }`,
@@ -749,9 +751,11 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     uniforms: { uScale: { value: 1 }, uOpacity: { value: 0 }, uUseDC: { value: 0 }, uColor: { value: new THREE.Color() }, ...DC },
     vertexShader: `attribute vec3 offset; attribute vec3 top; uniform float uScale, uUseDC; uniform vec3 uColor; varying vec3 vRgb; varying float vA; ${DC_GLSL}
       void main() {
-        float t = dcT(length((modelViewMatrix * vec4(top, 1.0)).xyz));    // shaded by its planet's distance
+        float dist = length((modelViewMatrix * vec4(top, 1.0)).xyz);
+        float t = dcT(dist);                                // shaded by its planet's distance
         t *= uUseDC;                                        // how much rings fade (0 = none, 1 = like the dots)
         vRgb = dcApply(uColor, t); vA = dcAlpha(t);
+        vA /= 1.0 + 2.0 * dofBlur(dist) * uDof * uUseDC;    // out of focus: dims as much as its planet's dot
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position * uScale + offset, 1.0);
       }`,
     fragmentShader: `uniform float uOpacity; varying vec3 vRgb; varying float vA; void main() { gl_FragColor = vec4(vRgb, uOpacity * vA); }`,
