@@ -76,16 +76,30 @@
   #tabs { margin-bottom: 16px; }
   .pane[hidden] { display: none; }
 
-  /* Similar Planets: one row per solar system planet. Picking a planet sets the Planet Filter
-     sliders to within 10% of its size and mass. */
-  .sp-list { display: flex; flex-direction: column; gap: 6px; }
-  .sp-row { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--line);
-    border-radius: 10px; transition: border-color .15s, background .15s; }
-  .sp-row.on { border-color: rgba(201,184,255,0.7); background: rgba(201,184,255,0.08); }
-  .sp-name { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0; border: 0;
-    background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
-  .sp-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--muted); box-sizing: border-box; }
-  .sp-row.on .sp-dot { border-color: var(--fill); background: radial-gradient(circle, var(--fill) 0 3.5px, transparent 4px); }
+  /* Similar Planets: a swipeable carousel of the solar system planets, Mercury to Neptune. The
+     planet in the middle sets the Planet Filter sliders to within 10% of its size and mass. */
+  /* Sizes are shares of the full sheet width (the tab's width + the sheet's 16px side padding on
+     each side): the middle planet is 46% wide, with 14% of each neighbor peeking in at the edges */
+  #pane-similar { container-type: inline-size; }
+  .sp-car { --sw: calc(100cqw + 32px); display: flex; gap: calc(var(--sw) * 0.13); overflow-x: auto;
+    scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px calc(var(--sw) * 0.27); margin: 0 -16px;
+    touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
+  .sp-car::-webkit-scrollbar { display: none; }
+  .sp-item { flex: 0 0 calc(var(--sw) * 0.46); scroll-snap-align: center; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
+    background: rgba(255,255,255,0.14); cursor: pointer; transition: background .25s; }
+  .sp-item.on { background: rgba(255,255,255,0.5); }
+  .sp-swipe { touch-action: pan-y; }
+  .sp-title { margin: 18px 0 16px; text-align: center; font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
+  .sp-chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--muted); }
+  .sp-chart-head span:last-child { font-size: 12px; }
+  .sp-chart { position: relative; margin-top: 8px; height: 0; padding-bottom: 18.5%; border-radius: 9px;
+    background: rgba(255,255,255,0.06); overflow: hidden; }
+  .sp-chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .sp-chart small { position: absolute; left: 7px; top: 4px; font-size: 10px; color: var(--muted); pointer-events: none; }
+  .sp-label { position: relative; height: 20px; margin-top: 4px; font-size: 13px; color: #6aa2ff; }
+  .sp-label span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .sp-count { margin: 18px 0 10px; font-size: 18px; font-weight: 500; }
+  .sp-body { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 
   @media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
   h1 { font-size: 15px; margin: 0; letter-spacing: .02em; }
@@ -192,7 +206,15 @@
     </div>
     <div class="pane" id="pane-search" role="tabpanel" aria-labelledby="tab-search" hidden></div>
     <div class="pane" id="pane-similar" role="tabpanel" aria-labelledby="tab-similar" hidden>
-      <div class="sp-list" id="similarList"></div>
+      <div class="sp-car" id="spCar" aria-label="Solar system planets"></div>
+      <div class="sp-swipe" id="spSwipe">
+        <h2 class="sp-title" id="spTitle" aria-live="polite"></h2>
+        <div class="sp-chart-head"><span>Every exoplanet by size and mass</span><span>smaller → bigger</span></div>
+        <div class="sp-chart"><canvas id="spChart" role="img"></canvas><small>↑ heavier</small></div>
+        <div class="sp-label"><span id="spLabel"></span></div>
+        <div class="sp-count" id="spCount"></div>
+        <p class="sp-body">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+      </div>
     </div>
   </div>
 </div>
@@ -486,22 +508,98 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     similar.presetting = false;
     renderSimilar();
   }
-  function renderSimilar() {
-    const list = document.getElementById('similarList');
-    list.innerHTML = SOLAR.map(p => {
-      const on = similar.planet === p.name;
-      return `<div class="sp-row${on ? ' on' : ''}">
-        <button class="sp-name" data-planet="${p.name}" aria-pressed="${on}"><span class="sp-dot"></span>${p.name}</button>
-      </div>`;
-    }).join('');
+  // ---------- Similar Planets carousel ----------
+  // Swipe (or tap a neighbor, or use the arrow keys) to move between planets. The planet in the
+  // middle is the one picked: it sets the sliders while this tab is open, and the chart below shows
+  // every exoplanet near it by size (across) and mass (up), with the ±10% bands and the matches.
+  const spCar = document.getElementById('spCar');
+  let spIndex = SOLAR.findIndex(p => p.name === 'Earth');
+  spCar.innerHTML = SOLAR.map((p, i) => `<button class="sp-item" data-i="${i}" aria-label="${p.name}"></button>`).join('');
+  const spItems = [...spCar.children];
+  const similarOpen = () => !document.getElementById('pane-similar').hidden;
+  function spGo(i, smooth = true) {
+    i = Math.max(0, Math.min(SOLAR.length - 1, i));
+    const it = spItems[i];
+    spCar.scrollTo({ left: it.offsetLeft - (spCar.clientWidth - it.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+    spSet(i);
   }
-  document.getElementById('similarList').addEventListener('click', e => {
-    const btn = e.target.closest('button'); if (!btn) return;
-    const name = btn.dataset.planet;
-    similar.planet = similar.planet === name ? null : name;   // tap the chosen planet again to clear it
-    applySimilar();
+  function spSet(i) {
+    const changed = i !== spIndex; spIndex = i;
+    if (changed || similar.planet !== SOLAR[i].name) { similar.planet = SOLAR[i].name; applySimilar(); }
+    else renderSimilar();
+  }
+  // Which planet is in the middle, as the user scrolls
+  let spScrollT = 0;
+  spCar.addEventListener('scroll', () => {
+    clearTimeout(spScrollT);
+    spScrollT = setTimeout(() => {
+      const mid = spCar.scrollLeft + spCar.clientWidth / 2;
+      let best = 0, bd = Infinity;
+      spItems.forEach((it, i) => { const d = Math.abs(it.offsetLeft + it.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
+      if (best !== spIndex) spSet(best);
+    }, 90);
+  }, { passive: true });
+  spCar.addEventListener('click', e => { const b = e.target.closest('.sp-item'); if (b) spGo(+b.dataset.i); });
+  spCar.addEventListener('keydown', e => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (d) { e.preventDefault(); spGo(spIndex + d); spItems[spIndex].focus(); }
   });
-  renderSimilar();
+  // Swiping sideways on the title, chart or text also moves to the next or previous planet
+  (() => {
+    let x0 = null, y0 = 0;
+    const el = document.getElementById('spSwipe');
+    el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; });
+    el.addEventListener('pointerup', e => {
+      if (x0 === null) return;
+      const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) spGo(spIndex + (dx < 0 ? 1 : -1));
+    });
+    el.addEventListener('pointercancel', () => { x0 = null; });
+  })();
+  function renderSimilar() {
+    const pl = SOLAR[spIndex];
+    spItems.forEach((it, i) => { const on = i === spIndex; it.classList.toggle('on', on); it.setAttribute('aria-current', String(on)); it.tabIndex = on ? 0 : -1; });
+    document.getElementById('spTitle').textContent = pl.name;
+    drawSimilarChart(pl);
+  }
+  // The chart: size across (from ÷3 to ×3 the planet's size) and mass up (÷10 to ×10), both
+  // spaced by "times bigger". Matches (inside both ±10% bands) are blue. Hollow dots are planets
+  // whose mass NASA estimated from their size.
+  function drawSimilarChart(pl) {
+    const cv = document.getElementById('spChart'), box = cv.parentElement;
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;                                    // tab hidden: drawn when it opens
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const XS = 3, YS = 10, pad = 4;
+    const X = v => pad + (Math.log(v / pl.size) / Math.log(XS) + 1) / 2 * (W - 2 * pad);
+    const Y = v => H - pad - (Math.log(v / pl.mass) / Math.log(YS) + 1) / 2 * (H - 2 * pad);
+    const lo = 1 - SIMILAR_MARGIN, hi = 1 + SIMILAR_MARGIN;
+    const bx0 = X(pl.size * lo), bx1 = X(pl.size * hi), by0 = Y(pl.mass * hi), by1 = Y(pl.mass * lo);
+    g.fillStyle = 'rgba(77,141,255,0.16)';
+    g.fillRect(bx0, 0, bx1 - bx0, H); g.fillRect(0, by0, W, by1 - by0);
+    g.strokeStyle = '#4D8DFF'; g.lineWidth = 1.5; g.strokeRect(bx0, 0, bx1 - bx0, H);
+    let n = 0;
+    const r = 2;
+    state.planets.forEach(p => {
+      const sz = p.raw.planet_size_earths, ms = p.raw.planet_mass_earths;
+      if (!sz || !ms) return;
+      if (sz < pl.size / XS || sz > pl.size * XS || ms < pl.mass / YS || ms > pl.mass * YS) return;
+      const match = sz >= pl.size * lo && sz <= pl.size * hi && ms >= pl.mass * lo && ms <= pl.mass * hi;
+      if (match) n++;
+      const x = X(sz), y = Y(ms);
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+      if (match) { g.fillStyle = '#4D8DFF'; g.fill(); }
+      else if (p.raw.planet_mass_source === 'estimated from size') { g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1; g.stroke(); }
+      else { g.fillStyle = 'rgba(255,255,255,0.45)'; g.fill(); }
+    });
+    const lab = document.getElementById('spLabel'); lab.textContent = pl.name; lab.style.left = ((bx0 + bx1) / 2) + 'px';
+    const msg = `${n.toLocaleString()} planet${n === 1 ? '' : 's'} within 10% of ${pl.name}'s size and mass`;
+    document.getElementById('spCount').textContent = msg;
+    cv.setAttribute('aria-label', `Exoplanets by size and mass around ${pl.name}. ${msg}.`);
+  }
+  window.addEventListener('resize', () => { if (similarOpen()) renderSimilar(); });
 
   document.getElementById('resetFilters').onclick = () => {
     SLIDERS.forEach(f => { f.ui.lo.value = 0; f.ui.hi.value = STEPS; f.update(); });
@@ -526,7 +624,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       p.match = ok;
       if (ok) match++; else if (missing) noData++;
     }
-    document.getElementById('shownCount').innerHTML = `<b>${match.toLocaleString()}</b> planets shown`;
+    document.getElementById('shownCount').innerHTML = `<b>${match.toLocaleString()}</b> planet${match === 1 ? '' : 's'} shown`;
     document.getElementById('counts').innerHTML =
       (noData ? `<div>${noData.toLocaleString()} more hidden because they have no data for ${[...names].join(', ').toLowerCase()}</div>` : '') +
       `<div>${state.hidden.toLocaleString()} always hidden: missing planet size or star temperature</div>`;
@@ -1030,6 +1128,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
       document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
     });
+    if (btn.id === 'tab-similar' && state.planets.length) { spGo(spIndex, false); renderSimilar(); }
   }
   tabBtns.forEach((b, i) => {
     b.onclick = () => showTab(b);
