@@ -313,8 +313,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const DEPTH_DEFAULTS = { on: true, farAlpha: 0, strength: 0.15, color: '#000000', nearSize: 1.8, farSize: 0.2,
                            start: 0, end: 100, curve: 1, lineFade: 1, preview: false, style: 'dots',
                            dof: false, dofSharp: 0.15, dofBlur: 0.5,
-                           dotColor: '#4D8DFF', dotColorMid: '#E05CC8', dotColorFar: '#FF8A3D', gradStops: [0, 0.5, 1],
-                           rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFFFFF', ringColor: '#FFFFFF' };
+                           dotColor: '#4D8DFF', dotColorMid: '#E05CC8', dotColorFar: '#FFC23D', gradStops: [0, 1735, 6310],   // stops in light-years
+                           rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFD35C', ringColor: '#FFF3A8' };
   const depth = { ...DEPTH_DEFAULTS };
   // Shared by the dots, lines and rings, so one set of settings drives all three
   const DC = { uNear: { value: 0 }, uFar: { value: 1 }, uDim: { value: depth.strength }, uStart: { value: 0 }, uEnd: { value: 1 },
@@ -1247,7 +1247,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       `Darkening: ${Math.round(depth.strength * 100)}%\nFade color: ${depth.color}\n` +
       `Starts at: ${depth.start}%\nFull strength at: ${depth.end}%\nCurve: ${depth.curve.toFixed(2)}\nLines and rings fade: ${Math.round(depth.lineFade * 100)}%\n` +
       `Planet color near the Sun: ${depth.dotColor}\nPlanet color midway: ${depth.dotColorMid}\nPlanet color far from the Sun: ${depth.dotColorFar}\n` +
-      `Gradient positions: ${depth.gradStops.map(v => fmtNum(v * gradEndLy()) + ' ly').join(', ')}\nLine color: ${depth.lineColor}\nRing color: ${depth.ringColor}\n` +
+      `Gradient positions: ${depth.gradStops.map(v => fmtNum(v) + ' ly').join(', ')}\nLine color: ${depth.lineColor}\nRing color: ${depth.ringColor}\n` +
       `Measure depth from: ${depth.rangeMode === 'zoom' ? 'camera zoom (±' + Math.round(depth.zoomRange * 100) + '%)' : 'nearest to farthest on screen'}\n` +
       `Depth of field: ${depth.dof ? 'on' : 'off'}\nSharp zone: ±${Math.round(depth.dofSharp * 100)}%\nBlur amount: ${Math.round(depth.dofBlur * 100)}%`;
     dirty = true;
@@ -1274,21 +1274,22 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     gradBar.appendChild(h); return h;
   });
   const gradEndLy = () => pointMat.uniforms.uGradEnd.value;
+  // depth.gradStops holds the three marker positions in light-years from the Sun
   function showGradient() {
-    const [a, b, c] = depth.gradStops;
+    const E = gradEndLy(), [a, b, c] = depth.gradStops.map(v => Math.min(1, v / E));
     gradTrack.style.background = `linear-gradient(to right, ${depth.dotColor} ${a * 100}%, ${depth.dotColorMid} ${b * 100}%, ${depth.dotColorFar} ${c * 100}%)`;
     gradHandles.forEach((h, i) => {
-      const v = depth.gradStops[i];
+      const v = Math.min(1, depth.gradStops[i] / E);
       h.style.left = (v * 100) + '%'; h.style.background = depth[GRAD_KEYS[i]];
       h.setAttribute('aria-valuenow', String(Math.round(v * 100)));
-      const ly = fmtNum(v * gradEndLy()) + ' ly';
+      const ly = fmtNum(depth.gradStops[i]) + ' ly';
       h.setAttribute('aria-valuetext', ly); h.firstChild.textContent = ly;
     });
     pointMat.uniforms.uStops.value.set(a, b, c);
   }
-  function setStop(i, v) {
-    const s = depth.gradStops.slice();
-    s[i] = Math.max(i > 0 ? s[i - 1] : 0, Math.min(i < 2 ? s[i + 1] : 1, Math.round(v * 1000) / 1000));   // markers can't cross
+  function setStop(i, v) {   // v: 0–1 along the bar
+    const s = depth.gradStops.slice(), E = gradEndLy();
+    s[i] = Math.max(i > 0 ? s[i - 1] : 0, Math.min(i < 2 ? s[i + 1] : E, Math.round(v * E / 5) * 5));   // markers can't cross
     depth.gradStops = s; applyDepth();
   }
   gradHandles.forEach((h, i) => {
@@ -1300,7 +1301,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     });
     h.addEventListener('keydown', e => {
       const d = { ArrowRight: 0.01, ArrowUp: 0.01, ArrowLeft: -0.01, ArrowDown: -0.01, PageUp: 0.1, PageDown: -0.1 }[e.key];
-      if (d) { e.preventDefault(); setStop(i, depth.gradStops[i] + d); }
+      if (d) { e.preventDefault(); setStop(i, depth.gradStops[i] / gradEndLy() + d); }
     });
   });
 
