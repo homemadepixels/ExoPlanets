@@ -725,21 +725,34 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     return { measure };
   })();
 
-  // The open map area is the part of the screen not covered by the panel. The camera's
-  // center line is aimed at the middle of that area, so the orbit point sits there.
-  const view = { W: 1, H: 1, left: 0, bottom: 0, fullW: 1, fullH: 1 };
+  // The open map area is the part of the screen not covered by the sheet. The camera's center
+  // line is aimed at the middle of that area, so the orbit point (whatever you are looking at)
+  // sits there. As the sheet slides up or down, the center follows it every frame, so what was
+  // centered above the lowest sheet ends up centered above the 50% or 85% sheet, and back.
+  // The scale stays the same: only where the center sits on screen changes.
+  const view = { W: 1, H: 1, left: 0, bottom: 0, minB: 0, fullW: 1, fullH: 1 };
+  const sheetEl = document.getElementById('panel');
+  function aimView() {
+    // A bigger virtual view (as tall as the screen + the lowest sheet height) whose middle is
+    // placed at the middle of the open area. Its size never changes, so neither does the scale.
+    camera.setViewOffset(view.fullW, view.fullH, 0, (view.minB + view.bottom) / 2, view.W, view.H);
+  }
+  function followSheet() {
+    const cover = Math.round(Math.max(view.minB, Math.min(view.H - 40, view.H - sheetEl.getBoundingClientRect().top)));
+    if (cover !== view.bottom) { view.bottom = cover; aimView(); dirty = true; }
+  }
   function layout() {
     const W = innerWidth, H = innerHeight;
     view.W = W; view.H = H;
     view.left = 0;
-    view.bottom = sheet.measure();      // the map's center sits above the collapsed sheet, and stays put as the sheet moves
-    view.fullW = W + view.left; view.fullH = H + view.bottom;
+    view.minB = sheet.measure();        // height of the lowest sheet
+    view.bottom = view.minB;
+    view.fullW = W + view.left; view.fullH = H + view.minB;
     renderer.setSize(W, H);
     const dpr = renderer.getPixelRatio();
     overlay.width = W * dpr; overlay.height = H * dpr; overlay.style.width = W + 'px'; overlay.style.height = H + 'px';
     camera.aspect = view.fullW / view.fullH;
-    // Window into a bigger virtual view whose center is the center of the open area
-    camera.setViewOffset(view.fullW, view.fullH, 0, view.bottom, W, H);
+    aimView(); followSheet();
     const tanHalf = Math.tan(FOV * Math.PI / 360);
     controls.minDistance = view.fullH / (2 * tanHalf * MAX_PX_PER_LY);
     controls.maxDistance = fitDistance(GALAXY.size * 1.6);
@@ -1043,6 +1056,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
 
   let lastVer = -1;
   function tick() {
+    followSheet();
     const moved = controls.update();
     if (state.filterVer !== lastVer) { lastVer = state.filterVer; rebuildPlanets(); }
     if (moved || dirty) { dirty = false; render(); }
