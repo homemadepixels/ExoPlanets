@@ -1,6 +1,6 @@
 # UX Brief: ExoPlanets
 
-_Last updated: Nov 28, 2026 by App UX Partner_
+_Last updated: Nov 30, 2026 by App UX Partner_
 
 ## What the app is
 - **One line:** An iPhone app for exploring every known exoplanet on a map of the Milky Way, and finding the ones most like Earth.
@@ -53,7 +53,7 @@ _Last updated: Nov 28, 2026 by App UX Partner_
 | | | | |
 
 ## Open questions
-- [ ] Similar Planets layout: A (pick and toggle), B (count grid), or C (lineup with a draggable "close enough" band)?
+- [ ] Similar Planets: Marcus is developing option C. Should the center planet be drawn to scale, or always the same size? Where do Mass and Gravity go now that the trait buttons are removed?
 - [ ] Should "similar" stay fixed at within 10%, or should people be able to change it?
 - [ ] Keep the 3-card side-swipe for details, or switch to one scrolling page with jump chips?
 - [ ] Which 3–4 filters show as chips by default, and which go under "More filters"?
@@ -64,3 +64,4 @@ _Last updated: Nov 28, 2026 by App UX Partner_
 ## Session log
 - Nov 24, 2026: First session. Wrote the brief from Marcus's description of the app and the README. Gave round 1 of written suggestions on structure, the map sheet, filters, details and comparison pages, and extra screens.
 - Nov 28, 2026: Critiqued the Similar Planets tab (24 look-alike buttons, no counts per choice, link to the sliders hidden). Sketched three rough wireframes (A, B, C), waiting on Marcus to pick.
+- Nov 30, 2026: Marcus took option C further: an iOS wireframe with a swipeable carousel (center planet large, neighbors smaller with only a quarter peeking in from each edge, no arrows), the planet name as a heading below it, the same "every exoplanet by size" strip at phone width, and a placeholder description under the strip. The Size / Mass / Gravity buttons were removed.
