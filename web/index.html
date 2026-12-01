@@ -205,7 +205,7 @@
   <div class="seg" id="dcStyle" style="margin:6px 0 10px"><button data-style="dots">Dots</button><button data-style="spheres">Shaded spheres</button></div>
   <div class="dp-row" style="margin-top:0"><span>Colors</span></div>
   <div id="colorRows"></div>
-  <div class="dp-hint">Planets blend from the near color to the far color by their distance from the Sun, from the nearest planets (4 ly) to Kepler-917 b (about 11,300 ly), spaced like the Distance slider. Farther planets get the far color. Pick a color, type a hex value, or set red, green and blue (0–255)</div>
+  <div class="dp-hint">Planets blend from the near color to the far color evenly by their distance from the Sun, from the Sun to Kepler-917 b (about 11,300 ly). Farther planets get the far color. Pick a color, type a hex value, or set red, green and blue (0–255)</div>
   <div class="dp-row" style="margin-top:0"><span>Depth cueing</span></div>
   <label class="dp-check"><input type="checkbox" id="dcOn" checked> On</label>
   <label class="dp-check"><input type="checkbox" id="dcPreview"> Preview: show depth as colors (yellow = near, blue = far)</label>
@@ -663,11 +663,11 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float t = dcT(length(mv.xyz));
         vBlur = dofBlur(length(mv.xyz)) * uDof;            // uDof also carries the blur amount (0–1)
-        // Color by distance from the Sun (which sits at 0,0,0; positions are in light-years), from
-        // the near color at 4 ly (the nearest planets) to the far color at Kepler-917 b's distance
-        // (uGradEnd), spaced like the Distance slider. Planets farther than that keep the far color.
-        // Fixed per planet, so it never changes as other planets are filtered.
-        float g = clamp(log(max(length(position), 4.0) / 4.0) / log(uGradEnd / 4.0), 0.0, 1.0);
+        // Color by distance from the Sun (which sits at 0,0,0; positions are in light-years): a
+        // straight, even blend from the near color at the Sun to the far color at Kepler-917 b's
+        // distance (uGradEnd). Planets farther than that keep the far color. Fixed per planet, so
+        // it never changes as other planets are filtered.
+        float g = clamp(length(position) / uGradEnd, 0.0, 1.0);
         vRgb = dcApply(mix(uColor, uColorFar, g), t); vA = dcAlpha(t);
         vSize = uSize * mix(uNearSize, uFarSize, t);       // near dots bigger, far dots smaller
         // Out of focus: the dot spreads into a soft disc up to 3× wider, and gets fainter as it
@@ -1043,7 +1043,11 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     DC.uDim.value = depth.on ? depth.strength : 0;
     DC.uFarAlpha.value = depth.on ? depth.farAlpha : 1;
     DC.uNearSize.value = depth.on ? depth.nearSize : 1; DC.uFarSize.value = depth.on ? depth.farSize : 1;
-    DC.uFog.value.setStyle(depth.color);
+    // The planet, line and ring shaders write their colors straight to the screen, so colors are
+    // handed to them as plain screen values (no conversion to "linear light"). That way a color
+    // picked as #4D8DFF shows as #4D8DFF, and the gradient blends the way Figma or Photoshop do.
+    const asIs = THREE.LinearSRGBColorSpace;
+    DC.uFog.value.setStyle(depth.color, asIs);
     DC.uStart.value = depth.start / 100; DC.uEnd.value = Math.max(depth.end, depth.start + 1) / 100;
     DC.uCurve.value = depth.curve; DC.uPreview.value = depth.preview ? 1 : 0;
     stemMat.uniforms.uUseDC.value = footMat.uniforms.uUseDC.value = depth.preview ? 1 : depth.lineFade;
@@ -1054,9 +1058,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     $('dcStartV').textContent = depth.start + '%'; $('dcEndV').textContent = depth.end + '%';
     $('dcCurveV').textContent = depth.curve.toFixed(2);
     pointMat.uniforms.uSphere.value = depth.style === 'spheres' ? 1 : 0;
-    pointMat.uniforms.uColor.value.setStyle(depth.dotColor); pointMat.uniforms.uColorFar.value.setStyle(depth.dotColorFar);
-    stemMat.uniforms.uColor.value.setStyle(depth.lineColor);
-    footMat.uniforms.uColor.value.setStyle(depth.ringColor);
+    pointMat.uniforms.uColor.value.setStyle(depth.dotColor, asIs); pointMat.uniforms.uColorFar.value.setStyle(depth.dotColorFar, asIs);
+    stemMat.uniforms.uColor.value.setStyle(depth.lineColor, asIs);
+    footMat.uniforms.uColor.value.setStyle(depth.ringColor, asIs);
     COLOR_KEYS.forEach(([k]) => showColor(k, colorEditing));
     DC.uSharp.value = depth.dofSharp;
     $('dofSharpV').textContent = '±' + Math.round(depth.dofSharp * 100) + '%'; $('dofBlurV').textContent = Math.round(depth.dofBlur * 100) + '%';
