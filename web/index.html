@@ -125,9 +125,6 @@
 
   .counts { border-top: 1px solid var(--line); padding-top: 10px; font-size: 12px; color: var(--muted); }
   .counts b { color: var(--text); font-size: 14px; }
-  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin: 10px 0 8px; font-size: 12px; }
-  .legend span { display: flex; align-items: center; gap: 6px; color: var(--muted); }
-  .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 1.5px #000; }
   .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   #zoomMatches { flex-basis: 100%; }
   .btns button { flex: 1; border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 8px;
@@ -177,7 +174,6 @@
     <div class="pane" id="pane-filter" role="tabpanel" aria-labelledby="tab-filter">
       <div id="filters"></div>
       <div class="counts" id="counts"></div>
-      <div class="legend" id="legend"></div>
       <div class="btns">
         <button id="zoomMatches">Zoom to shown planets</button>
         <button id="resetFilters">Reset sliders</button>
@@ -298,11 +294,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       return x * x * (3.0 - 2.0 * x);
     }`;
 
-  const COLORS = {
-    'Transit': '#55dcff', 'Radial Velocity': '#ffc83c', 'Imaging': '#9dff78',
-    'Microlensing': '#ff5ac8', 'Other': '#ffffff'
-  };
-  const colorFor = m => COLORS[m] || COLORS.Other;
+  // Every planet is drawn in one color (also used for its height line and ring)
+  const PLANET_COLOR = '#315CFF';
 
 
   const state = { planets: [], hidden: 0, selected: null, hover: null, filterVer: 0 };
@@ -487,8 +480,6 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   document.getElementById('resetFilters').onclick = () => {
     SLIDERS.forEach(f => { f.ui.lo.value = 0; f.ui.hi.value = STEPS; f.update(); });
   };
-  document.getElementById('legend').innerHTML = Object.entries(COLORS)
-    .map(([k, c]) => `<span><i style="background:${c}"></i>${k}</span>`).join('');
 
   // ---------- Filtering ----------
   // A planet is shown when, for every slider that is in use, it has a value inside the range
@@ -652,12 +643,12 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const srgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   const pointMat = new THREE.ShaderMaterial({
     uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, ...DC },
-    vertexShader: `const float DOT_BRIGHTNESS = 1.15; attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; uniform float uSize; ${DC_GLSL}
+    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; uniform float uSize; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float t = dcT(length(mv.xyz));
         vBlur = dofBlur(length(mv.xyz)) * uDof;            // uDof also carries the blur amount (0–1)
-        vRgb = dcApply(min(rgb * DOT_BRIGHTNESS, vec3(1.0)), t); vA = dcAlpha(t);   // dots start 15% brighter
+        vRgb = dcApply(rgb, t); vA = dcAlpha(t);
         vSize = uSize * mix(uNearSize, uFarSize, t);       // near dots bigger, far dots smaller
         // Out of focus: the dot spreads into a soft disc up to 3× wider, and gets fainter as it
         // spreads so a blurred planet doesn't read as a brighter one
@@ -735,10 +726,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
   });
   const feet = new THREE.Mesh(footGeo, footMat); feet.renderOrder = 2; feet.frustumCulled = false; scene.add(feet);
-  const ORDER = ['Transit', 'Other', 'Radial Velocity', 'Imaging', 'Microlensing'];   // drawn last = on top
   let shown = [], drawOrder = new Uint32Array(0), camDistances = new Float32Array(0);
   function rebuildPlanets() {
-    shown = state.planets.filter(p => p.match).sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group));
+    shown = state.planets.filter(p => p.match);
     const pos = new Float32Array(shown.length * 3), rgb = new Float32Array(shown.length * 3);
     shown.forEach((p, i) => { pos.set([p.wx, p.wy, p.wz], i * 3); rgb.set(p.rgb, i * 3); });
     pointGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -1092,8 +1082,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     state.hidden = data.planets_hidden_missing_data;
     state.planets = data.planets.map(row => {
       const r = Object.fromEntries(F.map((f, i) => [f, row[i]]));
-      const group = COLORS[r.found_by] ? r.found_by : 'Other';
-      return { name: r.planet_name, method: r.found_by, group, rgb: srgb(colorFor(group)),
+      return { name: r.planet_name, method: r.found_by, rgb: srgb(PLANET_COLOR),
                dist: r.distance_ly, size: r.planet_size_earths, temp: r.star_temp_k / data.sun_temp_k, raw: r,
                wx: -r.y_ly, wy: r.z_ly, wz: -r.x_ly };
     });
