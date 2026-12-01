@@ -205,10 +205,16 @@
   <div class="seg" id="dcStyle" style="margin:6px 0 10px"><button data-style="dots">Dots</button><button data-style="spheres">Shaded spheres</button></div>
   <div class="dp-row" style="margin-top:0"><span>Colors</span></div>
   <div id="colorRows"></div>
-  <div class="dp-hint">Planets blend from the near color to the far color evenly by their distance from the Sun, from the Sun to Kepler-1283 b (about 9,500 ly). Farther planets get the far color. Pick a color, type a hex value, or set red, green and blue (0–255)</div>
+  <div class="dp-hint">Planets blend evenly from the near color to the middle color (halfway, about 4,750 ly) to the far color by their distance from the Sun, from the Sun to Kepler-1283 b (about 9,500 ly). Farther planets get the far color. Pick a color, type a hex value, or set red, green and blue (0–255)</div>
   <div class="dp-row" style="margin-top:0"><span>Depth cueing</span></div>
   <label class="dp-check"><input type="checkbox" id="dcOn" checked> On</label>
   <label class="dp-check"><input type="checkbox" id="dcPreview"> Preview: show depth as colors (yellow = near, blue = far)</label>
+  <div class="dp-row"><span>Measure depth from</span></div>
+  <div class="seg" id="dcMode" style="margin:6px 0 4px"><button data-mode="screen">Nearest to farthest</button><button data-mode="zoom">Camera zoom</button></div>
+  <div class="dp-hint" id="dcModeHint"></div>
+  <div id="zoomRangeBox"><div class="dp-row"><span>Zoom range</span><output id="dcZoomRangeV"></output></div>
+  <input type="range" id="dcZoomRange" min="5" max="200" step="5">
+  <div class="dp-hint">How far in front of and behind the map's center the fade and blur reach full strength, as a % of the camera's distance. Smaller = a thinner in-focus slice</div></div>
   <div class="dp-row"><span>Far dot visibility</span><output id="dcAlphaV"></output></div>
   <input type="range" id="dcAlpha" min="0" max="100" step="1">
   <div class="dp-hint">How solid the farthest dot is. 100% = no fade; lower lets far dots blend into what's behind them</div>
@@ -273,19 +279,24 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const DEPTH_DEFAULTS = { on: true, farAlpha: 0, strength: 0.15, color: '#000000', nearSize: 1.8, farSize: 0.2,
                            start: 0, end: 100, curve: 1, lineFade: 0.5, preview: false, style: 'dots',
                            dof: false, dofSharp: 0.15, dofBlur: 0.5,
-                           dotColor: '#4D8DFF', dotColorFar: '#FF8A3D', lineColor: '#FFFFFF', ringColor: '#FFFFFF' };
+                           dotColor: '#4D8DFF', dotColorMid: '#E05CC8', dotColorFar: '#FF8A3D',
+                           rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFFFFF', ringColor: '#FFFFFF' };
   const depth = { ...DEPTH_DEFAULTS };
   // Shared by the dots, lines and rings, so one set of settings drives all three
   const DC = { uNear: { value: 0 }, uFar: { value: 1 }, uDim: { value: depth.strength }, uStart: { value: 0 }, uEnd: { value: 1 },
                uCurve: { value: 1 }, uFog: { value: new THREE.Color(0, 0, 0) }, uPreview: { value: 0 },
                uFarAlpha: { value: 0 }, uNearSize: { value: 1.8 }, uFarSize: { value: 0.2 },
-               uDof: { value: 0 }, uFocus: { value: 1 }, uSharp: { value: 0.15 } };
-  const DC_GLSL = `uniform float uNear, uFar, uDim, uStart, uEnd, uCurve, uPreview, uFarAlpha, uNearSize, uFarSize; uniform vec3 uFog;
+               uDof: { value: 0 }, uFocus: { value: 1 }, uSharp: { value: 0.15 }, uSym: { value: 0 } };
+  const DC_GLSL = `uniform float uNear, uFar, uDim, uStart, uEnd, uCurve, uPreview, uFarAlpha, uNearSize, uFarSize, uSym; uniform vec3 uFog;
     // How see-through: near = solid, far = uFarAlpha, so far things blend into whatever is behind them
     float dcAlpha(float t) { return uPreview > 0.5 ? 1.0 : mix(1.0, uFarAlpha, t); }
-    // 0 = nearest planet on screen, 1 = farthest, reshaped by start, end and curve
+    // "Nearest to farthest on screen" mode: 0 = nearest planet on screen, 1 = farthest.
+    // "Camera zoom" mode (uSym = 1): 0 = the map's center (in focus), rising to 1 at uNear in
+    // front of it and uFar behind it. Either way then reshaped by start, end and curve.
     float dcT(float dist) {
-      float t = clamp((dist - uNear) / max(uFar - uNear, 1e-6), 0.0, 1.0);
+      float t = uSym > 0.5
+        ? clamp(abs(dist - 0.5 * (uNear + uFar)) / max(0.5 * (uFar - uNear), 1e-6), 0.0, 1.0)
+        : clamp((dist - uNear) / max(uFar - uNear, 1e-6), 0.0, 1.0);
       t = clamp((t - uStart) / max(uEnd - uStart, 1e-4), 0.0, 1.0);
       return pow(t, uCurve);
     }
@@ -657,18 +668,19 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // ---------- Planets: dots at their real 3D positions, plus height lines when tilted ----------
   const srgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   const pointMat = new THREE.ShaderMaterial({
-    uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, uColor: { value: new THREE.Color() }, uColorFar: { value: new THREE.Color() }, uGradEnd: { value: 9530 }, ...DC },
-    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; uniform float uSize, uGradEnd; uniform vec3 uColor, uColorFar; ${DC_GLSL}
+    uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, uColor: { value: new THREE.Color() }, uColorMid: { value: new THREE.Color() }, uColorFar: { value: new THREE.Color() }, uGradEnd: { value: 9530 }, ...DC },
+    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; uniform float uSize, uGradEnd; uniform vec3 uColor, uColorMid, uColorFar; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float t = dcT(length(mv.xyz));
         vBlur = dofBlur(length(mv.xyz)) * uDof;            // uDof also carries the blur amount (0–1)
-        // Color by distance from the Sun (which sits at 0,0,0; positions are in light-years): a
-        // straight, even blend from the near color at the Sun to the far color at Kepler-1283 b's
-        // distance (uGradEnd). Planets farther than that keep the far color. Fixed per planet, so
-        // it never changes as other planets are filtered.
+        // Color by distance from the Sun (which sits at 0,0,0; positions are in light-years): an
+        // even blend near color → middle color (halfway) → far color, from the Sun to
+        // Kepler-1283 b's distance (uGradEnd). Planets farther than that keep the far color.
+        // Fixed per planet, so it never changes as other planets are filtered.
         float g = clamp(length(position) / uGradEnd, 0.0, 1.0);
-        vRgb = dcApply(mix(uColor, uColorFar, g), t); vA = dcAlpha(t);
+        vec3 grad = g < 0.5 ? mix(uColor, uColorMid, g * 2.0) : mix(uColorMid, uColorFar, g * 2.0 - 1.0);
+        vRgb = dcApply(grad, t); vA = dcAlpha(t);
         vSize = uSize * mix(uNearSize, uFarSize, t);       // near dots bigger, far dots smaller
         // Out of focus: the dot spreads into a soft disc up to 3× wider, and gets fainter as it
         // spreads so a blurred planet doesn't read as a brighter one
@@ -859,11 +871,18 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     depthEase.n += (tn - depthEase.n) * k; depthEase.f += (tf - depthEase.f) * k;
     if (Math.abs(tn - depthEase.n) > 1e-4 * tn || Math.abs(tf - depthEase.f) > 1e-4 * tf) dirty = true;   // keep gliding
     near = depthEase.n * mid; far = depthEase.f * mid;
+    if (depth.rangeMode === 'zoom') {
+      // Camera zoom mode: the range is centered on the map's center and scales with the camera's
+      // distance, so it follows zoom directly (no gliding needed) and no planet can change it
+      near = mid * Math.max(0, 1 - depth.zoomRange); far = mid * (1 + depth.zoomRange); lone = false;
+    }
     DC.uNear.value = near; DC.uFar.value = far;
     // Depth of field: focus at the map's center. A lone planet on screen is always kept sharp.
     DC.uFocus.value = mid;
     DC.uDof.value = depth.dof && !depth.preview && !lone ? Math.max(depth.dofBlur, 1e-3) : 0;
-    depthRange.textContent = shown.length ? `Nearest on screen ${fmtNum(near)} ly · farthest ${fmtNum(far)} ly from the camera` : '';
+    depthRange.textContent = !shown.length ? '' : depth.rangeMode === 'zoom'
+      ? `In focus ${fmtNum(mid)} ly from the camera · full fade nearer than ${fmtNum(near)} ly or farther than ${fmtNum(far)} ly`
+      : `Nearest on screen ${fmtNum(near)} ly · farthest ${fmtNum(far)} ly from the camera`;
     renderer.render(scene, camera);
     drawOverlay(ppl, r);
     document.getElementById('tiltBtn').textContent = tilt() > 0.05 ? '2D' : '3D';
@@ -1058,25 +1077,32 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     $('dcStartV').textContent = depth.start + '%'; $('dcEndV').textContent = depth.end + '%';
     $('dcCurveV').textContent = depth.curve.toFixed(2);
     pointMat.uniforms.uSphere.value = depth.style === 'spheres' ? 1 : 0;
-    pointMat.uniforms.uColor.value.setStyle(depth.dotColor, asIs); pointMat.uniforms.uColorFar.value.setStyle(depth.dotColorFar, asIs);
+    pointMat.uniforms.uColor.value.setStyle(depth.dotColor, asIs); pointMat.uniforms.uColorMid.value.setStyle(depth.dotColorMid, asIs); pointMat.uniforms.uColorFar.value.setStyle(depth.dotColorFar, asIs);
     stemMat.uniforms.uColor.value.setStyle(depth.lineColor, asIs);
     footMat.uniforms.uColor.value.setStyle(depth.ringColor, asIs);
     COLOR_KEYS.forEach(([k]) => showColor(k, colorEditing));
-    DC.uSharp.value = depth.dofSharp;
+    DC.uSharp.value = depth.dofSharp; DC.uSym.value = depth.rangeMode === 'zoom' ? 1 : 0;
+    document.querySelectorAll('#dcMode button').forEach(b => b.classList.toggle('on', b.dataset.mode === depth.rangeMode));
+    $('zoomRangeBox').hidden = depth.rangeMode !== 'zoom';
+    $('dcZoomRangeV').textContent = '±' + Math.round(depth.zoomRange * 100) + '%';
+    $('dcModeHint').textContent = depth.rangeMode === 'zoom'
+      ? "The map's center is in focus. Planets fade and blur the farther they sit in front of or behind it, over a range that shrinks as you zoom in. Zoomed out, everything is in focus"
+      : 'Fades from the nearest planet on screen (no fade) to the farthest (full fade)';
     $('dofSharpV').textContent = '±' + Math.round(depth.dofSharp * 100) + '%'; $('dofBlurV').textContent = Math.round(depth.dofBlur * 100) + '%';
     document.querySelectorAll('#dcStyle button').forEach(b => b.classList.toggle('on', b.dataset.style === depth.style));
     $('dcOut').textContent = `Planet style: ${depth.style === 'spheres' ? 'shaded spheres' : 'dots'}\nDepth cueing: ${depth.on ? 'on' : 'off'}\nFar dot visibility: ${Math.round(depth.farAlpha * 100)}%\n` +
       `Near dot size: ${Math.round(depth.nearSize * 100)}%\nFar dot size: ${Math.round(depth.farSize * 100)}%\n` +
       `Darkening: ${Math.round(depth.strength * 100)}%\nFade color: ${depth.color}\n` +
       `Starts at: ${depth.start}%\nFull strength at: ${depth.end}%\nCurve: ${depth.curve.toFixed(2)}\nLines and rings fade: ${Math.round(depth.lineFade * 100)}%\n` +
-      `Planet color near the Sun: ${depth.dotColor}\nPlanet color far from the Sun: ${depth.dotColorFar}\nLine color: ${depth.lineColor}\nRing color: ${depth.ringColor}\n` +
+      `Planet color near the Sun: ${depth.dotColor}\nPlanet color midway: ${depth.dotColorMid}\nPlanet color far from the Sun: ${depth.dotColorFar}\nLine color: ${depth.lineColor}\nRing color: ${depth.ringColor}\n` +
+      `Measure depth from: ${depth.rangeMode === 'zoom' ? 'camera zoom (±' + Math.round(depth.zoomRange * 100) + '%)' : 'nearest to farthest on screen'}\n` +
       `Depth of field: ${depth.dof ? 'on' : 'off'}\nSharp zone: ±${Math.round(depth.dofSharp * 100)}%\nBlur amount: ${Math.round(depth.dofBlur * 100)}%`;
     dirty = true;
   }
   document.querySelectorAll('#dcStyle button').forEach(b => b.onclick = () => { depth.style = b.dataset.style; applyDepth(); });
 
   // ---------- Color controls: a color picker, a hex field and red / green / blue fields per item ----------
-  const COLOR_KEYS = [['dotColor', 'Planets near the Sun'], ['dotColorFar', 'Planets far from the Sun'], ['lineColor', 'Height lines'], ['ringColor', 'Rings']];
+  const COLOR_KEYS = [['dotColor', 'Planets near the Sun'], ['dotColorMid', 'Planets midway'], ['dotColorFar', 'Planets far from the Sun'], ['lineColor', 'Height lines'], ['ringColor', 'Rings']];
   const hex2 = n => n.toString(16).padStart(2, '0').toUpperCase();
   const toRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const toHex = rgb => '#' + rgb.map(hex2).join('');
@@ -1122,6 +1148,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     $('dcAlpha').value = Math.round(depth.farAlpha * 100);
     $('dcNearSize').value = Math.round(depth.nearSize * 100); $('dcFarSize').value = Math.round(depth.farSize * 100);
     $('dcStart').value = depth.start; $('dcEnd').value = depth.end; $('dcCurve').value = Math.round(depth.curve * 100);
+    $('dcZoomRange').value = Math.round(depth.zoomRange * 100);
     $('dofOn').checked = depth.dof; $('dofSharp').value = Math.round(depth.dofSharp * 100); $('dofBlur').value = Math.round(depth.dofBlur * 100);
     applyDepth();
   }
@@ -1136,6 +1163,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   $('dcStart').oninput = e => { depth.start = +e.target.value; if (depth.end <= depth.start) { depth.end = Math.min(100, depth.start + 1); $('dcEnd').value = depth.end; } applyDepth(); };
   $('dcEnd').oninput = e => { depth.end = +e.target.value; if (depth.end <= depth.start) { depth.start = Math.max(0, depth.end - 1); $('dcStart').value = depth.start; } applyDepth(); };
   $('dcCurve').oninput = e => { depth.curve = e.target.value / 100; applyDepth(); };
+  document.querySelectorAll('#dcMode button').forEach(b => b.onclick = () => { depth.rangeMode = b.dataset.mode; applyDepth(); });
+  $('dcZoomRange').oninput = e => { depth.zoomRange = e.target.value / 100; applyDepth(); };
   $('dofOn').onchange = e => { depth.dof = e.target.checked; applyDepth(); };
   $('dofSharp').oninput = e => { depth.dofSharp = e.target.value / 100; applyDepth(); };
   $('dofBlur').oninput = e => { depth.dofBlur = e.target.value / 100; applyDepth(); };
