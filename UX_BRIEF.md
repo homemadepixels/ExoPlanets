@@ -1,6 +1,6 @@
 # UX Brief: ExoPlanets
 
-_Last updated: Nov 30, 2026 by App UX Partner_
+_Last updated: Dec 1, 2026 by App UX Partner_
 
 ## What the app is
 - **One line:** An iPhone app for exploring every known exoplanet on a map of the Milky Way, and finding the ones most like Earth.
@@ -47,6 +47,10 @@ _Last updated: Nov 30, 2026 by App UX Partner_
 | Nov 28, 2026 | Similar Planets option B: count grid, planets as rows and Size / Mass / Gravity as columns, each cell shows how many exoplanets match and is tinted by that count; tap a cell to show those planets | Standout | Premier League fixture grid (Mobbin) |
 | Nov 28, 2026 | Similar Planets option C: planets lined up to scale, one trait chip at a time, and a strip of every exoplanet's value with a shaded "close enough" band around the picked planet that people can drag wider or narrower | Avant-garde | Strava length filter sheet (Mobbin) for the range control |
 
+| Dec 1, 2026 | Option A, variant A1: scrolling row of planets drawn by size, an iOS grouped list with a switch for Size / Mass / Gravity (each row shows its count and how the planet compares with Earth), a big result number, then a description | Proven | iOS Settings grouped lists; Klook chips (Mobbin) |
+| Dec 1, 2026 | Option A, variant A2: one large planet with its name and size vs Earth, a row of small planet dots to switch planets, three tap-to-toggle fact tiles (value vs Earth plus count), a result line with a bar out of 2,017 | Standout | Key facts strip in detail pages (Alma, Noom on Mobbin); Hevy comparison (Mobbin) |
+| Dec 1, 2026 | Option A, variant A3: planets placed along a curved orbit line from the Sun, and an overlap diagram of three circles (Size, Mass, Gravity) with a count in every region; tap a circle to light it, and the match is where lit circles overlap. Breaks the proven list of toggles on purpose. | Avant-garde | |
+
 ## Explored but not chosen
 | Date | Idea | Why not | Reference |
 | --- | --- | --- | --- |
@@ -65,3 +69,4 @@ _Last updated: Nov 30, 2026 by App UX Partner_
 - Nov 24, 2026: First session. Wrote the brief from Marcus's description of the app and the README. Gave round 1 of written suggestions on structure, the map sheet, filters, details and comparison pages, and extra screens.
 - Nov 28, 2026: Critiqued the Similar Planets tab (24 look-alike buttons, no counts per choice, link to the sliders hidden). Sketched three rough wireframes (A, B, C), waiting on Marcus to pick.
 - Nov 30, 2026: Marcus took option C further: an iOS wireframe with a swipeable carousel (center planet large, neighbors smaller with only a quarter peeking in from each edge, no arrows), the planet name as a heading below it, the same "every exoplanet by size" strip at phone width, and a placeholder description under the strip. The Size / Mass / Gravity buttons were removed.
+- Dec 1, 2026: Turned option A into three iPhone wireframes (A1 grouped list, A2 big planet and tiles, A3 orbit and overlap diagram), each with a placeholder description at the bottom. Waiting on Marcus to pick or mix.
