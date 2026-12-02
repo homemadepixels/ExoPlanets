@@ -24,7 +24,7 @@ The app is one screen with layers stacked on top of each other:
 |---|---|---|
 | Map | Full screen, behind everything | The 3D galaxy map |
 | Map overlay | Drawn on the map | Sun marker, selection rings, scale bar |
-| Map controls | Right edge, just above the lowest sheet height | A column of 5 round buttons |
+| Map controls | Top right, 16 px from the top and right edges | A column of 5 round buttons |
 | Bottom sheet | Bottom of the screen, full width on phone (up to 720 px wide and centered on desktop) | Title, tabs and all the filtering UI |
 | Planet card | Top of the screen (top right on desktop) | Details for one tapped planet |
 | Display panel | Top of the screen (top left on desktop) | Visual tuning settings |
@@ -41,7 +41,7 @@ The app is one screen with layers stacked on top of each other:
 - **Height lines and rings:** when the map is tilted, each star gets a thin vertical line (gold `#FFD35C`) dropping from its planets to the galaxy floor, and a small flat ring (pale yellow `#FFF3A8`) where the line meets the floor. These show how far above or below the galaxy's plane each star sits. They fade in as you tilt, and are hidden when the map is viewed straight down.
 - **Depth fading:** planets farther from the camera are smaller, darker and more see-through, so the 3D depth reads clearly. An optional blur ("depth of field") softens planets away from the center of the view.
 - **Sun marker:** a small white ring with a dot in the middle and the label "Sun," drawn on top of the map.
-- **Scale bar:** bottom right, just above the sheet. A white bracket with a label like "100 light-years," always a round number (1, 2 or 5 × a power of ten) and 60–150 px long. When the map is tilted the label adds "(at center)." It moves up and down with the sheet.
+- **Scale bar:** bottom right, 16 px from the right edge and just above the sheet. A white bracket with a label like "100 light-years," always a round number (1, 2 or 5 × a power of ten) and 60–150 px long. When the map is tilted the label adds "(at center)." It moves up and down with the sheet.
 
 ### Gestures
 | Action | Touch | Mouse |
@@ -63,7 +63,7 @@ The app opens looking straight down at the whole galaxy, with the sheet at its l
 
 ## 4. Map controls (right edge)
 
-A vertical stack of five round buttons, bottom right, sitting 16 px above the lowest sheet height. When the sheet rises, it slides over them.
+A vertical stack of five 40 px buttons (rounded squares), top right, 16 px from the top and right edges of the screen, 6 px apart. The planet card and, on phones, the Display panel stop 68 px short of the right edge so they never cover these buttons.
 
 | Button | Label today | What it does |
 |---|---|---|
