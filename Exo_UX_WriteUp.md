@@ -113,10 +113,12 @@ Seven range sliders, then a summary, then three buttons.
 ### Range sliders
 Each slider has two handles (a minimum and a maximum). Planets outside the range are hidden from the map immediately.
 
+**Look (from the Figma Make Planet Filter file, Untitled UI dark theme):** name 16 px semibold #FAFAFA (dimmed to #B2B2B2 at full range), range and hint 14 px #A3A3A3, 44 px slider row, 6 px #262626 track with a #7F56D9 fill, 24 px white handles with a 2 px #B692F6 ring and a focus ring in the same color, 24 px between sliders.
+
 **Anatomy of one slider:**
 - **Top row:** the slider's name on the left (for example "Planet size"), and the current range on the right in smaller, muted text (for example "0.5 – 2× Earth").
 - **Track:** a thin bar. The part between the handles is filled with the accent color.
-- **Two round handles** (18 px on desktop, 24 px on touch screens).
+- **Two round handles** (24 px).
 - **Reference ticks:** small vertical marks with tiny labels above the track:
   - **Earth** (or **Sun** on the star sliders): white tick and label
   - **Mars** and **Jupiter** (on four sliders): a shorter gray tick (60% of Earth's height) and gray label

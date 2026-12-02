@@ -16,6 +16,11 @@
     --text: #f5f5f5; --muted: #a3a3a3; --accent: #ffffff;
     --track: rgba(255,255,255,0.16); --fill: #c9b8ff;
     --sheet-bg: #0a0a0a; --chart-bg: #141414; --handle: #737373; --label-accent: #6b9eff;
+    /* Planet Filter tab, from the Figma Make version (Untitled UI dark mode: neutral grays, purple brand) */
+    --f-primary: #fafafa; --f-secondary: #d4d4d4; --f-tertiary: #a3a3a3; --f-inactive: #b2b2b2;
+    --f-outline: #404040; --f-divider: #262626; --f-track: #262626; --f-brand: #7f56d9; --f-brand-border: #b692f6;
+    --f-handle: #ffffff; --f-hover: #141414; --f-pressed: #262626;
+    --shadow-slider: 0 1px 2px rgb(0 0 0 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1);
     --text-xs: 12px; --lh-xs: 18px; --text-sm: 14px; --lh-sm: 20px; --text-md: 16px; --lh-md: 24px; --text-xl: 20px; --lh-xl: 30px;
   }
   * { box-sizing: border-box; }
@@ -132,49 +137,61 @@
   #tabs { margin-top: 0; }
   #tabs button { min-height: 44px; padding: 4px 4px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; white-space: nowrap; }
 
-  .filter { margin-bottom: 20px; }
-  .frow { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
-  .fname { font-weight: 600; font-size: var(--text-sm); line-height: var(--lh-sm); }
-  .fval { color: var(--muted); font-size: var(--text-xs); line-height: var(--lh-xs); font-variant-numeric: tabular-nums; }
+  .filter { margin-bottom: 24px; }
+  .frow { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; }
+  .fname { font-weight: 600; font-size: var(--text-md); line-height: var(--lh-md); color: var(--f-primary); }
+  .fval { color: var(--f-tertiary); font-size: var(--text-sm); line-height: var(--lh-sm); font-variant-numeric: tabular-nums; }
+  .filter.idle .fname { color: var(--f-inactive); }   /* slider at full range (not filtering) */
   /* The whole slider row (plus an invisible margin around it) is the touch area. Sideways drags
      move the nearer handle; up-and-down swipes still scroll the sheet. */
-  .range { --thumb: 18px; position: relative; height: 26px; margin-top: 8px; touch-action: pan-y;
+  .range { --thumb: 24px; position: relative; height: 44px; margin-top: 4px; touch-action: pan-y;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; }
   .range::after { content: ''; position: absolute; left: -14px; right: -14px; top: -12px; bottom: -12px; }
-  @media (pointer: coarse) { .range { --thumb: 24px; } }
-  .range .track, .range .fillbar { position: absolute; top: 11px; height: 4px; border-radius: 2px; }
-  .range .track { left: 0; right: 0; background: var(--track); }
-  .range .fillbar { background: var(--fill); }
-  .range input { position: absolute; left: 0; top: 0; width: 100%; height: 26px; margin: 0; background: none;
+  .filter.has-ticks .range { margin-top: 20px; }   /* room for the Earth / Mars / Jupiter labels */
+  .range .track, .range .fillbar { position: absolute; top: 19px; height: 6px; border-radius: 3px; }
+  .range .track { left: calc(var(--thumb) / 2); right: calc(var(--thumb) / 2); background: var(--f-track); }
+  .range .fillbar { background: var(--f-brand); }
+  .range input { position: absolute; left: 0; top: 0; width: 100%; height: 44px; margin: 0; background: none;
     -webkit-appearance: none; appearance: none; pointer-events: none; }
   .range input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: none; width: var(--thumb); height: var(--thumb);
-    border-radius: 50%; background: #fff; border: 2px solid var(--fill); cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.6); }
-  .range input::-moz-range-thumb { pointer-events: none; width: calc(var(--thumb) - 2px); height: calc(var(--thumb) - 2px); border-radius: 50%; background: #fff;
-    border: 2px solid var(--fill); cursor: pointer; }
+    border-radius: 50%; background: var(--f-handle); border: 2px solid var(--f-brand-border); cursor: pointer; box-shadow: var(--shadow-slider); }
+  .range input:focus-visible { outline: none; }
+  .range input:focus-visible::-webkit-slider-thumb { box-shadow: var(--shadow-slider), 0 0 0 2px var(--sheet-bg), 0 0 0 4px var(--f-brand-border); }
+  .range input:focus-visible::-moz-range-thumb { box-shadow: var(--shadow-slider), 0 0 0 2px var(--sheet-bg), 0 0 0 4px var(--f-brand-border); }
+  .range input::-moz-range-thumb { pointer-events: none; width: calc(var(--thumb) - 4px); height: calc(var(--thumb) - 4px); border-radius: 50%; background: var(--f-handle);
+    border: 2px solid var(--f-brand-border); cursor: pointer; box-shadow: var(--shadow-slider); }
   .range input::-webkit-slider-runnable-track { background: none; }
   .range input::-moz-range-track { background: none; }
-  .hint { color: var(--muted); font-size: 11px; margin-top: 1px; display: flex; justify-content: space-between; gap: 8px; }
-  .group { margin: 4px 0 12px; border-top: 1px solid var(--line); }
+  .hint { color: var(--f-tertiary); font-size: var(--text-sm); line-height: var(--lh-sm); display: flex; justify-content: space-between; gap: 8px; }
+  .group { margin: 0 0 24px; border-top: 1px solid var(--f-divider); }
   .group:first-child { display: none; }
-  .range .tick { position: absolute; top: 5px; width: 2px; height: 16px; margin-left: -1px; background: #fff; border-radius: 1px;
-    opacity: .85; pointer-events: none; z-index: 1; }
-  .range .ticklbl { position: absolute; top: -9px; transform: translateX(-50%); font-size: 10px; color: #fff; opacity: .8;
-    pointer-events: none; white-space: nowrap; }
+  .range .tick { position: absolute; top: 2px; width: 2px; height: 20px; margin-left: -1px; background: var(--f-primary); border-radius: 1px;
+    pointer-events: none; z-index: 1; }
+  .range .ticklbl { position: absolute; top: -20px; transform: translateX(-50%); font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 500;
+    color: var(--f-primary); pointer-events: none; white-space: nowrap; }
   /* Other solar system planets: same marks as Earth, in the gray detail color */
-  .range .tick.minor { background: var(--muted); opacity: 1; height: 9.6px; top: 8.2px; }   /* 60% of Earth's tick, same center */
-  .range .ticklbl.minor { color: var(--muted); opacity: 1; }
+  .range .tick.minor { background: var(--f-tertiary); height: 12px; top: 10px; }   /* Mars / Jupiter: shorter, gray */
+  .range .ticklbl.minor { color: var(--f-tertiary); }
   /* When two labels are close, one is pushed left of its tick and the other right */
   .range .ticklbl.end { transform: translateX(calc(-100% + 3px)); }
   .range .ticklbl.start { transform: translateX(-3px); }
-  .filter.idle .fval { opacity: .7; }
 
-  .counts { border-top: 1px solid var(--line); padding-top: 12px; font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--muted); }
-  .counts b { color: var(--text); font-weight: 600; }
+  .counts { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--f-tertiary); }
+  .counts b { color: var(--f-primary); font-weight: 600; }
   .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  #pane-filter .btns { margin-top: 20px; }
   #zoomMatches { flex-basis: 100%; }
   .btns button { flex: 1; border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 8px;
     padding: 7px; font: inherit; font-size: 12px; cursor: pointer; }
-  #panel .btns button { min-height: 44px; padding: 0 12px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
+  /* Sheet buttons (Untitled UI secondary style): outlined, 44 px tall, sized to their label */
+  #panel .btns button { flex: 0 0 auto; min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--f-outline);
+    background: transparent; color: var(--f-secondary); font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600;
+    transition: background .15s, color .15s; }
+  @media (hover: hover) { #panel .btns button:hover { background: var(--f-hover); color: var(--f-primary); } }
+  #panel .btns button:active { background: var(--f-pressed); color: var(--f-primary); }
+  #panel .btns button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--f-brand-border); }
+  #panel .btns button:disabled { color: #737373; border-color: var(--f-divider); background: transparent; cursor: default; }
+  #pane-filter #zoomMatches { flex-basis: auto; }
 
   #card { position: fixed; right: 68px; top: 16px; width: 290px; max-height: calc(100% - 32px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line);
     border-radius: 14px; padding: 14px 16px; display: none; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
@@ -396,9 +413,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       get: p => p.size, fmt: v => `${fmtNum(v)}× Earth`, hint: 'Radius compared to Earth' },
     { key: 'mass', unit: ' × Earth', name: 'Planet mass', min: 0.03, max: 13000, scale: 'log', ref: 1, refLabel: 'Earth', more: [{ v: 0.107, label: 'Mars' }, { v: 318, label: 'Jupiter' }],
       get: p => p.raw.planet_mass_earths, fmt: v => `${fmtNum(v)}× Earth`, hint: 'Compared to Earth' },
-    { key: 'grav', unit: ' × Earth', name: 'Surface gravity', min: 0.03, max: 100, scale: 'log', ref: 1, refLabel: 'Earth', more: [{ v: 0.38, label: 'Mars' }, { v: 2.53, label: 'Jupiter' }],
+    { key: 'grav', unit: ' × Earth', name: 'Surface gravity', min: 0.03, max: 100, scale: 'log', ref: 1, refLabel: 'Earth', more: [{ v: 0.38, label: 'Mars' }, { v: 2.53, label: 'Jupiter', align: 'start' }],
       get: p => p.raw.surface_gravity_earths, fmt: v => `${fmtNum(v)}× Earth`, hint: 'How heavy you would feel' },
-    { key: 'light', unit: ' × Earth', name: 'Starlight received', min: 0.001, max: 100000, scale: 'log', ref: 1, refLabel: 'Earth', refAlign: 'start', more: [{ v: 0.43, label: 'Mars', align: 'end' }, { v: 0.037, label: 'Jupiter' }],
+    { key: 'light', unit: ' × Earth', name: 'Starlight received', min: 0.001, max: 100000, scale: 'log', ref: 1, refLabel: 'Earth', refAlign: 'start', more: [{ v: 0.43, label: 'Mars', align: 'end' }, { v: 0.037, label: 'Jupiter', align: 'end' }],
       get: p => p.raw.starlight_earths, fmt: v => `${fmtNum(v)}× Earth`, hint: 'Energy from its star, compared to Earth' },
     { group: 'Star' },
     { key: 'temp', unit: ' × Sun', name: 'Star temperature', min: 0.09, max: 10, scale: 'log', required: true, ref: 1, refLabel: 'Sun',
@@ -470,7 +487,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   FILTERS.forEach(f => {
     const el = document.createElement('div');
     if (f.group) { el.className = 'group'; filtersEl.appendChild(el); return; }
-    el.className = 'filter';
+    el.className = 'filter' + (f.ref != null || (f.more || []).length ? ' has-ticks' : '');
     const refPct = f.ref != null ? toT(f, f.ref) / STEPS * 100 : null;
     el.innerHTML = `<div class="frow"><span class="fname">${f.name}</span><span class="fval"></span></div>
       <div class="range"><div class="track"></div><div class="fillbar"></div>
