@@ -1,6 +1,6 @@
 # UX Brief: ExoPlanets
 
-_Last updated: Dec 1, 2026 by App UX Partner_
+_Last updated: Dec 1, 2026 (evening) by App UX Partner_
 
 ## What the app is
 - **One line:** An iPhone app for exploring every known exoplanet on a map of the Milky Way, and finding the ones most like Earth.
@@ -52,6 +52,21 @@ _Last updated: Dec 1, 2026 by App UX Partner_
 | Dec 1, 2026 | Option B, variant B1: the count grid as a cleaner heat-map table, with a small planet icon by each name, cells tinted in 4 steps with a Fewer/More key, the tapped cell outlined, and a result card | Proven | Premier League fixture grid (Mobbin) |
 | Dec 1, 2026 | Option B, variant B2: one row per planet with the planet drawn by size and three short bars (Size, Mass, Gravity) whose length shows the count; tap a bar to pick it | Standout | Hevy comparison bars, Careem list with counts (Mobbin) |
 | Dec 1, 2026 | Option B, variant B3: planets lined up across the top in order from the Sun, with three lanes below (Size, Mass, Gravity) holding a bubble sized by count; numbers show only for the tapped bubble. Breaks the proven rule of showing every number. | Avant-garde | |
+| Dec 1, 2026 | Review round: legend sheet for what dot color, height lines and rings mean | Proven | Strava map legends, Shell legend (Mobbin) |
+| Dec 1, 2026 | Review round: map empty state when filters leave nothing in view ("0 in view · Show the 58 matches") | Proven | Google Maps no results, Blackbird "No matches for filter" (Mobbin) |
+| Dec 1, 2026 | Review round: group planets into one glowing cluster with a count when zoomed out to the whole galaxy | Proven | Airbnb map search (Mobbin) |
+| Dec 1, 2026 | Review round: quiet the tilted view (height lines only for the selected star and those near the center) | Proven | FocusFlight dark map (Mobbin) |
+| Dec 1, 2026 | Review round: histogram of planets behind every slider | Proven | Airbnb price filter (Mobbin) |
+| Dec 1, 2026 | Review round: preset tiles above the sliders (Like Earth, Nearest 50, Hot Jupiters, Oldest stars) | Standout | Airbnb "Recommended for you" filter tiles (Mobbin) |
+| Dec 1, 2026 | Review round: tap the Earth / Mars / Jupiter tick to set a ±10% range around it | Avant-garde | |
+| Dec 1, 2026 | Review round: count rolls like an odometer and dots fade in and out when filters change | Standout | Flighty (ADA Interaction winner 2023) |
+| Dec 1, 2026 | Review round: one color system (one accent), real icons instead of text characters, the count as the sheet's hero number | Proven + standout | Untitled UI icons; Flighty |
+| Dec 1, 2026 | Review round: dot color = star temperature (real star colors), dot size = planet size | Avant-garde | Sky Guide (ADA Spatial Computing finalist 2024) |
+| Dec 1, 2026 | Review round: "light-travel rings" around the Sun labeled with when that light left ("1,000 ly: light left in the 1020s") | Standout (signature) | |
+| Dec 1, 2026 | Review round: "Look up from Earth" view: camera at the Sun, planets placed where they are in our night sky | Avant-garde (signature) | Sky Guide (ADA Spatial Computing finalist 2024) |
+| Dec 1, 2026 | Review round: opening that starts at the Sun and pulls back to the galaxy, showing how small the explored patch is | Standout (signature) | Moonlitt (ADA Interaction winner 2026) for easy first run |
+| Dec 1, 2026 | Review round: Similar Planets uses the matched planet artwork, a "Closest twin" card and a "Show on map" action; chart dots tappable | Proven + standout + avant-garde | Hevy comparison (Mobbin); Tide Guide (ADA Visuals and Graphics winner 2026) |
+| Dec 1, 2026 | Review round: sheet height eases to fit each tab's content; idle galaxy drifts slowly; reduce-motion respected | Standout + avant-garde | Family wallet sheets (benji.org/family-values); (Not Boring) Weather (ADA finalist 2021) |
 
 ## Explored but not chosen
 | Date | Idea | Why not | Reference |
@@ -74,3 +89,4 @@ _Last updated: Dec 1, 2026 by App UX Partner_
 - Dec 1, 2026: Turned option A into three iPhone wireframes (A1 grouped list, A2 big planet and tiles, A3 orbit and overlap diagram), each with a placeholder description at the bottom. Waiting on Marcus to pick or mix.
 - Dec 1, 2026: Turned option B (count grid) into three iPhone wireframes (B1 heat-map table, B2 bar list, B3 lineup with bubbles), each with a placeholder description. Waiting on Marcus.
 - Dec 1, 2026: Refined the option C carousel wireframe: planets 35% bigger, side planets peek in 40% instead of 25%, the planet label now sits directly under its shaded band, twice the space under the title, and the "Show on map" button removed. Made a matched set of solar system planet images (same angle, light and size, transparent PNGs) in a plain and a cinematic version, built from Solar System Scope maps (CC BY 4.0, credit needed in the app).
+- Dec 1, 2026 (evening): Full design review of the built prototype (map, sheet, Planet Filter, Similar Planets, planet card, motion). Found bugs: no legend for dot colors, empty map with no message when filters leave nothing in view, scale bar collides with the top-right buttons at 50% and 85% sheet heights, text characters standing in for icons, very busy tilted view. Gave prioritized suggestions across all three layers.
