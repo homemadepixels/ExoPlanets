@@ -5,14 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Exoplanets of the Milky Way</title>
 <style>
+  /* Type and colors from the Figma Make version of the Similar Planets tab (Untitled UI kit):
+     Inter; text #F5F5F5 (primary) and #A3A3A3 (secondary); sheet #0A0A0A; chart #141414.
+     Type ramp: xs 12/18, sm 14/20, md 16/24, lg 18/28, xl 20/30. Spacing is on a 4 px grid. */
+  @font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Inter'; font-weight: 500; font-display: swap; src: url(fonts/inter-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-600-normal.woff2) format('woff2'); }
   :root {
     --bg: #07080c; --panel: rgba(14,16,24,0.92); --line: rgba(255,255,255,0.12);
-    --text: #e9e7f2; --muted: #9a97ab; --accent: #ffffff;
+    --text: #f5f5f5; --muted: #a3a3a3; --accent: #ffffff;
     --track: rgba(255,255,255,0.16); --fill: #c9b8ff;
+    --sheet-bg: #0a0a0a; --chart-bg: #141414; --handle: #737373; --label-accent: #6b9eff;
+    --text-xs: 12px; --lh-xs: 18px; --text-sm: 14px; --lh-sm: 20px; --text-md: 16px; --lh-md: 24px; --text-xl: 20px; --lh-xl: 30px;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; overflow: hidden; }
+    font: 400 var(--text-sm)/var(--lh-sm) Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
   #map { position: fixed; inset: 0; touch-action: none; }
   #map canvas { position: absolute; left: 0; top: 0; display: block; }
   #map canvas:first-child { cursor: grab; touch-action: none; }
@@ -67,62 +75,66 @@
   #panel { position: fixed; left: 50%; bottom: 0; width: min(720px, 100%); height: 85vh; height: 85dvh; z-index: 5;
     display: flex; flex-direction: column;
     transform: translate(-50%, var(--sheet-y, 0px)); transition: transform .28s cubic-bezier(.2,.8,.2,1);
-    background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0;
+    background: var(--sheet-bg); border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0;
     box-shadow: 0 -6px 24px rgba(0,0,0,.45);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   #panel.dragging { transition: none; }
-  #sheetHandle { flex: none; height: 24px; display: flex; align-items: center; justify-content: center;
+  #sheetHandle { flex: none; height: 32px; padding-top: 8px; display: flex; align-items: flex-start; justify-content: center;
     cursor: grab; touch-action: none; }
-  #sheetHandle span { width: 36px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.35); }
+  #sheetHandle span { width: 36px; height: 4px; border-radius: 2px; background: var(--handle); }
   #panel.dragging #sheetHandle { cursor: grabbing; }
-  .sheet-head { flex: none; padding: 0 16px 10px; touch-action: none; }
+  .sheet-head { flex: none; padding: 0 16px 20px; touch-action: none; }
   /* top padding keeps the space the old detail line used, between the title and the view buttons */
   /* The part of the sheet slid below the screen is added as bottom padding, so the
      last controls can always be scrolled into view at every sheet height. */
   #panel .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-    padding: 26px 16px calc(16px + var(--sheet-y, 0px) + env(safe-area-inset-bottom, 0px)); }
-  #tabs { margin-bottom: 16px; }
+    padding: 0 16px calc(32px + var(--sheet-y, 0px) + env(safe-area-inset-bottom, 0px)); }
+  #tabs { margin-bottom: 32px; }
   .pane[hidden] { display: none; }
 
   /* Similar Planets: a swipeable carousel of the solar system planets, Mercury to Neptune. The
-     planet in the middle sets the Planet Filter sliders to within 10% of its size and mass. */
-  /* Sizes are shares of the full sheet width (the tab's width + the sheet's 16px side padding on
-     each side): the middle planet is 34.5% wide, with 14% of each neighbor peeking in at the edges */
+     planet in the middle sets the Planet Filter sliders to within 10% of its size and mass.
+     Layout from the Figma Make version: the carousel is 144 px tall and spans the full sheet
+     width (--sw). The middle planet is 34.5% of that width and centered; each neighbor shows a
+     4.83% sliver at the edge, so the gap between circles is 27.92%. */
   #pane-similar { container-type: inline-size; }
-  .sp-car { --sw: calc(100cqw + 32px); display: flex; gap: calc(var(--sw) * 0.1875); overflow-x: auto;
-    scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px calc(var(--sw) * 0.3275); margin: 0 -16px;
+  .sp-car { --sw: calc(100cqw + 32px); display: flex; align-items: center; height: 144px; gap: calc(var(--sw) * 0.2792); overflow-x: auto;
+    scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 calc(var(--sw) * 0.3275); margin: 0 -16px;
     touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
   .sp-car::-webkit-scrollbar { display: none; }
   .sp-item { flex: 0 0 calc(var(--sw) * 0.345); scroll-snap-align: center; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
-    background: rgba(255,255,255,0.14); cursor: pointer; transition: background .25s; }
-  .sp-item.on { background: rgba(255,255,255,0.5); }
+    background: rgba(245,245,245,0.14); cursor: pointer; transition: background .25s; }
+  .sp-item.on { background: rgba(245,245,245,0.5); }
   .sp-swipe { touch-action: pan-y; }
-  .sp-title { margin: 18px 0 16px; text-align: center; font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
-  .sp-chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--muted); }
-  .sp-chart-head span:last-child { font-size: 12px; }
-  .sp-chart { position: relative; margin-top: 8px; height: 0; padding-bottom: 24.16%; border-radius: 9px;
-    background: rgba(255,255,255,0.06); overflow: hidden; }
+  .sp-title { margin: 16px 0 32px; text-align: center; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; color: var(--text); }
+  .sp-chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+  .sp-chart-head span:first-child { max-width: 208px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; color: var(--muted); }
+  .sp-chart-head span:last-child { flex: none; padding-top: 2px; font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--muted); }
+  .sp-chart { position: relative; height: 0; padding-bottom: 24.16%; border-radius: 9px;
+    background: var(--chart-bg); overflow: hidden; }
   .sp-chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .sp-chart small { position: absolute; left: 7px; top: 4px; font-size: 10px; color: var(--muted); pointer-events: none; }
-  .sp-label { position: relative; height: 20px; margin-top: 4px; font-size: 13px; color: #6aa2ff; }
+  .sp-chart small { position: absolute; left: 8px; top: 4px; font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--muted); pointer-events: none; }
+  .sp-label { position: relative; height: 20px; margin-top: 8px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; color: var(--label-accent); }
   .sp-label span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-  .sp-count { margin: 18px 0 10px; font-size: 18px; font-weight: 500; }
-  .sp-body { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+  .sp-count { margin: 28px 0 0; font-size: var(--text-md); line-height: var(--lh-md); font-weight: 500; color: var(--text); }
+  .sp-body { margin: 16px 0 0; color: var(--muted); font-size: var(--text-sm); line-height: 24px; }
 
   @media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
-  h1 { font-size: 15px; margin: 0; letter-spacing: .02em; }
-  .title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  #shownCount { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  #shownCount b { color: var(--text); font-size: 14px; }
+  h1 { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; margin: 0; color: var(--text); }
+  .title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #shownCount { color: var(--muted); font-size: var(--text-xs); line-height: var(--lh-xs); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #shownCount b { font-weight: 600; }
   .seg { display: flex; background: rgba(255,255,255,0.06); border-radius: 9px; padding: 3px; margin-bottom: 14px; }
   .seg button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 7px 6px; border-radius: 7px;
     font: inherit; font-size: 12px; cursor: pointer; }
   .seg button.on { background: rgba(255,255,255,0.14); color: var(--text); }
+  #tabs { margin-top: 0; }
+  #tabs button { min-height: 44px; padding: 4px 4px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; white-space: nowrap; }
 
-  .filter { margin-bottom: 14px; }
+  .filter { margin-bottom: 20px; }
   .frow { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
-  .fname { font-weight: 600; font-size: 13px; }
-  .fval { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .fname { font-weight: 600; font-size: var(--text-sm); line-height: var(--lh-sm); }
+  .fval { color: var(--muted); font-size: var(--text-xs); line-height: var(--lh-xs); font-variant-numeric: tabular-nums; }
   /* The whole slider row (plus an invisible margin around it) is the touch area. Sideways drags
      move the nearer handle; up-and-down swipes still scroll the sheet. */
   .range { --thumb: 18px; position: relative; height: 26px; margin-top: 8px; touch-action: pan-y;
@@ -155,12 +167,13 @@
   .range .ticklbl.start { transform: translateX(-3px); }
   .filter.idle .fval { opacity: .7; }
 
-  .counts { border-top: 1px solid var(--line); padding-top: 10px; font-size: 12px; color: var(--muted); }
-  .counts b { color: var(--text); font-size: 14px; }
-  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .counts { border-top: 1px solid var(--line); padding-top: 12px; font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--muted); }
+  .counts b { color: var(--text); font-weight: 600; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   #zoomMatches { flex-basis: 100%; }
   .btns button { flex: 1; border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 8px;
     padding: 7px; font: inherit; font-size: 12px; cursor: pointer; }
+  #panel .btns button { min-height: 44px; padding: 0 12px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
 
   #card { position: fixed; right: 16px; top: 16px; width: 290px; max-height: calc(100% - 32px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line);
     border-radius: 14px; padding: 14px 16px; display: none; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
