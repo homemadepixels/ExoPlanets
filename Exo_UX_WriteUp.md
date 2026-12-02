@@ -136,7 +136,7 @@ Each slider has two handles (a minimum and a maximum). Planets outside the range
 
 | Group | Name | Range | Scale | Reference ticks | Range text example |
 |---|---|---|---|---|---|
-| Location | Distance from Earth | 4 – 30,000 ly | Snaps to round steps: every 1 ly to 10, every 10 to 100, every 100 to 1,000, every 1,000 above that | — | 4 – 30,000+ ly |
+| Location | Distance from Earth | 4 – 30,000 ly | Snaps to round steps: every 1 ly to 10, every 10 to 100, every 100 to 1,000, every 1,000 above that. Fill uses the planet color gradient instead of purple | Gray marks at 10 ly, 100 ly, 1k ly, 10k ly | 4 – 30,000+ ly |
 | Planet | Planet size | 0.3 – 80× Earth | Log | Earth 1, Mars 0.53, Jupiter 11.2 | 0.3 – 80+× Earth |
 | Planet | Planet mass | 0.03 – 13,000× Earth | Log | Earth 1, Mars 0.107, Jupiter 318 | |
 | Planet | Surface gravity | 0.03 – 100× Earth | Log | Earth 1, Mars 0.38, Jupiter 2.53 | |
@@ -191,6 +191,7 @@ Compares one solar system planet with every exoplanet, and filters the map to th
 ### Behavior
 - **Moving between planets:** swipe the carousel, swipe sideways on the title, chart or text, tap a peeking neighbor, or use the left and right arrow keys.
 - **The centered planet always filters the map.** Opening the tab or landing on a planet sets the Planet Filter tab's Planet size and Planet mass sliders to ±10% of that planet. Every other slider opens fully. The sheet's "planets shown" count updates to match the chart's count.
+- After a pick, the map glides (ease in, ease out, 1.2 seconds) to frame all the matching planets, keeping the current tilt and heading. With no matches (Mercury) it stays put.
 - Moving any slider by hand on the Planet Filter tab clears this link. Returning to Similar Planets applies the centered planet again.
 
 ### Match counts per planet (current data)
