@@ -102,9 +102,9 @@
      planet in the middle sets the Planet Filter sliders to within 10% of its size and mass.
      Layout from the Figma Make version: the carousel is 144 px tall and spans the full sheet
      width (--sw). The middle planet is 34.5% of that width and centered; each neighbor shows a
-     4.83% sliver at the edge, so the gap between circles is 27.92%. */
+     5.8% sliver at the edge (20% more than the Figma Make 4.83%), so the gap between circles is 26.95%. */
   #pane-similar { container-type: inline-size; }
-  .sp-car { --sw: calc(100cqw + 32px); display: flex; align-items: center; height: 144px; gap: calc(var(--sw) * 0.2792); overflow-x: auto;
+  .sp-car { --sw: calc(100cqw + 32px); display: flex; align-items: center; height: 144px; gap: calc(var(--sw) * 0.2695); overflow-x: auto;
     scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 calc(var(--sw) * 0.3275); margin: 0 -16px;
     touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
   .sp-car::-webkit-scrollbar { display: none; }
