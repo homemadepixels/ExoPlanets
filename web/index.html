@@ -109,7 +109,7 @@
     touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
   .sp-car::-webkit-scrollbar { display: none; }
   .sp-item { flex: 0 0 calc(var(--sw) * 0.345); scroll-snap-align: center; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
-    background: rgba(245,245,245,0.14); cursor: pointer; transition: background .25s; }
+    background: rgba(245,245,245,0.14); cursor: pointer; }
   .sp-item.on { background: rgba(245,245,245,0.5); }
   .sp-swipe { touch-action: pan-y; }
   .sp-title { margin: 16px 0 32px; text-align: center; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; color: var(--text); }
@@ -609,17 +609,20 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     if (changed || similar.planet !== SOLAR[i].name) { similar.planet = SOLAR[i].name; applySimilar(); }
     else renderSimilar();
   }
-  // Which planet is in the middle, as the user scrolls
-  let spScrollT = 0;
+  // Which planet is in the middle, as the user scrolls. Checked on every frame of the swipe (not
+  // after the carousel stops), so the new planet lights up and the map updates the moment it
+  // passes the middle, instead of waiting for iOS's snap animation to finish.
+  let spScrollF = 0;
   spCar.addEventListener('scroll', () => {
-    clearTimeout(spScrollT);
-    spScrollT = setTimeout(() => {
+    if (spScrollF) return;
+    spScrollF = requestAnimationFrame(() => {
+      spScrollF = 0;
       if (performance.now() < spAuto) return;
       const mid = spCar.scrollLeft + spCar.clientWidth / 2;
       let best = 0, bd = Infinity;
       spItems.forEach((it, i) => { const d = Math.abs(it.offsetLeft + it.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
       if (best !== spIndex) spSet(best);
-    }, 90);
+    });
   }, { passive: true });
   spCar.addEventListener('click', e => { const b = e.target.closest('.sp-item'); if (b) spGo(+b.dataset.i); });
   spCar.addEventListener('keydown', e => {
