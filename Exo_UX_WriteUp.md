@@ -130,15 +130,14 @@ Each slider has two handles (a minimum and a maximum). Planets outside the range
 - **Touch:** the whole slider row responds, not just the handles. Dragging sideways moves the nearer handle; tapping a spot moves the nearer handle there; swiping up or down scrolls the sheet instead.
 - **Keyboard:** arrow keys move a handle.
 - Handles can't cross; one stops at the other.
-- One thin divider line (no group titles) separates the first five sliders (distance and the planet sliders) from the two star sliders.
-- Hint lines: only Starlight received ("Energy from its star, compared to Earth"), Star temperature ("Compared to our Sun (5,772 K)") and Star age ("Our Sun is 4.6 billion years old") have one under the slider.
+- Groups are separated by thin divider lines (no group titles): Location | Planet (4 sliders) | Star (2 sliders).
 
 **The sliders:**
 
 | Group | Name | Range | Scale | Reference ticks | Range text example |
 |---|---|---|---|---|---|
-| Location | Distance from Earth | 4 – 30,000 light years | Snaps to round steps: every 1 ly to 10, every 10 to 100, every 100 to 1,000, every 1,000 above that | — | 4 – 30,000+ light years |
-| Planet | Planet size (radius) | 0.3 – 80× Earth | Log | Earth 1, Mars 0.53, Jupiter 11.2 | 0.3 – 80+× Earth |
+| Location | Distance from Earth | 4 – 30,000 ly | Snaps to round steps: every 1 ly to 10, every 10 to 100, every 100 to 1,000, every 1,000 above that | — | 4 – 30,000+ ly |
+| Planet | Planet size | 0.3 – 80× Earth | Log | Earth 1, Mars 0.53, Jupiter 11.2 | 0.3 – 80+× Earth |
 | Planet | Planet mass | 0.03 – 13,000× Earth | Log | Earth 1, Mars 0.107, Jupiter 318 | |
 | Planet | Surface gravity | 0.03 – 100× Earth | Log | Earth 1, Mars 0.38, Jupiter 2.53 | |
 | Planet | Starlight received | 0.001 – 100,000× Earth | Log | Earth 1, Mars 0.43, Jupiter 0.037 | |
