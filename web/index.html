@@ -111,6 +111,9 @@
   .sp-item { flex: 0 0 calc(var(--sw) * 0.345); scroll-snap-align: center; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
     background: rgba(245,245,245,0.14); cursor: pointer; }
   .sp-item.on { background: rgba(245,245,245,0.5); }
+  /* Planets with artwork: the picture fills the circle. Neighbors are dimmed, like the gray ones. */
+  .sp-item.art, .sp-item.art.on { background: var(--art) center / cover no-repeat; }
+  .sp-item.art:not(.on) { opacity: 0.4; }
   .sp-swipe { touch-action: pan-y; }
   .sp-title { margin: 16px 0 32px; text-align: center; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; color: var(--text); }
   .sp-chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
@@ -559,7 +562,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const SOLAR = [
     { name: 'Mercury', size: 0.383, mass: 0.0553, grav: 0.378 },
     { name: 'Venus',   size: 0.949, mass: 0.815,  grav: 0.905 },
-    { name: 'Earth',   size: 1,     mass: 1,      grav: 1 },
+    { name: 'Earth',   size: 1,     mass: 1,      grav: 1, img: 'images/planets/earth_800.webp' },
     { name: 'Mars',    size: 0.532, mass: 0.107,  grav: 0.378 },
     { name: 'Jupiter', size: 11.21, mass: 317.8,  grav: 2.53 },
     { name: 'Saturn',  size: 9.45,  mass: 95.2,   grav: 1.07 },
@@ -593,7 +596,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // every exoplanet near it by size (across) and mass (up), with the ±10% bands and the matches.
   const spCar = document.getElementById('spCar');
   let spIndex = SOLAR.findIndex(p => p.name === 'Earth');
-  spCar.innerHTML = SOLAR.map((p, i) => `<button class="sp-item" data-i="${i}" aria-label="${p.name}"></button>`).join('');
+  spCar.innerHTML = SOLAR.map((p, i) => p.img
+    ? `<button class="sp-item art" style="--art:url('${p.img}')" data-i="${i}" aria-label="${p.name}"></button>`
+    : `<button class="sp-item" data-i="${i}" aria-label="${p.name}"></button>`).join('');
   const spItems = [...spCar.children];
   const similarOpen = () => !document.getElementById('pane-similar').hidden;
   let spAuto = 0;   // while the carousel scrolls itself to a tapped planet, ignore the planets it passes
