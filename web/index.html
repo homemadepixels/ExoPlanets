@@ -1172,10 +1172,16 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       controls.update(); dirty = true;
     };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { set(x, z, dist, phi, from.theta + dTheta); return; }
+    // Zoom and pan together. The zoom changes by the same factor each moment, so the pan is paced
+    // by how far the camera is: it covers more ground while zoomed out and less while zoomed in.
+    // That way the map slides across the screen at an even speed for the whole move, instead of
+    // looking like a zoom followed by a pan.
+    const r = dist / from.dist, flat = Math.abs(Math.log(r)) < 1e-3;
     const step = now => {
       let t = Math.min(1, (now - t0) / ms); t = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      set(from.x + (x - from.x) * t, from.z + (z - from.z) * t,
-          from.dist * Math.pow(dist / from.dist, t), from.phi + (phi - from.phi) * t, from.theta + dTheta * t);
+      const s = flat ? t : (Math.pow(r, t) - 1) / (r - 1);   // share of the pan done
+      set(from.x + (x - from.x) * s, from.z + (z - from.z) * s,
+          from.dist * Math.pow(r, t), from.phi + (phi - from.phi) * t, from.theta + dTheta * t);
       if (t < 1) anim = requestAnimationFrame(step);
     };
     anim = requestAnimationFrame(step);
