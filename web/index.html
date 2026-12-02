@@ -1281,19 +1281,42 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     for (const p of state.planets) if (p.match) {
       x0 = Math.min(x0, p.wx); x1 = Math.max(x1, p.wx); z0 = Math.min(z0, p.wz); z1 = Math.max(z1, p.wz);
     }
-    const size = Math.max(x1 - x0, z1 - z0, 20) * 1.15;
-    flyTo({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, dist: fitDistance(size) });
+    const pts = [[0, 0, 0]];
+    for (const p of state.planets) if (p.match) pts.push([p.wx, p.wy, p.wz], [p.wx, 0, p.wz]);
+    flyTo(framePoints(pts, 1.15));
   };
+  // Where to put the camera so every point fits in the open map area, seen from the current tilt
+  // and heading (those stay the same). Each planet counts twice: its dot, and its ring on the
+  // galaxy floor, so the height line between them is in view too. The middle of all the points is
+  // placed at the middle of the open area; then the camera backs off until the farthest point
+  // fits, with `pad` room around the edges and at least 20 light-years across.
+  function framePoints(pts, pad = 1.2) {
+    const P = Math.max(tilt(), 1e-6), T = heading();
+    const dir = new THREE.Vector3(Math.sin(P) * Math.sin(T), Math.cos(P), Math.sin(P) * Math.cos(T));   // target → camera
+    const right = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), up = dir.clone().cross(right);
+    // Middle of the points, then slide along the line of sight down to the galaxy floor
+    let b0 = [Infinity, Infinity, Infinity], b1 = [-Infinity, -Infinity, -Infinity];
+    for (const q of pts) for (let i = 0; i < 3; i++) { b0[i] = Math.min(b0[i], q[i]); b1[i] = Math.max(b1[i], q[i]); }
+    const c = new THREE.Vector3((b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, (b0[2] + b1[2]) / 2);
+    const tgt = c.clone().addScaledVector(dir, -c.y / dir.y);
+    // Closest camera distance at which each point still sits inside the open area
+    const k = view.fullH / (2 * tanHalf());                     // px per light-year at 1 ly away
+    const halfW = (view.W - view.left) * 0.96 / 2 / pad, halfH = (view.H - view.bottom) * 0.96 / 2 / pad;
+    let dist = fitDistance(20 * pad);
+    const q = new THREE.Vector3();
+    for (const p of pts) {
+      q.set(p[0], p[1], p[2]).sub(tgt);
+      const toward = q.dot(dir);                                 // how much closer to the camera it is
+      dist = Math.max(dist, toward + Math.abs(q.dot(right)) * k / halfW, toward + Math.abs(q.dot(up)) * k / halfH);
+    }
+    return { x: tgt.x, z: tgt.z, dist };
+  }
   // Frame just the planets shown (used after a Similar Planets pick). Keeps the current tilt and
   // heading; flyTo eases in and out. With no planets shown, the view stays where it is.
   function frameShown(ms = 1200) {
-    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, n = 0;
-    for (const p of state.planets) if (p.match) {
-      n++; x0 = Math.min(x0, p.wx); x1 = Math.max(x1, p.wx); z0 = Math.min(z0, p.wz); z1 = Math.max(z1, p.wz);
-    }
-    if (!n) return;
-    const size = Math.max(x1 - x0, z1 - z0, 20) * 1.2;   // a little room around the edges; 20 ly at least
-    flyTo({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, dist: fitDistance(size) }, ms);
+    const pts = [];
+    for (const p of state.planets) if (p.match) pts.push([p.wx, p.wy, p.wz], [p.wx, 0, p.wz]);
+    if (pts.length) flyTo(framePoints(pts), ms);
   }
   window.addEventListener('resize', layout);
 
