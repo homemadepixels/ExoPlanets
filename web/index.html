@@ -716,26 +716,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // A planet is shown when, for every slider that is in use, it has a value inside the range
   // The ends of each slider
   // are open: at the far left or right, values beyond the slider's range still count.
-  // ---------- "X planets shown": the number rolls to its new value ----------
-  // Counts from the number on screen to the new one over ~0.4 s, quick at first and slowing as it
-  // lands. A new change mid-roll just retargets from wherever it is. Instant with "reduce motion".
+  // "X planets shown" in the sheet's title row ("1 planet shown" for one).
   const countEl = document.getElementById('shownCount');
-  let countShown = null, countFrom = 0, countTo = 0, countT0 = 0, countRaf = 0;
-  const COUNT_MS = 420;
   const writeCount = n => { countEl.innerHTML = `<b>${n.toLocaleString()}</b> planet${n === 1 ? '' : 's'} shown`; };
-  function rollCount(n) {
-    if (countShown === null || matchMedia('(prefers-reduced-motion: reduce)').matches) { countShown = n; writeCount(n); return; }
-    if (n === countTo && countRaf) return;
-    countFrom = countShown; countTo = n; countT0 = performance.now();
-    cancelAnimationFrame(countRaf);
-    const step = now => {
-      const k = Math.min(1, (now - countT0) / COUNT_MS), e = 1 - Math.pow(1 - k, 3);   // ease out
-      countShown = Math.round(countFrom + (countTo - countFrom) * e);
-      writeCount(countShown);
-      countRaf = k < 1 ? requestAnimationFrame(step) : 0;
-    };
-    countRaf = requestAnimationFrame(step);
-  }
   function applyFilters() {
     let match = 0, noData = 0;
     const active = SLIDERS.filter(f => f.active);
@@ -751,7 +734,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       p.match = ok;
       if (ok) match++; else if (missing) noData++;
     }
-    rollCount(match);
+    writeCount(match);
     document.getElementById('counts').innerHTML =
       (noData ? `<div>${noData.toLocaleString()} more hidden because they have no data for ${[...names].join(', ').toLowerCase()}</div>` : '') +
       `<div>${state.hidden.toLocaleString()} always hidden: missing planet size or star temperature</div>`;

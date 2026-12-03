@@ -85,7 +85,7 @@ The main UI. A panel anchored to the bottom of the screen with rounded top corne
 1. **Drag handle:** a short horizontal pill centered at the top.
 2. **Title row** (always visible):
    - Left: **"Exoplanets of the Milky Way"** (page title)
-   - Right: the live count, for example **"6,065 planets shown"** (the number is bold). It reads "1 planet shown" for one. When a filter changes, the number rolls to its new value (about 0.4 s, slowing as it lands).
+   - Right: the live count, for example **"6,065 planets shown"** (the number is bold). It reads "1 planet shown" for one.
 3. **Tabs** (a segmented control): **Planet Filter** | **Search** | **Similar Planets**. Planet Filter is selected at start.
 4. **Tab content:** scrolls inside the sheet. Everything from the tabs down scrolls; the handle and title row stay put.
 
@@ -192,7 +192,7 @@ Compares one solar system planet with every exoplanet, and filters the map to th
 - **Moving between planets:** swipe the carousel, swipe sideways on the title, chart or text, tap a peeking neighbor, or use the left and right arrow keys.
 - **The centered planet always filters the map.** Opening the tab or landing on a planet sets the Planet Filter tab's Planet size and Planet mass sliders to ±10% of that planet. Every other slider opens fully. The sheet's "planets shown" count updates to match the chart's count.
 - After a pick, the map glides (ease in, ease out, 1.2 seconds) to frame all the matching planets, keeping the current tilt and heading. With no matches (Mercury) it stays put.
-- **Filter motion (all tabs):** when a filter changes, dots that stop matching fade out and shrink over about 0.2 s instead of vanishing, and dots that start matching appear instantly. Height lines and rings still switch instantly. With the system "reduce motion" setting on, the count and dots change instantly.
+- **Filter motion (all tabs):** when a filter changes, dots that stop matching fade out and shrink over about 0.2 s instead of vanishing, and dots that start matching appear instantly. Height lines and rings still switch instantly. With the system "reduce motion" setting on, dots change instantly.
 - Moving any slider by hand on the Planet Filter tab clears this link. Returning to Similar Planets applies the centered planet again.
 
 ### Match counts per planet (current data)
