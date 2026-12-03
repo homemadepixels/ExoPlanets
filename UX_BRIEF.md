@@ -102,6 +102,11 @@ Marcus liked A (sort buttons on top, name, distance, "Closest" flag) and C (smal
 | 4 | Chips | Distance in words (Nearby <50 ly 10, Our region 50-500 9, Far 500-2,000 24, Very far 2,000+ 15) | 64 px with tag pills | Standout | OpenTable results, AllTrails saved (Mobbin) |
 | 5 | View dropdown | Star type (Sun-like 22, Red dwarfs 18, Orange dwarfs 11, White-yellow 7) | No icon, compact table | Standout | Strava leaderboard (Mobbin) |
 Icon rims tinted by star color in every variant. Size groups were left out: 54 of Earth's 58 matches are the same size. Suggested mix: variant 2 base, variant 1 chips for grouping, sort in a dropdown, variant 3 bar as a summary line, 40 px icons.
+Marcus's combination, wireframed Dec 3, 2026 (his current direction, not yet built): four buttons on top (Similarity, Distance, Sunlight, Star); gray group bars from variant 1 (title left, count right); rows from variant 2 (40 px planet image with star-color rim, name on line 1 with a "Closest to us" flag, distance plus one callout on line 2). Each group shows a few rows and "Show N more", nearest first. Groups and callout per button:
+- Similarity: Nearly identical (within 2%) 10, Very close (within 5%) 17, Close (within 10%) 31. Callout: size and weight vs Earth.
+- Distance: Nearby (<50 ly) 10, Our region (50-500) 9, Far (500-2,000) 24, Very far (2,000+) 15. Callout: star type.
+- Sunlight: Cooler 2, Similar 3, Hotter 11, Much hotter 35, Unknown 7. Callout: sunlight vs Earth.
+- Star: Sun-like 22, Red dwarfs 18, Orange dwarfs 11, Hotter white-yellow 7. Callout: sunlight vs Earth.
 
 ### Explored, waiting on Marcus: Search tab (Dec 3, 2026)
 Five rough wireframes so Search is more than a box and a list. Not decisions yet.
@@ -137,3 +142,4 @@ Data notes: there is no discovery year in the data, so "New" or "Found this year
 - Dec 3, 2026: Five variants of the ranked match list (option 1), each with its own sort (nearest, most like Earth, sunlight, best measured, Sun-like star) and row style. Suggested mix: A's sort chips and distance, C's pills, D's weighed check mark. Waiting on Marcus.
 - Dec 3, 2026: Five wireframes for the Search tab (browse grid, type-ahead with a catalog-name decoder, quick chips with a filter rail, shelves with record holders, fill-in-the-blank sentence). Waiting on Marcus.
 - Dec 3, 2026: Marcus liked variants A and C. Made five more combining them (chips vs dropdowns, sunlight / distance / star groups, icon sizes 0 to 64 px). Waiting on Marcus.
+- Dec 3, 2026: Wireframed Marcus's chosen combination for the match list (four buttons, variant 1 group bars, variant 2 rows, Similarity groups added). Next: Marcus to confirm before building it in the app.
