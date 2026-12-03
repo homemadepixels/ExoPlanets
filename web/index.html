@@ -256,7 +256,7 @@
         <div class="sp-chart"><canvas id="spChart" role="img"></canvas><small>↑ heavier</small></div>
         <div class="sp-label"><span id="spLabel"></span></div>
         <div class="sp-count" id="spCount"></div>
-        <p class="sp-body">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+        <p class="sp-body" id="spBody"></p>
       </div>
     </div>
   </div>
@@ -563,7 +563,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     { name: 'Mercury', size: 0.383, mass: 0.0553, grav: 0.378, img: 'images/planets/mercury_960.webp' },
     { name: 'Venus',   size: 0.949, mass: 0.815,  grav: 0.905, img: 'images/planets/venus_960.webp' },
     { name: 'Earth',   size: 1,     mass: 1,      grav: 1, img: 'images/planets/earth_960.webp' },
-    { name: 'Mars',    size: 0.532, mass: 0.107,  grav: 0.378, img: 'images/planets/mars_960.webp' },
+    { name: 'Mars',    size: 0.532, mass: 0.107,  grav: 0.378, img: 'images/planets/mars_960.webp',
+      text: "Of the more than 6,000 worlds we have found beyond our Sun, only one truly resembles Mars: Kepler-444 e, 119 light-years away. Mars is small, about half as wide as Earth and a tenth as heavy, and small worlds are hard to find. When one passes in front of its star, the starlight dims by less than a hundredth of a percent. Our telescopes simply notice large planets first, which is why only 17 planets anywhere near Mars's size have been found. The rarity is because of our instruments, not in the cosmos. Worlds like Mars are very likely common. We have simply not yet learned to see them." },
     { name: 'Jupiter', size: 11.21, mass: 317.8,  grav: 2.53, img: 'images/planets/jupiter_960.webp' },
     { name: 'Saturn',  size: 9.45,  mass: 95.2,   grav: 1.07 },
     { name: 'Uranus',  size: 4.01,  mass: 14.5,   grav: 0.90 },
@@ -650,6 +651,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const pl = SOLAR[spIndex];
     spItems.forEach((it, i) => { const on = i === spIndex; it.classList.toggle('on', on); it.setAttribute('aria-current', String(on)); it.tabIndex = on ? 0 : -1; });
     document.getElementById('spTitle').textContent = pl.name;
+    document.getElementById('spBody').textContent = pl.text || '';
     drawSimilarChart(pl);
   }
   // The chart: every exoplanet with a size and a mass, size across and mass up, both spaced by
