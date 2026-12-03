@@ -84,6 +84,16 @@ Five rough wireframes for listing each solar system planet's matches (Mercury 0,
 | 5 Distance ruler + tour | Matches placed on a light-year ruler from the Sun; "Play tour" flies the map stop to stop, nearest first, with a one-line story per stop | Avant-garde (signature) | Flighty (ADA Interaction winner 2023) for turning data into a clear journey; NYT Games for a ritual |
 Data notes found while sketching: sorting Earth's matches by "closest match" puts weight-estimated planets on top (all exactly 1.01×), so "Nearest to us" is the better default. Mercury needs a "closest misses" state (Kepler-444 b, 118.8 ly).
 
+Option 1 variants (Dec 3, 2026), still waiting on Marcus. Each pairs a sort with a row style:
+| Variant | Sort | Row shows | Layer | Reference |
+| --- | --- | --- | --- | --- |
+| A | Nearest to us (sort chips always visible) | Big distance number, name, "Red dwarf · found by star wobble", "Closest" badge | Proven | AllTrails saved list, Strava leaderboard (Mobbin, iPhone) |
+| B | Most like Earth | Two mini ±10% scales (size, weight), filled dot = measured, hollow = estimated | Standout | Yuka rating dots (Mobbin, iPhone) |
+| C | Sunlight like ours | Thumbnail tinted by star color, pills: sunlight ×, distance, star type; "Much hotter than Earth (46)" section | Standout | OpenTable results, AllTrails explore (Mobbin, iPhone) |
+| D | Best measured first | Groups by how size and weight were found; check mark on weighed planets; "~" on estimates | Standout | Instagram verified check (Mobbin, iPhone) |
+| E | Sun-like star | Big art card with one highlight badge per planet ("Sun's twin star": Kepler-1328 b) | Avant-garde | AllTrails explore, OpenTable (Mobbin, iPhone) |
+Data notes: only 4 of Earth's 58 matches have a measured weight (3 also a measured size: Gliese 12 b, TRAPPIST-1 f, LP 791-18 d). Sunlight is measured for 51 of 58. Sorting by "most like Earth" needs a tie-breaker because 1.01× estimates tie. Sunlight must never be labeled as temperature or "habitable".
+
 ## Open questions
 - [ ] Similar Planets: Marcus is developing option C. Should the center planet be drawn to scale, or always the same size? Where do Mass and Gravity go now that the trait buttons are removed?
 - [ ] Should "similar" stay fixed at within 10%, or should people be able to change it?
@@ -103,3 +113,4 @@ Data notes found while sketching: sorting Earth's matches by "closest match" put
 - Dec 1, 2026: Refined the option C carousel wireframe: planets 35% bigger, side planets peek in 40% instead of 25%, the planet label now sits directly under its shaded band, twice the space under the title, and the "Show on map" button removed. Made a matched set of solar system planet images (same angle, light and size, transparent PNGs) in a plain and a cinematic version, built from Solar System Scope maps (CC BY 4.0, credit needed in the app).
 - Dec 1, 2026 (evening): Full design review of the built prototype (map, sheet, Planet Filter, Similar Planets, planet card, motion). Found bugs: no legend for dot colors, empty map with no message when filters leave nothing in view, scale bar collides with the top-right buttons at 50% and 85% sheet heights, text characters standing in for icons, very busy tilted view. Gave prioritized suggestions across all three layers.
 - Dec 3, 2026: Sketched five wireframes for listing each planet's matching exoplanets in Similar Planets (ranked list, map-linked list, twin cards, tappable chart, distance ruler with a tour). Waiting on Marcus to pick or mix.
+- Dec 3, 2026: Five variants of the ranked match list (option 1), each with its own sort (nearest, most like Earth, sunlight, best measured, Sun-like star) and row style. Suggested mix: A's sort chips and distance, C's pills, D's weighed check mark. Waiting on Marcus.
