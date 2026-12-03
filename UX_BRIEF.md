@@ -73,6 +73,17 @@ _Last updated: Dec 1, 2026 (evening) by App UX Partner_
 | --- | --- | --- | --- |
 | | | | |
 
+### Explored, waiting on Marcus: list of matching exoplanets in Similar Planets (Dec 3, 2026)
+Five rough wireframes for listing each solar system planet's matches (Mercury 0, Mars 1, Earth 58). Not decisions yet.
+| Option | Idea | Layer | Reference |
+| --- | --- | --- | --- |
+| 1 Ranked list | Count plus sort menu ("Nearest to us"), numbered rows with distance, first few then "Show all 58"; tap a row to fly the map there | Proven | Strava segment leaderboard, OpenTable map results count, Jira sort sheet (Mobbin, iPhone) |
+| 2 Map-linked list | Chart / List switch; rows and map dots light up together; "12 of 58 in view" updates as the map moves | Proven + standout | Slopes (ADA Interaction winner 2022), Fresha "venues in map area", OpenTable (Mobbin, iPhone) |
+| 3 Twin cards | Swipeable cards, each showing the match at true scale against a dashed outline of the solar system planet, with distance, star, size, mass and year length | Standout | lululemon compare products, AllTrails cards (Mobbin, iPhone) |
+| 4 Tappable chart | The ±10% box zooms in and becomes the list: labeled dots, tap or drag to scrub, a small card for the picked planet | Standout + avant-garde (breaks the scannable list on purpose) | Tide Guide (ADA Visuals and Graphics winner 2026), Strava workout chart (Mobbin) |
+| 5 Distance ruler + tour | Matches placed on a light-year ruler from the Sun; "Play tour" flies the map stop to stop, nearest first, with a one-line story per stop | Avant-garde (signature) | Flighty (ADA Interaction winner 2023) for turning data into a clear journey; NYT Games for a ritual |
+Data notes found while sketching: sorting Earth's matches by "closest match" puts weight-estimated planets on top (all exactly 1.01×), so "Nearest to us" is the better default. Mercury needs a "closest misses" state (Kepler-444 b, 118.8 ly).
+
 ## Open questions
 - [ ] Similar Planets: Marcus is developing option C. Should the center planet be drawn to scale, or always the same size? Where do Mass and Gravity go now that the trait buttons are removed?
 - [ ] Should "similar" stay fixed at within 10%, or should people be able to change it?
@@ -81,6 +92,7 @@ _Last updated: Dec 1, 2026 (evening) by App UX Partner_
 - [ ] How should the planet picture be labeled, since almost all are artist's impressions?
 - [ ] How does a tap pick a planet when many dots overlap on a phone screen?
 - [ ] Which desktop prototype controls stay on phone (zoom buttons, depth tuning panel)?
+- [ ] Similar Planets match list: which of the five layouts (or which mix)? Default sort: nearest to us, or closest match? Should rows mark planets whose weight was measured versus estimated?
 
 ## Session log
 - Nov 24, 2026: First session. Wrote the brief from Marcus's description of the app and the README. Gave round 1 of written suggestions on structure, the map sheet, filters, details and comparison pages, and extra screens.
@@ -90,3 +102,4 @@ _Last updated: Dec 1, 2026 (evening) by App UX Partner_
 - Dec 1, 2026: Turned option B (count grid) into three iPhone wireframes (B1 heat-map table, B2 bar list, B3 lineup with bubbles), each with a placeholder description. Waiting on Marcus.
 - Dec 1, 2026: Refined the option C carousel wireframe: planets 35% bigger, side planets peek in 40% instead of 25%, the planet label now sits directly under its shaded band, twice the space under the title, and the "Show on map" button removed. Made a matched set of solar system planet images (same angle, light and size, transparent PNGs) in a plain and a cinematic version, built from Solar System Scope maps (CC BY 4.0, credit needed in the app).
 - Dec 1, 2026 (evening): Full design review of the built prototype (map, sheet, Planet Filter, Similar Planets, planet card, motion). Found bugs: no legend for dot colors, empty map with no message when filters leave nothing in view, scale bar collides with the top-right buttons at 50% and 85% sheet heights, text characters standing in for icons, very busy tilted view. Gave prioritized suggestions across all three layers.
+- Dec 3, 2026: Sketched five wireframes for listing each planet's matching exoplanets in Similar Planets (ranked list, map-linked list, twin cards, tappable chart, distance ruler with a tour). Waiting on Marcus to pick or mix.
