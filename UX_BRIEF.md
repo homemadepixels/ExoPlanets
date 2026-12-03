@@ -93,6 +93,15 @@ Option 1 variants (Dec 3, 2026), still waiting on Marcus. Each pairs a sort with
 | D | Best measured first | Groups by how size and weight were found; check mark on weighed planets; "~" on estimates | Standout | Instagram verified check (Mobbin, iPhone) |
 | E | Sun-like star | Big art card with one highlight badge per planet ("Sun's twin star": Kepler-1328 b) | Avant-garde | AllTrails explore, OpenTable (Mobbin, iPhone) |
 Data notes: only 4 of Earth's 58 matches have a measured weight (3 also a measured size: Gliese 12 b, TRAPPIST-1 f, LP 791-18 d). Sunlight is measured for 51 of 58. Sorting by "most like Earth" needs a tie-breaker because 1.01× estimates tie. Sunlight must never be labeled as temperature or "habitable".
+Marcus liked A (sort buttons on top, name, distance, "Closest" flag) and C (small planet image, groups by sunlight). Dec 3, 2026: five more variants built from A and C, treating estimated numbers as true:
+| Variant | Controls | Groups | Icon size | Layer | Reference |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Chips | Sunlight, cold to hot (Cooler 2, Similar 3, Hotter 11, Much hotter 35) | 24 px, one line | Proven | AllTrails chips, Apple Notes sections (Mobbin) |
+| 2 | Two dropdowns (group, sort) | Sunlight, "Similar" open, others folded with counts | 40 px, two lines | Proven + standout | DoorDash sort sheet, AllTrails sort menu (Mobbin) |
+| 3 | Chips + a bar sized by group count; tap a part to show it | Sunlight | 52 px, three lines | Standout (no direct example found) | The tab's own "every exoplanet" chart |
+| 4 | Chips | Distance in words (Nearby <50 ly 10, Our region 50-500 9, Far 500-2,000 24, Very far 2,000+ 15) | 64 px with tag pills | Standout | OpenTable results, AllTrails saved (Mobbin) |
+| 5 | View dropdown | Star type (Sun-like 22, Red dwarfs 18, Orange dwarfs 11, White-yellow 7) | No icon, compact table | Standout | Strava leaderboard (Mobbin) |
+Icon rims tinted by star color in every variant. Size groups were left out: 54 of Earth's 58 matches are the same size. Suggested mix: variant 2 base, variant 1 chips for grouping, sort in a dropdown, variant 3 bar as a summary line, 40 px icons.
 
 ### Explored, waiting on Marcus: Search tab (Dec 3, 2026)
 Five rough wireframes so Search is more than a box and a list. Not decisions yet.
@@ -127,3 +136,4 @@ Data notes: there is no discovery year in the data, so "New" or "Found this year
 - Dec 3, 2026: Sketched five wireframes for listing each planet's matching exoplanets in Similar Planets (ranked list, map-linked list, twin cards, tappable chart, distance ruler with a tour). Waiting on Marcus to pick or mix.
 - Dec 3, 2026: Five variants of the ranked match list (option 1), each with its own sort (nearest, most like Earth, sunlight, best measured, Sun-like star) and row style. Suggested mix: A's sort chips and distance, C's pills, D's weighed check mark. Waiting on Marcus.
 - Dec 3, 2026: Five wireframes for the Search tab (browse grid, type-ahead with a catalog-name decoder, quick chips with a filter rail, shelves with record holders, fill-in-the-blank sentence). Waiting on Marcus.
+- Dec 3, 2026: Marcus liked variants A and C. Made five more combining them (chips vs dropdowns, sunlight / distance / star groups, icon sizes 0 to 64 px). Waiting on Marcus.
