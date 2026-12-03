@@ -192,7 +192,7 @@ Compares one solar system planet with every exoplanet, and filters the map to th
 - **Moving between planets:** swipe the carousel, swipe sideways on the title, chart or text, tap a peeking neighbor, or use the left and right arrow keys.
 - **The centered planet always filters the map.** Opening the tab or landing on a planet sets the Planet Filter tab's Planet size and Planet mass sliders to ±10% of that planet. Every other slider opens fully. The sheet's "planets shown" count updates to match the chart's count.
 - After a pick, the map glides (ease in, ease out, 1.2 seconds) to frame all the matching planets, keeping the current tilt and heading. With no matches (Mercury) it stays put.
-- **Filter motion (all tabs):** when a filter changes, dots that stop matching fade out and shrink over about 0.2 s instead of vanishing, and dots that start matching fade in twice as fast (about 0.1 s). Height lines and rings still switch instantly. With the system "reduce motion" setting on, the count and dots change instantly.
+- **Filter motion (all tabs):** when a filter changes, dots that stop matching fade out and shrink over about 0.2 s instead of vanishing, and dots that start matching appear instantly. Height lines and rings still switch instantly. With the system "reduce motion" setting on, the count and dots change instantly.
 - Moving any slider by hand on the Planet Filter tab clears this link. Returning to Similar Planets applies the centered planet again.
 
 ### Match counts per planet (current data)

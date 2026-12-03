@@ -1022,25 +1022,25 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const feet = new THREE.Mesh(footGeo, footMat); feet.renderOrder = 2; feet.frustumCulled = false; scene.add(feet);
   let shown = [], drawOrder = new Uint32Array(0), camDistances = new Float32Array(0);
   // ---------- Dots fade in and out when filters change ----------
-  // Each planet has a visibility (p.vis, 0–1) that eases toward 1 when it matches the filters and
-  // toward 0 when it doesn't. The dots drawn are the matches plus any still fading out; once a
+  // Each planet has a visibility (p.vis, 0–1). Planets that start matching appear at once (no
+  // fade-in); planets that stop matching ease toward 0. The dots drawn are the matches plus any still fading out; once a
   // fade ends, the faded-out ones are dropped. With "reduce motion" on, dots switch instantly.
-  const FADE_MS = 220, FADE_IN_MS = 110;   // fading out takes 0.22 s; fading in (planets added) takes half that
+  const FADE_MS = 220;   // fade-out time; planets that are added appear instantly
   let visAttr = null, fading = false, fadeT = 0;
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function startFade() {
     let any = false;
-    for (const p of state.planets) { if (p.vis === undefined) p.vis = p.match ? 1 : 0; if (p.vis !== (p.match ? 1 : 0)) any = true; }
+    for (const p of state.planets) { if (p.match || p.vis === undefined) p.vis = p.match ? 1 : 0; else if (p.vis > 0) any = true; }
     if (!any) return false;
     if (reduceMotion()) { for (const p of state.planets) p.vis = p.match ? 1 : 0; return false; }
     fading = true; fadeT = performance.now(); return true;
   }
   function stepFade(now) {
-    const dt = now - fadeT, kOut = Math.min(1, dt / FADE_MS), kIn = Math.min(1, dt / FADE_IN_MS); fadeT = now;
+    const k = Math.min(1, (now - fadeT) / FADE_MS); fadeT = now;
     let done = true;
     shown.forEach((p, i) => {
       const target = p.match ? 1 : 0;
-      if (p.vis !== target) { p.vis = target ? Math.min(1, p.vis + kIn) : Math.max(0, p.vis - kOut); if (p.vis !== target) done = false; }
+      if (p.vis !== target) { p.vis = target ? 1 : Math.max(0, p.vis - k); if (p.vis !== target) done = false; }
       visAttr.array[i] = p.vis * p.vis * (3 - 2 * p.vis);     // eased
     });
     visAttr.needsUpdate = true; dirty = true;
