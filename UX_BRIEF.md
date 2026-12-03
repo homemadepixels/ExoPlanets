@@ -94,6 +94,17 @@ Option 1 variants (Dec 3, 2026), still waiting on Marcus. Each pairs a sort with
 | E | Sun-like star | Big art card with one highlight badge per planet ("Sun's twin star": Kepler-1328 b) | Avant-garde | AllTrails explore, OpenTable (Mobbin, iPhone) |
 Data notes: only 4 of Earth's 58 matches have a measured weight (3 also a measured size: Gliese 12 b, TRAPPIST-1 f, LP 791-18 d). Sunlight is measured for 51 of 58. Sorting by "most like Earth" needs a tie-breaker because 1.01× estimates tie. Sunlight must never be labeled as temperature or "habitable".
 
+### Explored, waiting on Marcus: Search tab (Dec 3, 2026)
+Five rough wireframes so Search is more than a box and a list. Not decisions yet.
+| Option | Idea | Layer | Reference |
+| --- | --- | --- | --- |
+| 1 Browse first | Before typing: recent planets as round pictures, a 2-column grid of category tiles with counts (Earth-size 508, Within 100 ly 511, Sun-like stars 2,546, Red dwarf stars 606, Hot Jupiters 742, Photographed 82), popular search chips | Proven | App Store and Apple Games search grids, Google Maps "search along route" tiles, foodpanda popular searches (Mobbin, iPhone) |
+| 2 Type-ahead + name decoder | Scope chips (All, Planets, Star systems, Catalogs); results grouped by type, nearest first; a top card that explains a catalog name ("Kepler: found by NASA's Kepler space telescope, 2009–2018 · 2,741 planets · Show all on map") | Proven + standout (signature: name decoder) | AllTrails search scopes, Deezer grouped results (Mobbin, iPhone) |
+| 3 Quick chips + filter rail | Removable filter chips under the search box; "Filters" opens a sheet with a left rail (Suggested, Size, Distance, Star, Found by, Catalog, Sort), presets, plain-English discovery methods with counts, and "Show 171 planets" | Proven | Google Maps result chips, Amazon filter sheet with left rail and "Show N results" (Mobbin, iPhone) |
+| 4 Shelves | Sideways rows: Record holders (nearest, biggest, smallest), Famous worlds (51 Peg b, TRAPPIST-1 e), Planet families (41 stars with 5+ planets) | Standout (signature: record holders) | DoorDash "New arrivals" shelves, AllTrails guides, Roku grouped results (Mobbin, iPhone) |
+| 5 Fill-in-the-blank sentence | "Show me [Earth-size] planets [within 1,000 ly] that circle a [Sun-like] star" with a big live count (31), example sentences, and an "Ask" box | Avant-garde (breaks the filter sheet on purpose) | Search that answers (Reddit Ask on Mobbin; Arc Search, ADA Interaction finalist 2024) |
+Data notes: there is no discovery year in the data, so "New" or "Found this year" needs it added. The oldest star age in the data is 16.1 billion years (TOI-561), older than the universe, so an "Oldest star" record needs a check first. Counts use Earth-size = 0.8–1.25× Earth and Sun-like = 5,300–6,000 K; those cutoffs are not decided.
+
 ## Open questions
 - [ ] Similar Planets: Marcus is developing option C. Should the center planet be drawn to scale, or always the same size? Where do Mass and Gravity go now that the trait buttons are removed?
 - [ ] Should "similar" stay fixed at within 10%, or should people be able to change it?
@@ -103,6 +114,7 @@ Data notes: only 4 of Earth's 58 matches have a measured weight (3 also a measur
 - [ ] How does a tap pick a planet when many dots overlap on a phone screen?
 - [ ] Which desktop prototype controls stay on phone (zoom buttons, depth tuning panel)?
 - [ ] Similar Planets match list: which of the five layouts (or which mix)? Default sort: nearest to us, or closest match? Should rows mark planets whose weight was measured versus estimated?
+- [ ] Search tab: which of the five layouts (or which mix)? What exact cutoffs define "Earth-size" and "Sun-like"? Should Search and Planet Filter share the same filters?
 
 ## Session log
 - Nov 24, 2026: First session. Wrote the brief from Marcus's description of the app and the README. Gave round 1 of written suggestions on structure, the map sheet, filters, details and comparison pages, and extra screens.
@@ -114,3 +126,4 @@ Data notes: only 4 of Earth's 58 matches have a measured weight (3 also a measur
 - Dec 1, 2026 (evening): Full design review of the built prototype (map, sheet, Planet Filter, Similar Planets, planet card, motion). Found bugs: no legend for dot colors, empty map with no message when filters leave nothing in view, scale bar collides with the top-right buttons at 50% and 85% sheet heights, text characters standing in for icons, very busy tilted view. Gave prioritized suggestions across all three layers.
 - Dec 3, 2026: Sketched five wireframes for listing each planet's matching exoplanets in Similar Planets (ranked list, map-linked list, twin cards, tappable chart, distance ruler with a tour). Waiting on Marcus to pick or mix.
 - Dec 3, 2026: Five variants of the ranked match list (option 1), each with its own sort (nearest, most like Earth, sunlight, best measured, Sun-like star) and row style. Suggested mix: A's sort chips and distance, C's pills, D's weighed check mark. Waiting on Marcus.
+- Dec 3, 2026: Five wireframes for the Search tab (browse grid, type-ahead with a catalog-name decoder, quick chips with a filter rail, shelves with record holders, fill-in-the-blank sentence). Waiting on Marcus.
