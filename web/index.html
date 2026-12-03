@@ -359,7 +359,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
                            start: 0, end: 100, curve: 1, lineFade: 1, preview: false, style: 'dots',
                            dof: false, dofSharp: 0.15, dofBlur: 0.5,
                            dotColor: '#4D8DFF', dotColorMid: '#E05CC8', dotColorFar: '#FFC23D', gradStops: [0, 1735, 6310],   // stops in light-years
-                           colorBy: 'distance', gradStopsSize: [1, 3.9, 11.2], sizeDots: true,   // sizeDots: in Planet size mode, also scale the dots (trial feature)   // size stops in × Earth: Earth, Neptune, Jupiter
+                           colorBy: 'size', gradStopsSize: [1, 3.9, 11.2], sizeDots: false,   // sizeDots: in Planet size mode, also scale the dots (trial feature)   // size stops in × Earth: Earth, Neptune, Jupiter
                            rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFD35C', ringColor: '#FFF3A8' };
   const depth = { ...DEPTH_DEFAULTS };
   // Shared by the dots, lines and rings, so one set of settings drives all three
@@ -420,15 +420,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // ref: Earth's (or the Sun's) value, drawn as a white tick on the track.
   // more: other solar system planets, drawn as gray ticks (experiment: Mars and Jupiter).
   const FILTERS = [
-    { group: 'Location' },
+    { group: 'Planet' },
+    { key: 'size', gradient: true, unit: ' × Earth', name: 'Planet size', min: 0.3, max: 80, scale: 'log', required: true, ref: 1, refLabel: 'Earth', more: [{ v: 0.53, label: 'Mars' }, { v: 11.2, label: 'Jupiter' }],
+      get: p => p.size, fmt: v => `${fmtNum(v)}× Earth`, hint: 'Radius compared to Earth' },
     { key: 'dist', unit: ' ly', name: 'Distance from Earth', min: 4, max: 30000, scale: 'log', required: true,
       get: p => p.dist, fmt: v => `${fmtNum(v)} ly`, hint: 'Light-years from Earth', stops: DIST_STOPS, gradient: true,
       // Distance marks, styled like the Mars / Jupiter marks. Each power of ten sits the same
       // distance apart on this slider, so these four are evenly spaced.
       more: [{ v: 10, label: '10 ly' }, { v: 100, label: '100 ly' }, { v: 1000, label: '1k ly' }, { v: 10000, label: '10k ly' }] },
-    { group: 'Planet' },
-    { key: 'size', gradient: true, unit: ' × Earth', name: 'Planet size', min: 0.3, max: 80, scale: 'log', required: true, ref: 1, refLabel: 'Earth', more: [{ v: 0.53, label: 'Mars' }, { v: 11.2, label: 'Jupiter' }],
-      get: p => p.size, fmt: v => `${fmtNum(v)}× Earth`, hint: 'Radius compared to Earth' },
     { key: 'mass', unit: ' × Earth', name: 'Planet mass', min: 0.03, max: 13000, scale: 'log', ref: 1, refLabel: 'Earth', more: [{ v: 0.107, label: 'Mars' }, { v: 318, label: 'Jupiter' }],
       get: p => p.raw.planet_mass_earths, fmt: v => `${fmtNum(v)}× Earth`, hint: 'Compared to Earth' },
     { key: 'grav', unit: ' × Earth', name: 'Surface gravity', min: 0.03, max: 100, scale: 'log', ref: 1, refLabel: 'Earth', more: [{ v: 0.38, label: 'Mars' }, { v: 2.53, label: 'Jupiter', align: 'start' }],

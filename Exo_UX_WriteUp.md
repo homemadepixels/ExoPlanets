@@ -130,7 +130,7 @@ Each slider has two handles (a minimum and a maximum). Planets outside the range
 - **Touch:** the whole slider row responds, not just the handles. Dragging sideways moves the nearer handle; tapping a spot moves the nearer handle there; swiping up or down scrolls the sheet instead.
 - **Keyboard:** arrow keys move a handle.
 - Handles can't cross; one stops at the other.
-- Groups are separated by thin divider lines (no group titles): Location | Planet (4 sliders) | Star (2 sliders).
+- Order: Planet size, Distance from Earth, Planet mass, Surface gravity, Starlight received, then one thin divider line (no group title), then Star temperature and Star age.
 
 **The sliders:**
 
@@ -248,7 +248,7 @@ Hovering over a planet shows a small dark label with its name next to the pointe
 
 - **Header:** "Display" and a close (×) button.
 - **Planet style:** segmented control: **Dots** | **Shaded spheres**.
-- **Color planets by:** segmented control: **Distance** | **Planet size**. Changes what the planet gradient means, and which slider (Distance or Planet size) shows the gradient as its fill.
+- **Color planets by:** segmented control: **Distance** | **Planet size** (Planet size is the default). Changes what the planet gradient means, and which slider (Distance or Planet size) shows the gradient as its fill.
 - **Colors:**
   - **Planet gradient:** a horizontal color bar showing the planet gradient, with three draggable markers (near, middle, far). Each marker is a small rounded square filled with its color, with its distance below it (for example "1,735 ly"). The scale under the bar reads "Sun" on the left and "Kepler-1283 b" on the right. Markers can't pass each other.
   - **Five color rows:** Gradient start, Gradient middle, Gradient end, Height lines, Rings. Each row has a color swatch (opens a color picker), a hex field, and R, G and B number fields (0–255). All three stay in sync.
