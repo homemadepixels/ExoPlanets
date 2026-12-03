@@ -36,9 +36,17 @@ print(f'planet center ({cx:.0f}, {cy:.0f}), radius {R:.0f} px, edge fit within {
 
 ys, xs = np.nonzero(A > 3)
 reach = np.hypot(xs - cx, ys - cy).max() / R
-print(f'glow reaches {reach:.2f}x the radius' + ('  (WARNING: past 1.2x, will be cut off)' if reach > 1.2 else ''))
+print(f'glow reaches {reach:.2f}x the radius' + ('  (past the 1.2x frame: fading it out before the edge)' if reach > 1.2 else ''))
 
 half = R * 1.2
 out = im.crop(tuple(round(v) for v in (cx - half, cy - half, cx + half, cy + half))).resize((960, 960), Image.LANCZOS)
+if reach > 1.2:
+    # The glow is wider than the frame: fade it smoothly to nothing between 1.1x and 1.2x the
+    # radius, so the frame's edge never shows as a straight cut through the glow.
+    yy, xx = np.mgrid[:960, :960]
+    d = np.hypot(xx - 479.5, yy - 479.5) / 400          # 1 = the planet's edge
+    t = np.clip((1.2 - d) / 0.1, 0, 1); fade = t * t * (3 - 2 * t)
+    a = np.asarray(out)[:, :, 3] * fade
+    out.putalpha(Image.fromarray(a.round().astype(np.uint8)))
 out.save(dst, quality=90, method=6)
 print('saved', dst)
