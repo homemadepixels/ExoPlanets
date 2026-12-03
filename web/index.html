@@ -1025,7 +1025,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // Each planet has a visibility (p.vis, 0–1) that eases toward 1 when it matches the filters and
   // toward 0 when it doesn't. The dots drawn are the matches plus any still fading out; once a
   // fade ends, the faded-out ones are dropped. With "reduce motion" on, dots switch instantly.
-  const FADE_MS = 220;
+  const FADE_MS = 220, FADE_IN_MS = 110;   // fading out takes 0.22 s; fading in (planets added) takes half that
   let visAttr = null, fading = false, fadeT = 0;
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function startFade() {
@@ -1036,11 +1036,11 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     fading = true; fadeT = performance.now(); return true;
   }
   function stepFade(now) {
-    const k = Math.min(1, (now - fadeT) / FADE_MS); fadeT = now;
+    const dt = now - fadeT, kOut = Math.min(1, dt / FADE_MS), kIn = Math.min(1, dt / FADE_IN_MS); fadeT = now;
     let done = true;
     shown.forEach((p, i) => {
       const target = p.match ? 1 : 0;
-      if (p.vis !== target) { p.vis = target ? Math.min(1, p.vis + k) : Math.max(0, p.vis - k); if (p.vis !== target) done = false; }
+      if (p.vis !== target) { p.vis = target ? Math.min(1, p.vis + kIn) : Math.max(0, p.vis - kOut); if (p.vis !== target) done = false; }
       visAttr.array[i] = p.vis * p.vis * (3 - 2 * p.vis);     // eased
     });
     visAttr.needsUpdate = true; dirty = true;
