@@ -568,10 +568,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       text: "Here is a number to stir the imagination: 58 known worlds share Earth's size and weight. One of them, Proxima Centauri b, circles the star next door, just over 4 light-years away. Yet look closer and the family resemblance fades. Nearly all of them orbit far nearer their stars than we do, and only three receive starlight like ours. A second Earth remains the prize worth seeking." },
     { name: 'Mars',    size: 0.532, mass: 0.107,  grav: 0.378, img: 'images/planets/mars_960.webp',
       text: "Mars has exactly one known counterpart: Kepler-444 e, 119 light-years from here. Mars is about half as big as Earth and a tenth as heavy, and worlds that small slip past our instruments, which is why only 17 planets anywhere near its size have been found. Worlds like Mars are very likely common across the galaxy. We have simply not yet learned to find them." },
-    { name: 'Jupiter', size: 11.21, mass: 317.8,  grav: 2.53, img: 'images/planets/jupiter_960.webp' },
-    { name: 'Saturn',  size: 9.45,  mass: 95.2,   grav: 1.07 },
-    { name: 'Uranus',  size: 4.01,  mass: 14.5,   grav: 0.90, img: 'images/planets/uranus_960.webp' },
-    { name: 'Neptune', size: 3.88,  mass: 17.1,   grav: 1.14, img: 'images/planets/neptune_960.webp' },
+    { name: 'Jupiter', size: 11.21, mass: 317.8,  grav: 2.53, img: 'images/planets/jupiter_960.webp',
+      text: "Size alone can deceive. Some 401 known exoplanets are as wide as Jupiter, yet only 21 also match its weight, because a giant stays about the same width whether it holds a sliver of Jupiter's mass or many times more. Giants are the easiest worlds to find. But even the most distant of these 21 orbits its star at less than half of Jupiter's distance from the Sun." },
+    { name: 'Saturn',  size: 9.45,  mass: 95.2,   grav: 1.07,
+      text: "Consider Saturn, so light for its size that it is the least dense planet in our solar system. Of the 146 exoplanets as wide as Saturn, only 8 match its weight because giants this size range from a few times Earth's mass to many times Jupiter's. And Saturn takes 29 years to circle the Sun. We have not been watching long enough to catch many worlds that patient." },
+    { name: 'Uranus',  size: 4.01,  mass: 14.5,   grav: 0.90, img: 'images/planets/uranus_960.webp',
+      text: "No planet in our solar system has more known look-alikes than Uranus: 118 of them. It sits at the edge of the most common kind of world we have found, planets bigger than Earth and smaller than Neptune, a kind our own solar system never made. The nearest match, GJ 876 e, is 15 light-years away. Yet none orbit as far out as Uranus, which takes 84 years to circle the Sun." },
+    { name: 'Neptune', size: 3.88,  mass: 17.1,   grav: 1.14, img: 'images/planets/neptune_960.webp',
+      text: "Fifty-two known worlds resemble Neptune, and the nearest, GJ 687 c, lies under 15 light-years away. Yet Neptune needs 165 years to complete a single orbit, and none of its matches circle even a twentieth as far from their stars. We have been finding exoplanets for only about 30 years. To catch a true Neptune, we will need patience measured in lifetimes." },
   ];
   const SIMILAR_KEYS = ['size', 'mass'];   // the qualities a pick matches on (gravity is left out)
   const SIMILAR_MARGIN = 0.10;   // ±10%
