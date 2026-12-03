@@ -118,7 +118,7 @@
   .sp-swipe { touch-action: pan-y; }
   .sp-title { margin: 16px 0 32px; text-align: center; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; color: var(--text); }
   .sp-chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
-  .sp-chart-head span:first-child { max-width: 208px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; color: var(--muted); }
+  .sp-chart-head span:first-child { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; color: var(--muted); }
   .sp-chart-head span:last-child { flex: none; padding-top: 2px; font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--muted); }
   .sp-chart { position: relative; height: 0; padding-bottom: 24.16%; border-radius: 9px;
     background: var(--chart-bg); overflow: hidden; }
@@ -252,7 +252,7 @@
       <div class="sp-car" id="spCar" aria-label="Solar system planets"></div>
       <div class="sp-swipe" id="spSwipe">
         <h2 class="sp-title" id="spTitle" aria-live="polite"></h2>
-        <div class="sp-chart-head"><span>Every exoplanet by size and mass</span><span>smaller → bigger</span></div>
+        <div class="sp-chart-head"><span>Every exoplanet by size &amp; mass</span><span>smaller → bigger</span></div>
         <div class="sp-chart"><canvas id="spChart" role="img"></canvas><small>↑ heavier</small></div>
         <div class="sp-label"><span id="spLabel"></span></div>
         <div class="sp-count" id="spCount"></div>
