@@ -107,6 +107,14 @@ Marcus's combination, wireframed Dec 3, 2026 (his current direction, not yet bui
 - Distance: Nearby (<50 ly) 10, Our region (50-500) 9, Far (500-2,000) 24, Very far (2,000+) 15. Callout: star type.
 - Sunlight: Cooler 2, Similar 3, Hotter 11, Much hotter 35, Unknown 7. Callout: sunlight vs Earth.
 - Star: Sun-like 22, Red dwarfs 18, Orange dwarfs 11, Hotter white-yellow 7. Callout: sunlight vs Earth.
+Revised Dec 3, 2026 (Marcus's direction, not yet built): no icon rim; plain planet images. Each tab has its own glyph in the gray bar and a glyph + words for one detail on each row:
+| Tab | Bar glyph | Row detail |
+| --- | --- | --- |
+| Similarity | 3 dots (more filled = closer) | Twin circles (dashed Earth + planet) + size and weight |
+| Distance | 4 bars (more filled = farther) | Star ring + star type |
+| Sunlight | Sun tinted cool to hot (blue, green, orange, red) | Star ring + star type (Marcus's request) |
+| Star | Star ring (red, orange, yellow, pale) | Colored sun + sunlight × |
+Notes: rings show that every cooler/similar-sunlight match orbits a red dwarf, and Sun-like stars appear only 2,000+ ly out. Keep words next to every color (red/orange are close for color-blind users). Green for "similar" may read as "good"; consider a neutral color. Left out: thermometer (implies temperature), per-row light-year ruler (too wide), discovery-method icon (one more visual language).
 
 ### Explored, waiting on Marcus: Search tab (Dec 3, 2026)
 Five rough wireframes so Search is more than a box and a list. Not decisions yet.
@@ -143,3 +151,4 @@ Data notes: there is no discovery year in the data, so "New" or "Found this year
 - Dec 3, 2026: Five wireframes for the Search tab (browse grid, type-ahead with a catalog-name decoder, quick chips with a filter rail, shelves with record holders, fill-in-the-blank sentence). Waiting on Marcus.
 - Dec 3, 2026: Marcus liked variants A and C. Made five more combining them (chips vs dropdowns, sunlight / distance / star groups, icon sizes 0 to 64 px). Waiting on Marcus.
 - Dec 3, 2026: Wireframed Marcus's chosen combination for the match list (four buttons, variant 1 group bars, variant 2 rows, Similarity groups added). Next: Marcus to confirm before building it in the app.
+- Dec 3, 2026: Redrew the match list as four tab wireframes (Similarity, Distance, Sunlight, Star) with no icon rim and a glyph system (dots, bars, colored suns, star rings, twin circles). Waiting on Marcus.
