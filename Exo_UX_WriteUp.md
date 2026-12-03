@@ -248,9 +248,10 @@ Hovering over a planet shows a small dark label with its name next to the pointe
 
 - **Header:** "Display" and a close (×) button.
 - **Planet style:** segmented control: **Dots** | **Shaded spheres**.
+- **Color planets by:** segmented control: **Distance** | **Planet size**. Changes what the planet gradient means, and which slider (Distance or Planet size) shows the gradient as its fill.
 - **Colors:**
   - **Planet gradient:** a horizontal color bar showing the planet gradient, with three draggable markers (near, middle, far). Each marker is a small rounded square filled with its color, with its distance below it (for example "1,735 ly"). The scale under the bar reads "Sun" on the left and "Kepler-1283 b" on the right. Markers can't pass each other.
-  - **Five color rows:** Planets near the Sun, Planets midway, Planets far from the Sun, Height lines, Rings. Each row has a color swatch (opens a color picker), a hex field, and R, G and B number fields (0–255). All three stay in sync.
+  - **Five color rows:** Gradient start, Gradient middle, Gradient end, Height lines, Rings. Each row has a color swatch (opens a color picker), a hex field, and R, G and B number fields (0–255). All three stay in sync.
 - **Depth cueing:**
   - On (checkbox)
   - Preview: show depth as colors (checkbox; yellow = near, blue = far)
