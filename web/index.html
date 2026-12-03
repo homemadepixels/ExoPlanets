@@ -723,6 +723,26 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // A planet is shown when, for every slider that is in use, it has a value inside the range
   // The ends of each slider
   // are open: at the far left or right, values beyond the slider's range still count.
+  // ---------- "X planets shown": the number rolls to its new value ----------
+  // Counts from the number on screen to the new one over ~0.4 s, quick at first and slowing as it
+  // lands. A new change mid-roll just retargets from wherever it is. Instant with "reduce motion".
+  const countEl = document.getElementById('shownCount');
+  let countShown = null, countFrom = 0, countTo = 0, countT0 = 0, countRaf = 0;
+  const COUNT_MS = 420;
+  const writeCount = n => { countEl.innerHTML = `<b>${n.toLocaleString()}</b> planet${n === 1 ? '' : 's'} shown`; };
+  function rollCount(n) {
+    if (countShown === null || matchMedia('(prefers-reduced-motion: reduce)').matches) { countShown = n; writeCount(n); return; }
+    if (n === countTo && countRaf) return;
+    countFrom = countShown; countTo = n; countT0 = performance.now();
+    cancelAnimationFrame(countRaf);
+    const step = now => {
+      const k = Math.min(1, (now - countT0) / COUNT_MS), e = 1 - Math.pow(1 - k, 3);   // ease out
+      countShown = Math.round(countFrom + (countTo - countFrom) * e);
+      writeCount(countShown);
+      countRaf = k < 1 ? requestAnimationFrame(step) : 0;
+    };
+    countRaf = requestAnimationFrame(step);
+  }
   function applyFilters() {
     let match = 0, noData = 0;
     const active = SLIDERS.filter(f => f.active);
@@ -738,7 +758,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       p.match = ok;
       if (ok) match++; else if (missing) noData++;
     }
-    document.getElementById('shownCount').innerHTML = `<b>${match.toLocaleString()}</b> planet${match === 1 ? '' : 's'} shown`;
+    rollCount(match);
     document.getElementById('counts').innerHTML =
       (noData ? `<div>${noData.toLocaleString()} more hidden because they have no data for ${[...names].join(', ').toLowerCase()}</div>` : '') +
       `<div>${state.hidden.toLocaleString()} always hidden: missing planet size or star temperature</div>`;
@@ -894,7 +914,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const srgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   const pointMat = new THREE.ShaderMaterial({
     uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, uColor: { value: new THREE.Color() }, uColorMid: { value: new THREE.Color() }, uColorFar: { value: new THREE.Color() }, uGradEnd: { value: 9530 }, uStops: { value: new THREE.Vector3(0, 0.5, 1) }, uColorBy: { value: 0 }, uSizeDots: { value: 0 }, ...DC },
-    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; attribute float psize; uniform float uSize, uGradEnd, uColorBy, uSizeDots; uniform vec3 uColor, uColorMid, uColorFar, uStops; ${DC_GLSL}
+    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; attribute float psize; attribute float pvis; uniform float uSize, uGradEnd, uColorBy, uSizeDots; uniform vec3 uColor, uColorMid, uColorFar, uStops; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float t = dcT(length(mv.xyz));
@@ -914,8 +934,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
         vec3 grad = g <= uStops.y
           ? mix(uColor, uColorMid, clamp((g - uStops.x) / max(uStops.y - uStops.x, 1e-4), 0.0, 1.0))
           : mix(uColorMid, uColorFar, clamp((g - uStops.y) / max(uStops.z - uStops.y, 1e-4), 0.0, 1.0));
-        vRgb = dcApply(grad, t); vA = dcAlpha(t);
-        vSize = uSize * mix(uNearSize, uFarSize, t);       // near dots bigger, far dots smaller
+        vRgb = dcApply(grad, t); vA = dcAlpha(t) * pvis;    // pvis: fades a dot in or out when filters change
+        vSize = uSize * mix(uNearSize, uFarSize, t) * mix(0.4, 1.0, pvis);   // near dots bigger, far smaller; fading dots shrink
         // TRIAL "size dots by planet size": in Planet size mode, dots scale from half size at
         // 0.3× Earth to double size at 80× Earth, on the same "times bigger" spacing as the
         // Planet size slider. uSizeDots = 0 turns it off; delete this block to remove it.
@@ -1001,10 +1021,39 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   });
   const feet = new THREE.Mesh(footGeo, footMat); feet.renderOrder = 2; feet.frustumCulled = false; scene.add(feet);
   let shown = [], drawOrder = new Uint32Array(0), camDistances = new Float32Array(0);
+  // ---------- Dots fade in and out when filters change ----------
+  // Each planet has a visibility (p.vis, 0–1) that eases toward 1 when it matches the filters and
+  // toward 0 when it doesn't. The dots drawn are the matches plus any still fading out; once a
+  // fade ends, the faded-out ones are dropped. With "reduce motion" on, dots switch instantly.
+  const FADE_MS = 220;
+  let visAttr = null, fading = false, fadeT = 0;
+  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function startFade() {
+    let any = false;
+    for (const p of state.planets) { if (p.vis === undefined) p.vis = p.match ? 1 : 0; if (p.vis !== (p.match ? 1 : 0)) any = true; }
+    if (!any) return false;
+    if (reduceMotion()) { for (const p of state.planets) p.vis = p.match ? 1 : 0; return false; }
+    fading = true; fadeT = performance.now(); return true;
+  }
+  function stepFade(now) {
+    const k = Math.min(1, (now - fadeT) / FADE_MS); fadeT = now;
+    let done = true;
+    shown.forEach((p, i) => {
+      const target = p.match ? 1 : 0;
+      if (p.vis !== target) { p.vis = target ? Math.min(1, p.vis + k) : Math.max(0, p.vis - k); if (p.vis !== target) done = false; }
+      visAttr.array[i] = p.vis * p.vis * (3 - 2 * p.vis);     // eased
+    });
+    visAttr.needsUpdate = true; dirty = true;
+    if (done) { fading = false; if (shown.some(p => !p.match)) rebuildPlanets(); }
+  }
   function rebuildPlanets() {
-    shown = state.planets.filter(p => p.match);
-    const pos = new Float32Array(shown.length * 3), rgb = new Float32Array(shown.length * 3), psz = new Float32Array(shown.length);
-    shown.forEach((p, i) => { pos.set([p.wx, p.wy, p.wz], i * 3); rgb.set(p.rgb, i * 3); psz[i] = p.raw.planet_size_earths || 1; });
+    const animating = startFade();
+    shown = state.planets.filter(p => p.match || p.vis > 0);
+    const pos = new Float32Array(shown.length * 3), rgb = new Float32Array(shown.length * 3), psz = new Float32Array(shown.length), vis = new Float32Array(shown.length);
+    shown.forEach((p, i) => { pos.set([p.wx, p.wy, p.wz], i * 3); rgb.set(p.rgb, i * 3); psz[i] = p.raw.planet_size_earths || 1; vis[i] = p.vis * p.vis * (3 - 2 * p.vis); });
+    visAttr = new THREE.BufferAttribute(vis, 1);
+    pointGeo.setAttribute('pvis', visAttr);
+    if (!animating) fading = false;
     pointGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     pointGeo.setAttribute('psize', new THREE.BufferAttribute(psz, 1));
     pointGeo.setAttribute('rgb', new THREE.BufferAttribute(rgb, 3));
@@ -1015,7 +1064,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     // a spot, and stacking their see-through lines made stars with more planets look brighter.
     // If a star's planets were found different ways, the line uses the color of the dot on top.
     const byStar = new Map();
-    for (const p of shown) byStar.set(p.raw.star_system, p);     // later in draw order = on top
+    for (const p of shown) if (p.match) byStar.set(p.raw.star_system, p);     // later in draw order = on top
     const stars = [...byStar.values()];
     const spos = new Float32Array(stars.length * 6), scol = new Float32Array(stars.length * 6);
     const fpos = new Float32Array(stars.length * 3), tops = new Float32Array(stars.length * 3), stop = new Float32Array(stars.length * 6);
@@ -1082,6 +1131,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     shown.forEach((p, i) => {
       const dd = Math.hypot(p.wx - camPos.x, p.wy - camPos.y, p.wz - camPos.z);
       camDistances[i] = dd;
+      if (!p.match) return;                                        // fading out: doesn't set the depth range
       v3.set(p.wx, p.wy, p.wz).project(camera);
       if (v3.z > 1) return;                                        // behind the camera
       const e = Math.max(Math.abs(v3.x), Math.abs(v3.y - yc) / yh);  // 1 = edge of the open area
@@ -1174,6 +1224,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     followSheet();
     const moved = controls.update();
     if (state.filterVer !== lastVer) { lastVer = state.filterVer; rebuildPlanets(); }
+    if (fading) stepFade(performance.now());
     if (moved || dirty) { dirty = false; render(); }
     requestAnimationFrame(tick);
   }
@@ -1214,6 +1265,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   function pick(sx, sy, maxDist) {
     let best = null, bd = maxDist * maxDist;
     for (const p of shown) {
+      if (!p.match) continue;                                      // fading out
       const s = project(p.wx, p.wy, p.wz); if (!s) continue;
       const dd = (s[0] - sx) ** 2 + (s[1] - sy) ** 2;
       if (dd < bd) { bd = dd; best = p; }
