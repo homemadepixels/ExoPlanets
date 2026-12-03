@@ -104,7 +104,7 @@
   #pane-similar { container-type: inline-size; }
   .sp-car { --sw: calc(100cqw + 32px); display: flex; align-items: center; height: 176px; padding-block: 16px; gap: calc(var(--sw) * 0.1895); overflow-x: auto;
     scroll-snap-type: x mandatory; scrollbar-width: none; padding-inline: calc(var(--sw) * 0.3275); margin: -16px -16px;
-    touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
+    touch-action: pan-x pan-y; overscroll-behavior-x: contain; position: relative; }
   .sp-car::-webkit-scrollbar { display: none; }
   .sp-item { flex: 0 0 calc(var(--sw) * 0.345); scroll-snap-align: center; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
     background: rgba(245,245,245,0.14); cursor: pointer; }
@@ -564,7 +564,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     { name: 'Venus',   size: 0.949, mass: 0.815,  grav: 0.905, img: 'images/planets/venus_960.webp' },
     { name: 'Earth',   size: 1,     mass: 1,      grav: 1, img: 'images/planets/earth_960.webp' },
     { name: 'Mars',    size: 0.532, mass: 0.107,  grav: 0.378, img: 'images/planets/mars_960.webp',
-      text: "Of the more than 6,000 worlds we have found beyond our Sun, only one resembles Mars: Kepler-444 e, 119 light-years away. Mars is small, about half as big as Earth and a tenth as heavy, and small worlds are hard to find. The rarity is because of our instruments, not in the cosmos, which is why only 17 planets anywhere near Mars's size have been found. Worlds like Mars are very likely common. We have simply not yet learned to find them." },
+      text: "Of the more than 6,000 worlds we have found beyond our Sun, only one resembles Mars: Kepler-444 e, 119 light-years away. Mars is small, about half as big as Earth and a tenth as heavy, and small worlds are hard to find, which is why only 17 planets anywhere near Mars's size have been found. Worlds like Mars are very likely common. We have simply not yet learned to find them." },
     { name: 'Jupiter', size: 11.21, mass: 317.8,  grav: 2.53, img: 'images/planets/jupiter_960.webp' },
     { name: 'Saturn',  size: 9.45,  mass: 95.2,   grav: 1.07 },
     { name: 'Uranus',  size: 4.01,  mass: 14.5,   grav: 0.90 },
@@ -603,13 +603,48 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const spItems = [...spCar.children];
   const similarOpen = () => !document.getElementById('pane-similar').hidden;
   let spAuto = 0;   // while the carousel scrolls itself to a tapped planet, ignore the planets it passes
+  // How far a planet's center is from the carousel's center, in pixels, measured on screen. (Not
+  // offsetLeft: it is measured from the sheet, not the carousel, and Safari and Chrome disagree on
+  // whether it includes the carousel's scroll, which threw the carousel off center on iPhone.)
+  function spOffset(it) {
+    const c = spCar.getBoundingClientRect(), r = it.getBoundingClientRect();
+    return (r.left + r.width / 2) - (c.left + c.width / 2);
+  }
+  // Slide planet i to the middle. Snapping is turned off while the page slides the carousel
+  // itself and turned back on after: Safari on iPhone can fight a page-driven slide when snapping
+  // is on, and turning it back on also makes Safari work out its snap points again from the
+  // current layout (it can keep stale ones after the carousel changes size).
+  let spSnapT = 0, spTouch = false;
+  function spCenter(i, smooth) {
+    const off = spOffset(spItems[i]);
+    clearTimeout(spSnapT);
+    spCar.style.scrollSnapType = 'none';
+    spCar.scrollTo({ left: spCar.scrollLeft + off, behavior: smooth && Math.abs(off) > 1 ? 'smooth' : 'auto' });
+    spSnapT = setTimeout(() => { spCar.style.scrollSnapType = ''; }, smooth ? 650 : 0);
+  }
   function spGo(i, smooth = true) {
     i = Math.max(0, Math.min(SOLAR.length - 1, i));
-    const it = spItems[i];
     spAuto = performance.now() + (smooth ? 700 : 50);
-    spCar.scrollTo({ left: it.offsetLeft - (spCar.clientWidth - it.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+    spCenter(i, smooth);
     spSet(i);
   }
+  // Safety net: once the carousel stops moving and no finger is on it, the current planet must be
+  // in the middle. If it is not (for any reason), slide it there.
+  let spSettleT = 0;
+  const spSettleSoon = () => { clearTimeout(spSettleT); spSettleT = setTimeout(spSettle, 180); };
+  function spSettle() {
+    if (spTouch || !similarOpen() || performance.now() < spAuto) return;
+    if (Math.abs(spOffset(spItems[spIndex])) > 1) spCenter(spIndex, true);
+  }
+  spCar.addEventListener('touchstart', () => {
+    spTouch = true; clearTimeout(spSettleT);
+    clearTimeout(spSnapT); spCar.style.scrollSnapType = '';   // a finger takes over: snapping back on
+  }, { passive: true });
+  const spTouchEnd = () => { spTouch = false; spSettleSoon(); };
+  spCar.addEventListener('touchend', spTouchEnd, { passive: true });
+  spCar.addEventListener('touchcancel', spTouchEnd, { passive: true });
+  // If the carousel changes size (sheet or screen resized), keep the current planet in the middle
+  new ResizeObserver(() => { if (similarOpen()) spCenter(spIndex, false); }).observe(spCar);
   function spSet(i) {
     const changed = i !== spIndex; spIndex = i;
     if (changed || similar.planet !== SOLAR[i].name) { similar.planet = SOLAR[i].name; applySimilar(); }
@@ -620,13 +655,13 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // passes the middle, instead of waiting for iOS's snap animation to finish.
   let spScrollF = 0;
   spCar.addEventListener('scroll', () => {
+    spSettleSoon();
     if (spScrollF) return;
     spScrollF = requestAnimationFrame(() => {
       spScrollF = 0;
       if (performance.now() < spAuto) return;
-      const mid = spCar.scrollLeft + spCar.clientWidth / 2;
       let best = 0, bd = Infinity;
-      spItems.forEach((it, i) => { const d = Math.abs(it.offsetLeft + it.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
+      spItems.forEach((it, i) => { const d = Math.abs(spOffset(it)); if (d < bd) { bd = d; best = i; } });
       if (best !== spIndex) spSet(best);
     });
   }, { passive: true });
