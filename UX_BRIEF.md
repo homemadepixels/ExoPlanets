@@ -67,11 +67,12 @@ _Last updated: Dec 1, 2026 (evening) by App UX Partner_
 | Dec 1, 2026 | Review round: opening that starts at the Sun and pulls back to the galaxy, showing how small the explored patch is | Standout (signature) | Moonlitt (ADA Interaction winner 2026) for easy first run |
 | Dec 1, 2026 | Review round: Similar Planets uses the matched planet artwork, a "Closest twin" card and a "Show on map" action; chart dots tappable | Proven + standout + avant-garde | Hevy comparison (Mobbin); Tide Guide (ADA Visuals and Graphics winner 2026) |
 | Dec 1, 2026 | Review round: sheet height eases to fit each tab's content; idle galaxy drifts slowly; reduce-motion respected | Standout + avant-garde | Family wallet sheets (benji.org/family-values); (Not Boring) Weather (ADA finalist 2021) |
+| Dec 3, 2026 | Search tab starts from option 1 (Browse first): Recent, Browse tiles ("Famous exoplanets" replaces "Within 100 ly"), the filter option from option 3, Popular searches (to help beginners), and a place for Saved planets | Proven | App Store browse grid, Google Maps category tiles, foodpanda popular searches (Mobbin, iPhone) |
 
 ## Explored but not chosen
 | Date | Idea | Why not | Reference |
 | --- | --- | --- | --- |
-| | | | |
+| Dec 3, 2026 | Search options 2 (type-ahead + name decoder), 4 (shelves) and 5 (fill-in-the-blank sentence) | Marcus picked option 1 as the base; option 3 survives only as the filter button and sheet | See "Search tab" section below |
 
 ### Explored, waiting on Marcus: list of matching exoplanets in Similar Planets (Dec 3, 2026)
 Five rough wireframes for listing each solar system planet's matches (Mercury 0, Mars 1, Earth 58). Not decisions yet.
@@ -127,6 +128,14 @@ Five rough wireframes so Search is more than a box and a list. Not decisions yet
 | 5 Fill-in-the-blank sentence | "Show me [Earth-size] planets [within 1,000 ly] that circle a [Sun-like] star" with a big live count (31), example sentences, and an "Ask" box | Avant-garde (breaks the filter sheet on purpose) | Search that answers (Reddit Ask on Mobbin; Arc Search, ADA Interaction finalist 2024) |
 Data notes: there is no discovery year in the data, so "New" or "Found this year" needs it added. The oldest star age in the data is 16.1 billion years (TOI-561), older than the universe, so an "Oldest star" record needs a check first. Counts use Earth-size = 0.8–1.25× Earth and Sun-like = 5,300–6,000 K; those cutoffs are not decided.
 
+Search tab, round 2 (Dec 3, 2026): three variants of option 1, each placing Saved planets and the filter differently. Waiting on Marcus.
+| Variant | Saved planets | Filter | Layer | Reference |
+| --- | --- | --- | --- | --- |
+| 1A | A Recent / Saved switch on the same row of round planet pictures | Filter button next to the search box | Proven | eBay Saved tabs, Pinterest "Recently saved" in search (Mobbin, iPhone) |
+| 1B | Its own "Saved planets" shelf above Recent | Chips under the search box (Filters, Earth-size, Sun-like star, Distance) | Proven + standout | eBay saved shelves, Google Maps chips (Mobbin, iPhone) |
+| 1C | Heart button with a count beside the search box, plus a "Your saved planets" tile first in Browse that shows them on the map | Filter button with a count; active filters show as removable chips | Standout | Google Maps place Save button (Mobbin, iPhone) |
+Shared by all three: the filter sheet from option 3 gains a "Saved planets only" choice; a heart on the planet card and result rows saves a planet, with "Saved · Undo". Popular searches mix beginner phrases ("Closest to Earth", "Most like Earth", "Biggest planet") with names; phrases need to map to presets.
+
 ## Open questions
 - [ ] Similar Planets: Marcus is developing option C. Should the center planet be drawn to scale, or always the same size? Where do Mass and Gravity go now that the trait buttons are removed?
 - [ ] Should "similar" stay fixed at within 10%, or should people be able to change it?
@@ -136,7 +145,7 @@ Data notes: there is no discovery year in the data, so "New" or "Found this year
 - [ ] How does a tap pick a planet when many dots overlap on a phone screen?
 - [ ] Which desktop prototype controls stay on phone (zoom buttons, depth tuning panel)?
 - [ ] Similar Planets match list: which of the five layouts (or which mix)? Default sort: nearest to us, or closest match? Should rows mark planets whose weight was measured versus estimated?
-- [ ] Search tab: which of the five layouts (or which mix)? What exact cutoffs define "Earth-size" and "Sun-like"? Should Search and Planet Filter share the same filters?
+- [ ] Search tab: which of 1A, 1B or 1C (or which mix)? Which ~12 planets are "Famous exoplanets"? Saved planets have no login, so they live on the phone only: is that OK? What exact cutoffs define "Earth-size" and "Sun-like"? Should Search and Planet Filter share the same filters?
 
 ## Session log
 - Nov 24, 2026: First session. Wrote the brief from Marcus's description of the app and the README. Gave round 1 of written suggestions on structure, the map sheet, filters, details and comparison pages, and extra screens.
@@ -152,3 +161,4 @@ Data notes: there is no discovery year in the data, so "New" or "Found this year
 - Dec 3, 2026: Marcus liked variants A and C. Made five more combining them (chips vs dropdowns, sunlight / distance / star groups, icon sizes 0 to 64 px). Waiting on Marcus.
 - Dec 3, 2026: Wireframed Marcus's chosen combination for the match list (four buttons, variant 1 group bars, variant 2 rows, Similarity groups added). Next: Marcus to confirm before building it in the app.
 - Dec 3, 2026: Redrew the match list as four tab wireframes (Similarity, Distance, Sunlight, Star) with no icon rim and a glyph system (dots, bars, colored suns, star rings, twin circles). Waiting on Marcus.
+- Dec 3, 2026: Marcus picked Search option 1 (Browse first). Drew three variants (1A, 1B, 1C) that differ in where Saved planets and the filter go, plus the shared filter sheet and the heart on the planet card. Waiting on Marcus.
