@@ -116,6 +116,10 @@ Revised Dec 3, 2026 (Marcus's direction, not yet built): no icon rim; plain plan
 | Sunlight | Sun tinted cool to hot (blue, green, orange, red) | Star ring + star type (Marcus's request) |
 | Star | Star ring (red, orange, yellow, pale) | Colored sun + sunlight × |
 Notes: rings show that every cooler/similar-sunlight match orbits a red dwarf, and Sun-like stars appear only 2,000+ ly out. Keep words next to every color (red/orange are close for color-blind users). Green for "similar" may read as "good"; consider a neutral color. Left out: thermometer (implies temperature), per-row light-year ruler (too wide), discovery-method icon (one more visual language).
+Dec 3, 2026: Marcus loves the sunlight suns and star rings (keep as is). He rejected the similarity dots, the twin-circle size glyph and the distance squares. Explored replacements (waiting on Marcus):
+- Similarity: 1 match score pill ("94% match" = 100% minus the bigger of the size/weight difference), 2 gauge dial, 3 bullseye (Earth at center, filled ring = group), 4 twin bars (size and weight bars off an Earth line, shows direction), 5 family words (Earth's twins / siblings / cousins).
+- Distance: 1 log ruler (dot on a line, ticks at 10 / 100 / 1,000 ly), 2 when the light left ("Light left in 2022"), 3 mini radar (Sun at center, real direction plus distance), 4 shaded distance chip, 5 Voyager travel time ("75,000 yrs by Voyager", at about 17 km/s).
+Suggested: similarity = family word in the group bar plus a % match pill on rows; distance = log ruler plus number on rows, with "light left in…" saved for the planet detail view.
 
 ### Explored, waiting on Marcus: Search tab (Dec 3, 2026)
 Five rough wireframes so Search is more than a box and a list. Not decisions yet.
@@ -162,3 +166,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 3, 2026: Wireframed Marcus's chosen combination for the match list (four buttons, variant 1 group bars, variant 2 rows, Similarity groups added). Next: Marcus to confirm before building it in the app.
 - Dec 3, 2026: Redrew the match list as four tab wireframes (Similarity, Distance, Sunlight, Star) with no icon rim and a glyph system (dots, bars, colored suns, star rings, twin circles). Waiting on Marcus.
 - Dec 3, 2026: Marcus picked Search option 1 (Browse first). Drew three variants (1A, 1B, 1C) that differ in where Saved planets and the filter go, plus the shared filter sheet and the heart on the planet card. Waiting on Marcus.
+- Dec 3, 2026: Explored five similarity glyphs and five distance glyphs to replace the dots, twin circles and squares. Waiting on Marcus.
