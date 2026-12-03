@@ -36,8 +36,6 @@
   #mapctl button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
     color: var(--text); font: 600 16px/1 -apple-system, Segoe UI, sans-serif; cursor: pointer;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  #mapctl #compass { display: flex; align-items: center; justify-content: center; padding: 0; }
-  #needle { transform-origin: 12px 12px; }
   .howto { color: var(--muted); font-size: 11px; margin: -6px 0 0; }
   #depthPanel { position: fixed; left: 16px; top: 16px; width: 280px; max-height: calc(100% - var(--sheet-min, 0px) - 32px); overflow-y: auto; z-index: 6;
     background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 12px;
@@ -225,9 +223,6 @@
 <body>
 <div id="map"></div>
 <div id="mapctl">
-  <button id="compass" aria-label="Turn the map so the galaxy center is up" title="Galaxy center up"><svg viewBox="0 0 24 24" width="22" height="22"><g id="needle"><path d="M12 3 L16 12 L12 10.5 L8 12 Z" fill="#ff6b5a"/><path d="M12 21 L8 12 L12 13.5 L16 12 Z" fill="#cfcbe0"/></g></svg></button>
-  <button id="zoomIn" aria-label="Zoom in">+</button>
-  <button id="zoomOut" aria-label="Zoom out">−</button>
   <button id="depthBtn" aria-label="Display settings" title="Display settings">◐</button>
 </div>
 <div id="loading">Loading map…</div>
@@ -1179,8 +1174,6 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       : `Nearest on screen ${fmtNum(near)} ly · farthest ${fmtNum(far)} ly from the camera`;
     renderer.render(scene, camera);
     drawOverlay(ppl, r);
-    // Compass needle points toward the galaxy's center on screen
-    needle.style.transform = `rotate(${heading() * 180 / Math.PI}deg)`;
   }
 
   // Sun marker, selection rings and scale bar, drawn flat on top of the 3D view
@@ -1342,10 +1335,6 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   });
   showTab(tabBtns[0]);
   document.getElementById('resetView').onclick = () => flyTo(galaxyView());
-  document.getElementById('zoomIn').onclick = () => flyTo({ dist: camDist() / 2 }, 400);
-  document.getElementById('zoomOut').onclick = () => flyTo({ dist: camDist() * 2 }, 400);
-  const needle = document.getElementById('needle');
-  document.getElementById('compass').onclick = () => flyTo({ theta: 0 }, 700);
   // Frame the Sun and every planet currently shown (at least 20 light-years across)
   document.getElementById('zoomMatches').onclick = () => {
     let x0 = 0, x1 = 0, z0 = 0, z1 = 0;
