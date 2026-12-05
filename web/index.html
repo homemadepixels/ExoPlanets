@@ -740,7 +740,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const SUN_TEMP_K = 5772;                                  // our Sun's surface temperature
   const ALL_TABS = ['Size', 'Sunlight', 'Distance', 'Star'];
   const LIST_READY = { Venus: ALL_TABS, Earth: ALL_TABS, Mars: ALL_TABS };
-  // How much sunlight each solar system planet gets, compared to Earth (for the Sunlight badge)
+  // How much sunlight each solar system planet gets, compared to Earth. Each list shows sunlight
+  // compared to the picked planet, so Venus's list divides by 1.91 ("2× sunlight" = twice Venus's).
   const SOLAR_SUNLIGHT = { Mercury: 6.67, Venus: 1.91, Earth: 1, Mars: 0.431, Jupiter: 0.037, Saturn: 0.011, Uranus: 0.0027, Neptune: 0.0011 };
   let slTab = 'Size';
   const slTabs = [...document.querySelectorAll('#spList [role=tab]')];
@@ -762,7 +763,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       const r = p.raw, sz = r.planet_size_earths, ms = r.planet_mass_earths;
       if (!sz || !ms || sz < pl.size * lo || sz > pl.size * hi || ms < pl.mass * lo || ms > pl.mass * hi) return;
       out.push({ name: r.planet_name, size: sz / pl.size, mass: ms / pl.mass, ly: r.distance_ly,
-        sun: r.starlight_earths, temp: r.star_temp_k, type: String(r.star_type || '').trim()[0] });
+        sun: r.starlight_earths == null ? null : r.starlight_earths / (SOLAR_SUNLIGHT[pl.name] ?? 1), temp: r.star_temp_k, type: String(r.star_type || '').trim()[0] });
     });
     return out;
   }
@@ -773,14 +774,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     { max: 2000, title: 'Far · 500 to 2,000 ly' },
     { max: Infinity, title: 'Very far · 2,000+ ly' },
   ];
-  // Sunlight tab groups, by how much starlight the planet gets compared to Earth. Each group's sun
+  // Sunlight tab groups, by how much starlight the planet gets compared to the picked planet. Each group's sun
   // icon has its own color (from the Round B · Sunlight wireframe), used in its header and in the rows on every tab.
   const SUN_GROUPS = [
-    { test: v => v != null && v < 0.5, title: 'Cooler than Earth', color: '#378ADD' },
-    { test: v => v != null && v >= 0.5 && v < 2, title: 'Similar to Earth', color: '#EF9F27' },
-    { test: v => v != null && v >= 2 && v < 10, title: 'Hotter than Earth', color: '#BA7517' },
-    { test: v => v != null && v >= 10, title: 'Much hotter than Earth', color: '#E24B4A' },
-    { test: v => v == null, title: 'Sunlight unknown', color: '#B4B2A9' },
+    { test: v => v != null && v < 0.5, title: n => `Cooler than ${n}`, color: '#378ADD' },
+    { test: v => v != null && v >= 0.5 && v < 2, title: n => `Similar to ${n}`, color: '#EF9F27' },
+    { test: v => v != null && v >= 2 && v < 10, title: n => `Hotter than ${n}`, color: '#BA7517' },
+    { test: v => v != null && v >= 10, title: n => `Much hotter than ${n}`, color: '#E24B4A' },
+    { test: v => v == null, title: () => 'Sunlight unknown', color: '#B4B2A9' },
   ];
   const sunColor = v => SUN_GROUPS.find(g => g.test(v)).color;
   const sunIconColored = c => `<svg aria-hidden="true" viewBox="0 0 24 24" style="color:${c}">${SUN_ICON}</svg>`;
@@ -823,8 +824,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     // The badge goes on the one planet whose value for this tab is closest to the picked
     // planet's: nearest to us (Distance), closest size, closest sunlight (compared as a ratio, so 0.5× and 2×
     // count as equally far), or closest star temperature. Ties go to the nearer planet.
-    const plSun = SOLAR_SUNLIGHT[pl.name] ?? 1;
-    const sunOff = m => m.sun > 0 ? Math.abs(Math.log(m.sun / plSun)) : null;
+    const sunOff = m => m.sun > 0 ? Math.abs(Math.log(m.sun)) : null;   // m.sun is already compared to the picked planet
     const pick = { Size: bySize, Sunlight: by(sunOff), Distance: byDist, Star: byStar }[slTab];
     const nearest = [...all].sort(pick)[0];
     const section = (i, head, rows) => `<section aria-labelledby="slg${i}"><div class="sl-head">${head}<span class="n">${rows.length}</span></div>
@@ -840,7 +840,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     if (slTab === 'Sunlight') {
       SUN_GROUPS.forEach((g, i) => {
         const rows = all.filter(m => g.test(m.sun)).sort(bySun);
-        if (rows.length) html += section(i, `<span class="ic sl-head-ic">${sunIconColored(g.color)}</span><h3 id="slg${i}">${esc(g.title)}</h3>`, rows);
+        if (rows.length) html += section(i, `<span class="ic sl-head-ic">${sunIconColored(g.color)}</span><h3 id="slg${i}">${esc(g.title(pl.name))}</h3>`, rows);
       });
       panel.innerHTML = html; return;
     }
