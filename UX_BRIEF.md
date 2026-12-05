@@ -182,3 +182,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 5, 2026: Renamed the Similarity tab to Size, show size only (not weight), rows rearranged so every row fits on two lines, and removed the gray chip behind the group percentages. Grouping kept as is (10 / 17 / 31).
 - Dec 5, 2026: Restyled the main tabs (Planet filter, Search, Similar planets) to match the Figma Make file: a white underline under the selected tab, gray text for the others, and sentence-case labels. Scrolling was left as it was.
 - Dec 5, 2026: Built Earth's Distance tab: four distance groups with text-only headers (no ruler icons), same rows as Size, with the shaded chip behind the ly number.
+- Dec 5, 2026: Switching the Size / Distance / Sunlight / Star tabs no longer moves the page up or down. The list area keeps at least its old height until you pick another planet.

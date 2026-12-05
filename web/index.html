@@ -728,6 +728,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     document.getElementById('spTitle').textContent = pl.name;
     document.getElementById('spBody').textContent = pl.text || '';
     drawSimilarChart(pl);
+    document.getElementById('slPanel').style.minHeight = '';
     renderSimilarList(pl);
   }
   // ---------- Similar planets list (under the paragraph) ----------
@@ -809,12 +810,21 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     });
     panel.innerHTML = html;
   }
+  // Switching tabs keeps the sheet where it is. The list area never gets shorter than it was,
+  // so the page can't jump up when a shorter list replaces a longer one.
+  const slScroller = document.querySelector('#panel .body');
+  function switchListTab(name) {
+    const panel = document.getElementById('slPanel'), top = slScroller.scrollTop;
+    panel.style.minHeight = Math.max(panel.offsetHeight, parseFloat(panel.style.minHeight) || 0) + 'px';
+    slTab = name; renderSimilarList(SOLAR[spIndex]);
+    slScroller.scrollTop = top;
+  }
   slTabs.forEach((t, i) => {
-    t.addEventListener('click', () => { slTab = t.textContent; renderSimilarList(SOLAR[spIndex]); });
+    t.addEventListener('click', () => switchListTab(t.textContent));
     t.addEventListener('keydown', e => {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
       const next = slTabs[(i + (e.key === 'ArrowRight' ? 1 : slTabs.length - 1)) % slTabs.length];
-      slTab = next.textContent; renderSimilarList(SOLAR[spIndex]); next.focus();
+      switchListTab(next.textContent); next.focus({ preventScroll: true });
     });
   });
   // The chart: every exoplanet with a size and a mass, size across and mass up, both spaced by
