@@ -781,13 +781,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   ];
   const sunColor = v => SUN_GROUPS.find(g => g.test(v)).color;
   const sunIconColored = c => `<svg aria-hidden="true" viewBox="0 0 24 24" style="color:${c}">${SUN_ICON}</svg>`;
-  // Star tab groups, by the star's type (the first letter of its class). Each group's ring has its
+  // Star tab groups, by the star's type (the first letter of its class), from most like the Sun
+  // to least: G, then F (a little hotter), K (cooler), M (much cooler). Each group's ring has its
   // own color (from the Round B · Star wireframe), used in its header and in the rows on every tab.
   const STAR_GROUPS = [
     { test: t => t === 'G', title: 'Sun-like stars', color: '#EF9F27' },
-    { test: t => t === 'M', title: 'Red dwarfs', color: '#D85A30' },
-    { test: t => t === 'K', title: 'Orange dwarfs', color: '#BA7517' },
     { test: t => t === 'F', title: 'White-yellow stars', color: '#B4B2A9' },
+    { test: t => t === 'K', title: 'Orange dwarfs', color: '#BA7517' },
+    { test: t => t === 'M', title: 'Red dwarfs', color: '#D85A30' },
     { test: t => !'GMKF'.includes(t || '_'), title: 'Other or unknown stars', color: '#737373' },
   ];
   const starIconColored = c => `<svg aria-hidden="true" viewBox="0 0 24 24" style="color:${c}"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="4"/></svg>`;
