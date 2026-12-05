@@ -127,7 +127,7 @@
   .sp-label span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
   .sp-count { margin: 28px 0 0; font-size: var(--text-md); line-height: var(--lh-md); font-weight: 500; color: var(--text); }
   .sp-body { margin: 16px 0 0; color: var(--muted); font-size: var(--text-sm); line-height: 24px; }
-  /* Similar planets list, from the Figma Make version (Untitled UI dark). Four tabs (Similarity,
+  /* Similar planets list, from the Figma Make version (Untitled UI dark). Four tabs (Size,
      Distance, Sunlight, Star) group the matching exoplanets. Colors the kit did not include are
      Untitled UI dark-mode values: --sl-highlight is fg-quaternary (chips and the active tab),
      --sl-warm is text-brand-secondary, --sl-cool is utility-blue-500. */
@@ -144,6 +144,7 @@
   .sl-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--sl-section); }
   .sl-head h3 { flex: 1; min-width: 0; margin: 0; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; color: var(--text); }
   .sl-head .n { flex: none; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; color: var(--muted); }
+  .sl-range { flex: none; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; color: var(--text); }
   .sl-chip { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--sl-highlight); color: var(--text);
     font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
   .sl-row { display: flex; gap: 12px; padding: 20px 0; border-bottom: 1px solid var(--sl-divider); }
@@ -153,8 +154,7 @@
   .sl-name b { font-size: var(--text-md); line-height: var(--lh-md); font-weight: 600; color: var(--text); }
   .sl-badge { padding: 2px 8px; border-radius: 999px; background: var(--sl-highlight); color: var(--text);
     font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600; }
-  .sl-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--text); }
-  .sl-line .dot { color: var(--muted); }
+  .sl-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--text); }
   .sl-line .ic { display: inline-flex; align-items: center; gap: 4px; }
   .sl-line svg { flex: none; width: 20px; height: 20px; }
 
@@ -289,12 +289,12 @@
       </div>
       <div class="sl" id="spList">
         <div class="sl-tabs" role="tablist" aria-label="Group similar planets by">
-          <button role="tab" id="slTab-similarity" aria-controls="slPanel" aria-selected="true" tabindex="0">Similarity</button>
+          <button role="tab" id="slTab-size" aria-controls="slPanel" aria-selected="true" tabindex="0">Size</button>
           <button role="tab" id="slTab-distance" aria-controls="slPanel" aria-selected="false" tabindex="-1">Distance</button>
           <button role="tab" id="slTab-sunlight" aria-controls="slPanel" aria-selected="false" tabindex="-1">Sunlight</button>
           <button role="tab" id="slTab-star" aria-controls="slPanel" aria-selected="false" tabindex="-1">Star</button>
         </div>
-        <div class="sl-panel" id="slPanel" role="tabpanel" aria-labelledby="slTab-similarity"></div>
+        <div class="sl-panel" id="slPanel" role="tabpanel" aria-labelledby="slTab-size"></div>
       </div>
     </div>
   </div>
@@ -725,11 +725,11 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   }
   // ---------- Similar planets list (under the paragraph) ----------
   // Four tabs group the exoplanets that match the picked planet (within 10% of its size and mass).
-  // Similarity is on by default. So far only Earth's Similarity list is filled in; the other tabs
+  // Size is on by default. So far only Earth's Size list is filled in; the other tabs
   // and planets show an empty space until their lists are designed.
   const SUN_TEMP_K = 5772;                                  // our Sun's surface temperature
-  const LIST_READY = { Earth: ['Similarity'] };
-  let slTab = 'Similarity';
+  const LIST_READY = { Earth: ['Size'] };
+  let slTab = 'Size';
   const slTabs = [...document.querySelectorAll('#spList [role=tab]')];
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const round2 = v => Math.round(v * 100 + 1e-7) / 100;     // halves round up: 1.055 → 1.06
@@ -761,8 +761,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const temp = m.temp ? `${round2(m.temp / SUN_TEMP_K).toFixed(2)}× Sun's temp` : 'Star temp unknown';
     return `<article class="sl-row"><div class="sl-av" role="img" aria-label="${esc(m.name)}"></div><div class="sl-info">
       <div class="sl-name"><b>${esc(m.name)}</b>${closest ? '<span class="sl-badge">Closest to us</span>' : ''}</div>
-      <div class="sl-line"><span class="sl-chip">${trimNum(m.size)}× size · ${trimNum(m.mass)}× weight</span><span class="dot" aria-hidden="true">·</span><span>${m.ly != null ? fmtLy(m.ly) : 'Distance unknown'}</span></div>
-      <div class="sl-line"><span class="ic">${sunIcon(tone)}${sunText}</span><span class="dot" aria-hidden="true">·</span><span class="ic">${starIcon}${temp}</span></div>
+      <div class="sl-line"><span class="sl-chip">${trimNum(m.size)}× size</span><span class="ic">${sunIcon(tone)}${sunText}</span></div>
+      <div class="sl-line"><span>${m.ly != null ? fmtLy(m.ly) : 'Distance unknown'}</span><span class="ic">${starIcon}${temp}</span></div>
     </div></article>`;
   }
   function renderSimilarList(pl) {
@@ -780,7 +780,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       const min = i ? SIM_GROUPS[i - 1].max : -1;
       const rows = all.filter(m => off(m) > min && off(m) <= g.max).sort((a, b) => (a.ly ?? Infinity) - (b.ly ?? Infinity));
       if (!rows.length) return;
-      html += `<section aria-labelledby="slg${i}"><div class="sl-head"><span class="sl-chip">${g.range}</span><h3 id="slg${i}">${esc(g.title(pl.name))}</h3><span class="n">${rows.length}</span></div>
+      html += `<section aria-labelledby="slg${i}"><div class="sl-head"><span class="sl-range">${g.range}</span><h3 id="slg${i}">${esc(g.title(pl.name))}</h3><span class="n">${rows.length}</span></div>
         <div>${rows.map(m => listRow(m, m === nearest)).join('')}</div></section>`;
     });
     panel.innerHTML = html;
