@@ -732,10 +732,10 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   }
   // ---------- Similar planets list (under the paragraph) ----------
   // Four tabs group the exoplanets that match the picked planet (within 10% of its size and mass).
-  // Size is on by default. So far only Earth's Size list is filled in; the other tabs
+  // Size is on by default. So far only Earth's Size and Distance lists are filled in; the other tabs
   // and planets show an empty space until their lists are designed.
   const SUN_TEMP_K = 5772;                                  // our Sun's surface temperature
-  const LIST_READY = { Earth: ['Size'] };
+  const LIST_READY = { Earth: ['Size', 'Distance'] };
   let slTab = 'Size';
   const slTabs = [...document.querySelectorAll('#spList [role=tab]')];
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -762,14 +762,22 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     });
     return out;
   }
+  // Distance tab groups, by light-years from us
+  const DIST_GROUPS = [
+    { max: 50, title: 'Nearby · within 50 ly' },
+    { max: 500, title: 'Our region · 50 to 500 ly' },
+    { max: 2000, title: 'Far · 500 to 2,000 ly' },
+    { max: Infinity, title: 'Very far · 2,000+ ly' },
+  ];
+  // The shaded chip sits behind the detail the current tab is about: size on Size, distance on Distance
   function listRow(m, closest) {
     const sunText = m.sun == null ? 'Unknown' : fmtSun(m.sun);
     const tone = m.sun == null ? 'neutral' : m.sun < 0.5 ? 'cool' : 'warm';
     const temp = m.temp ? `${round2(m.temp / SUN_TEMP_K).toFixed(2)}× Sun's temp` : 'Star temp unknown';
     return `<article class="sl-row"><div class="sl-av" role="img" aria-label="${esc(m.name)}"></div><div class="sl-info">
       <div class="sl-name"><b>${esc(m.name)}</b>${closest ? '<span class="sl-badge">Closest to us</span>' : ''}</div>
-      <div class="sl-line"><span class="sl-chip">${trimNum(m.size)}× size</span><span class="ic">${sunIcon(tone)}${sunText}</span></div>
-      <div class="sl-line"><span>${m.ly != null ? fmtLy(m.ly) : 'Distance unknown'}</span><span class="ic">${starIcon}${temp}</span></div>
+      <div class="sl-line"><span${slTab === 'Size' ? ' class="sl-chip"' : ''}>${trimNum(m.size)}× size</span><span class="ic">${sunIcon(tone)}${sunText}</span></div>
+      <div class="sl-line"><span${slTab === 'Distance' ? ' class="sl-chip"' : ''}>${m.ly != null ? fmtLy(m.ly) : 'Distance unknown'}</span><span class="ic">${starIcon}${temp}</span></div>
     </div></article>`;
   }
   function renderSimilarList(pl) {
@@ -781,14 +789,23 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     }
     const all = similarMatches(pl);
     const nearest = all.reduce((a, m) => (m.ly != null && (!a || m.ly < a.ly) ? m : a), null);
-    const off = m => Math.max(Math.abs(m.size - 1), Math.abs(m.mass - 1));
+    const byDist = (a, b) => (a.ly ?? Infinity) - (b.ly ?? Infinity);
+    const section = (i, head, rows) => `<section aria-labelledby="slg${i}"><div class="sl-head">${head}<span class="n">${rows.length}</span></div>
+        <div>${rows.map(m => listRow(m, m === nearest)).join('')}</div></section>`;
     let html = '';
+    if (slTab === 'Distance') {
+      DIST_GROUPS.forEach((g, i) => {
+        const min = i ? DIST_GROUPS[i - 1].max : -1;
+        const rows = all.filter(m => (m.ly ?? Infinity) > min && (m.ly ?? Infinity) <= g.max).sort(byDist);
+        if (rows.length) html += section(i, `<h3 id="slg${i}">${esc(g.title)}</h3>`, rows);
+      });
+      panel.innerHTML = html; return;
+    }
+    const off = m => Math.max(Math.abs(m.size - 1), Math.abs(m.mass - 1));
     SIM_GROUPS.forEach((g, i) => {
       const min = i ? SIM_GROUPS[i - 1].max : -1;
-      const rows = all.filter(m => off(m) > min && off(m) <= g.max).sort((a, b) => (a.ly ?? Infinity) - (b.ly ?? Infinity));
-      if (!rows.length) return;
-      html += `<section aria-labelledby="slg${i}"><div class="sl-head"><span class="sl-range">${g.range}</span><h3 id="slg${i}">${esc(g.title(pl.name))}</h3><span class="n">${rows.length}</span></div>
-        <div>${rows.map(m => listRow(m, m === nearest)).join('')}</div></section>`;
+      const rows = all.filter(m => off(m) > min && off(m) <= g.max).sort(byDist);
+      if (rows.length) html += section(i, `<span class="sl-range">${g.range}</span><h3 id="slg${i}">${esc(g.title(pl.name))}</h3>`, rows);
     });
     panel.innerHTML = html;
   }
