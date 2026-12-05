@@ -190,3 +190,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 5, 2026: Reordered the list tabs to Size, Sunlight, Distance, Star.
 - Dec 5, 2026: Inside each section, planets are now sorted by the tab's own value (the one in the chip): Size, closest to Earth's size first; Sunlight, least to most; Distance, nearest first; Star, closest to the Sun's temperature first. Ties go nearest first. Section order already followed the same rule.
 - Dec 5, 2026: The Size tab now groups by size alone, using the rounded size shown in the chip (1.02× counts as 98%). Earth: 42 / 15 / 1. Weight still decides which planets make the list (within 10%).
+- Dec 5, 2026: The badge now marks the planet closest to Earth's value on each tab: "Closest match" on Size, Sunlight and Star, "Closest to us" on Distance. Earth: TOI-2267 b (size), GJ 1002 b (sunlight, compared as a ratio), Proxima Cen b (distance), Kepler-1990 c (star). Ties go to the nearer planet.
