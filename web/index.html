@@ -747,8 +747,6 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const fmtLy = v => v < 100 ? `${v.toFixed(1)} ly` : `${Math.round(v).toLocaleString()} ly`;
   const fmtSun = v => (v < 10 ? trimNum(v) : Math.round(v).toLocaleString()) + '× sunlight';
   const SUN_ICON = '<path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M19.8 4.2l-2.1 2.1M6.3 17.7l-2.1 2.1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/>';
-  const sunIcon = tone => `<svg aria-hidden="true" viewBox="0 0 24 24" style="color:var(--sl-${tone})">${SUN_ICON}</svg>`;
-  const starIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" style="color:var(--sl-warm)"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="4"/></svg>';
   // Groups by how far size or mass is from the planet (the larger of the two)
   const SIM_GROUPS = [
     { max: 0.02, range: '98–100%', title: n => `Nearly identical to ${n}` },
@@ -773,7 +771,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     { max: Infinity, title: 'Very far · 2,000+ ly' },
   ];
   // Sunlight tab groups, by how much starlight the planet gets compared to Earth. Each group's sun
-  // icon has its own color (from the Round B · Sunlight wireframe), used in its header and rows.
+  // icon has its own color (from the Round B · Sunlight wireframe), used in its header and in the rows on every tab.
   const SUN_GROUPS = [
     { test: v => v != null && v < 0.5, title: 'Cooler than Earth', color: '#378ADD' },
     { test: v => v != null && v >= 0.5 && v < 2, title: 'Similar to Earth', color: '#EF9F27' },
@@ -784,7 +782,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const sunColor = v => SUN_GROUPS.find(g => g.test(v)).color;
   const sunIconColored = c => `<svg aria-hidden="true" viewBox="0 0 24 24" style="color:${c}">${SUN_ICON}</svg>`;
   // Star tab groups, by the star's type (the first letter of its class). Each group's ring has its
-  // own color (from the Round B · Star wireframe), used in its header and rows.
+  // own color (from the Round B · Star wireframe), used in its header and in the rows on every tab.
   const STAR_GROUPS = [
     { test: t => t === 'G', title: 'Sun-like stars', color: '#EF9F27' },
     { test: t => t === 'M', title: 'Red dwarfs', color: '#D85A30' },
@@ -796,12 +794,11 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // The shaded chip sits behind the detail the current tab is about: size on Size, distance on Distance
   function listRow(m, closest) {
     const sunText = m.sun == null ? 'Unknown' : fmtSun(m.sun);
-    const tone = m.sun == null ? 'neutral' : m.sun < 0.5 ? 'cool' : 'warm';
     const temp = m.temp ? `${round2(m.temp / SUN_TEMP_K).toFixed(2)}× Sun's temp` : 'Star temp unknown';
     return `<article class="sl-row"><div class="sl-av" role="img" aria-label="${esc(m.name)}"></div><div class="sl-info">
       <div class="sl-name"><b>${esc(m.name)}</b>${closest ? '<span class="sl-badge">Closest to us</span>' : ''}</div>
-      <div class="sl-line"><span${slTab === 'Size' ? ' class="sl-chip"' : ''}>${trimNum(m.size)}× size</span><span class="ic">${slTab === 'Sunlight' ? sunIconColored(sunColor(m.sun)) : sunIcon(tone)}<span${slTab === 'Sunlight' ? ' class="sl-chip"' : ''}>${sunText}</span></span></div>
-      <div class="sl-line"><span${slTab === 'Distance' ? ' class="sl-chip"' : ''}>${m.ly != null ? fmtLy(m.ly) : 'Distance unknown'}</span><span class="ic">${slTab === 'Star' ? starIconColored(STAR_GROUPS.find(g => g.test(m.type)).color) : starIcon}<span${slTab === 'Star' ? ' class="sl-chip"' : ''}>${temp}</span></span></div>
+      <div class="sl-line"><span${slTab === 'Size' ? ' class="sl-chip"' : ''}>${trimNum(m.size)}× size</span><span class="ic">${sunIconColored(sunColor(m.sun))}<span${slTab === 'Sunlight' ? ' class="sl-chip"' : ''}>${sunText}</span></span></div>
+      <div class="sl-line"><span${slTab === 'Distance' ? ' class="sl-chip"' : ''}>${m.ly != null ? fmtLy(m.ly) : 'Distance unknown'}</span><span class="ic">${starIconColored(STAR_GROUPS.find(g => g.test(m.type)).color)}<span${slTab === 'Star' ? ' class="sl-chip"' : ''}>${temp}</span></span></div>
     </div></article>`;
   }
   function renderSimilarList(pl) {
