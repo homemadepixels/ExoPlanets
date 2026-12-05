@@ -180,3 +180,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 4, 2026: Built the four tabs and Earth's 58-planet Similarity list into the app from the Figma Make file.
 - Dec 5, 2026: Only the planet carousel changes planets now. Swiping sideways on the chart, text or list no longer does.
 - Dec 5, 2026: Renamed the Similarity tab to Size, show size only (not weight), rows rearranged so every row fits on two lines, and removed the gray chip behind the group percentages. Grouping kept as is (10 / 17 / 31).
+- Dec 5, 2026: Restyled the main tabs (Planet filter, Search, Similar planets) to match the Figma Make file: a white underline under the selected tab, gray text for the others, and sentence-case labels. Scrolling was left as it was.

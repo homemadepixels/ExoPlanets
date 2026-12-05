@@ -167,7 +167,14 @@
   .seg button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 7px 6px; border-radius: 7px;
     font: inherit; font-size: 12px; cursor: pointer; }
   .seg button.on { background: rgba(255,255,255,0.14); color: var(--text); }
-  #tabs { margin-top: 0; }
+  /* Main tabs, from the Figma Make version: underline style. Only the look changed; scrolling is the same. */
+  #tabs { margin: 0 0 14px; padding: 0; gap: 4px; background: none; border-radius: 0; border-bottom: 1px solid #292929; }
+  #tabs button { flex: 1; white-space: nowrap; padding: 4px 4px 12px; margin-bottom: -1px; border-radius: 0; background: none;
+    border-bottom: 2px solid transparent; color: var(--muted); font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600;
+    transition: color .15s, border-color .15s; }
+  #tabs button.on { color: var(--text); border-bottom-color: var(--text); }
+  @media (hover: hover) { #tabs button:hover { color: var(--text); } }
+  #tabs button:focus-visible { outline: 2px solid var(--label-accent); outline-offset: -2px; }
   #tabs button { min-height: 44px; padding: 4px 4px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; white-space: nowrap; }
 
   .filter { margin-bottom: 24px; }
@@ -263,9 +270,9 @@
   </div>
   <div class="body">
     <div class="seg" id="tabs" role="tablist">
-      <button role="tab" id="tab-filter" aria-controls="pane-filter" aria-selected="true" class="on">Planet Filter</button>
+      <button role="tab" id="tab-filter" aria-controls="pane-filter" aria-selected="true" class="on">Planet filter</button>
       <button role="tab" id="tab-search" aria-controls="pane-search" aria-selected="false">Search</button>
-      <button role="tab" id="tab-similar" aria-controls="pane-similar" aria-selected="false">Similar Planets</button>
+      <button role="tab" id="tab-similar" aria-controls="pane-similar" aria-selected="false">Similar planets</button>
     </div>
     <div class="pane" id="pane-filter" role="tabpanel" aria-labelledby="tab-filter">
       <div id="filters"></div>
