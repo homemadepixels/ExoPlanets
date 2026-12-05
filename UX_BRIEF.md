@@ -69,6 +69,8 @@ _Last updated: Dec 1, 2026 (evening) by App UX Partner_
 | Dec 1, 2026 | Review round: sheet height eases to fit each tab's content; idle galaxy drifts slowly; reduce-motion respected | Standout + avant-garde | Family wallet sheets (benji.org/family-values); (Not Boring) Weather (ADA finalist 2021) |
 | Dec 3, 2026 | Search tab starts from option 1 (Browse first): Recent, Browse tiles ("Famous exoplanets" replaces "Within 100 ly"), the filter option from option 3, Popular searches (to help beginners), and a place for Saved planets | Proven | App Store browse grid, Google Maps category tiles, foodpanda popular searches (Mobbin, iPhone) |
 
+- **Similar Planets list (built, Dec 4, 2026):** under each planet's paragraph, four tabs (Similarity, Distance, Sunlight, Star), Similarity on by default. Earth's Similarity list is filled in: 58 planets in three groups (98–100% Nearly identical, 95–97% Very close, 90–94% Close), nearest first in each group. Each row: gray circle, name, a "Closest to us" badge on the nearest one, a shaded size and weight chip, distance in ly, sunlight, and star temperature compared to the Sun. Styling comes from the Figma Make version. Other tabs and planets say "This list is coming soon."
+
 ## Explored but not chosen
 | Date | Idea | Why not | Reference |
 | --- | --- | --- | --- |
@@ -175,3 +177,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 3, 2026: Explored five similarity glyphs and five distance glyphs to replace the dots, twin circles and squares. Waiting on Marcus.
 - Dec 3, 2026 (evening): Turned the similarity and distance glyph ideas into ten full phone wireframes on a Design canvas, five paired options. Waiting on Marcus.
 - Dec 4, 2026: Marcus picked heading styles per tab (% ranges, ruler band, suns, rings) and simple row details. Drew one screen per tab with one detail per row, and one per tab with all four details per row, for comparison.
+- Dec 4, 2026: Built the four tabs and Earth's 58-planet Similarity list into the app from the Figma Make file.
