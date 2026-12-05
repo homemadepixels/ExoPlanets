@@ -179,7 +179,7 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 4, 2026: Marcus picked heading styles per tab (% ranges, ruler band, suns, rings) and simple row details. Drew one screen per tab with one detail per row, and one per tab with all four details per row, for comparison.
 - Dec 4, 2026: Built the four tabs and Earth's 58-planet Similarity list into the app from the Figma Make file.
 - Dec 5, 2026: Only the planet carousel changes planets now. Swiping sideways on the chart, text or list no longer does.
-- Dec 5, 2026: Renamed the Similarity tab to Size, show size only (not weight), rows rearranged so every row fits on two lines, and removed the gray chip behind the group percentages. Grouping kept as is (10 / 17 / 31).
+- Dec 5, 2026: Renamed the Similarity tab to Size, show size only (not weight), rows rearranged so every row fits on two lines, and removed the gray chip behind the group percentages. Grouping kept as is (10 / 17 / 31) at first; later changed to size only.
 - Dec 5, 2026: Restyled the main tabs (Planet filter, Search, Similar planets) to match the Figma Make file: a white underline under the selected tab, gray text for the others, and sentence-case labels. Scrolling was left as it was.
 - Dec 5, 2026: Built Earth's Distance tab: four distance groups with text-only headers (no ruler icons), same rows as Size, with the shaded chip behind the ly number.
 - Dec 5, 2026: Switching the Size / Distance / Sunlight / Star tabs no longer moves the page up or down. The list area keeps at least its old height until you pick another planet.
@@ -189,3 +189,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 5, 2026: Reordered the Star tab groups from most to least like the Sun: Sun-like, White-yellow, Orange dwarfs, Red dwarfs.
 - Dec 5, 2026: Reordered the list tabs to Size, Sunlight, Distance, Star.
 - Dec 5, 2026: Inside each section, planets are now sorted by the tab's own value (the one in the chip): Size, closest to Earth's size first; Sunlight, least to most; Distance, nearest first; Star, closest to the Sun's temperature first. Ties go nearest first. Section order already followed the same rule.
+- Dec 5, 2026: The Size tab now groups by size alone, using the rounded size shown in the chip (1.02× counts as 98%). Earth: 42 / 15 / 1. Weight still decides which planets make the list (within 10%).

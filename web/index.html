@@ -747,7 +747,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const fmtLy = v => v < 100 ? `${v.toFixed(1)} ly` : `${Math.round(v).toLocaleString()} ly`;
   const fmtSun = v => (v < 10 ? trimNum(v) : Math.round(v).toLocaleString()) + '× sunlight';
   const SUN_ICON = '<path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M19.8 4.2l-2.1 2.1M6.3 17.7l-2.1 2.1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/>';
-  // Groups by how far size or mass is from the planet (the larger of the two)
+  // Size tab groups, by how far the planet's size is from the picked planet's
   const SIM_GROUPS = [
     { max: 0.02, range: '98–100%', title: n => `Nearly identical to ${n}` },
     { max: 0.05, range: '95–97%', title: n => `Very close to ${n}` },
@@ -843,7 +843,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       });
       panel.innerHTML = html; return;
     }
-    const off = m => Math.max(Math.abs(m.size - 1), Math.abs(m.mass - 1));
+    // Size groups use size alone (as shown in the chip, rounded to 2 decimals), not weight
+    // (whole percent, so 1.02× counts as 98% and lands in 98–100%)
+    const off = m => Math.round(Math.abs(round2(m.size) - 1) * 100) / 100;
     SIM_GROUPS.forEach((g, i) => {
       const min = i ? SIM_GROUPS[i - 1].max : -1;
       const rows = all.filter(m => off(m) > min && off(m) <= g.max).sort(bySize);
