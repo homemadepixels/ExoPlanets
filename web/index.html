@@ -150,6 +150,12 @@
   .sl-chip { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--sl-highlight); color: var(--text);
     font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
   .sl-row { display: flex; gap: 12px; padding: 20px 0; border-bottom: 1px solid var(--sl-divider); }
+  /* Tappable rows (Earth's list for now): tap to zoom the map to that planet */
+  .sl-row[role="button"] { cursor: pointer; -webkit-tap-highlight-color: transparent; margin: 0 -8px; padding: 20px 8px; border-radius: 8px; }
+  .sl-row[role="button"]:active { background: #141414; }
+  .sl-row[aria-pressed="true"] { background: #1f1f1f; }
+  .sl-row[aria-pressed="true"] .sl-av { box-shadow: 0 0 0 2px var(--text); }
+  .sl-row[role="button"]:focus-visible { outline: 2px solid var(--label-accent); outline-offset: -2px; }
   .sl-av { flex: none; width: 80px; height: 80px; border-radius: 50%; background: var(--sl-avatar); }
   .sl-info { flex: 1; min-width: 0; }
   .sl-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -731,6 +737,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     document.getElementById('spBody').textContent = pl.text || '';
     drawSimilarChart(pl);
     document.getElementById('slPanel').style.minHeight = '';
+    if (slPicked && slPickedFor !== pl.name) { slPicked = null; state.selected = null; }   // a new solar planet clears the pick
     renderSimilarList(pl);
   }
   // ---------- Similar planets list (under the paragraph) ----------
@@ -740,6 +747,31 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const SUN_TEMP_K = 5772;                                  // our Sun's surface temperature
   const ALL_TABS = ['Size', 'Sunlight', 'Distance', 'Star'];
   const LIST_READY = { Venus: ALL_TABS, Earth: ALL_TABS, Mars: ALL_TABS, Jupiter: ALL_TABS, Saturn: ALL_TABS, Uranus: ALL_TABS, Neptune: ALL_TABS };
+  // Tapping a planet in the list zooms the map to it, the way Mars's one match fills the view.
+  // The tapped row stays marked and the planet gets the map's white selection ring. Tapping it
+  // again zooms back out to all the matches. A finger that scrolls the list never counts as a tap:
+  // the browser only sends a click when the finger lifts without having moved the list.
+  const LIST_TAP = { Earth: true };
+  let slPicked = null, slPickedFor = null;
+  const planetByName = name => state.planets.find(p => p.name === name);
+  function pickListPlanet(name) {
+    const same = name === slPicked;
+    slPicked = same ? null : name; slPickedFor = SOLAR[spIndex].name;
+    document.querySelectorAll('#slPanel .sl-row[role=button]').forEach(r => r.setAttribute('aria-pressed', String(r.dataset.name === slPicked)));
+    const p = slPicked && planetByName(slPicked);
+    state.selected = p || null; redraw();
+    if (p) flyTo(framePoints([[p.wx, p.wy, p.wz], [p.wx, 0, p.wz]]), 1200);
+    else frameShown();
+  }
+  const slPanelEl = document.getElementById('slPanel');
+  slPanelEl.addEventListener('click', e => {
+    const row = e.target.closest('.sl-row[role=button]'); if (row) pickListPlanet(row.dataset.name);
+  });
+  slPanelEl.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const row = e.target.closest('.sl-row[role=button]'); if (!row) return;
+    e.preventDefault(); pickListPlanet(row.dataset.name);
+  });
   // How much sunlight each solar system planet gets, compared to Earth. Each list shows sunlight
   // compared to the picked planet, so Venus's list divides by 1.91 ("2× sunlight" = twice Venus's).
   const SOLAR_SUNLIGHT = { Mercury: 6.67, Venus: 1.91, Earth: 1, Mars: 0.431, Jupiter: 0.037, Saturn: 0.011, Uranus: 0.0027, Neptune: 0.0011 };
@@ -800,7 +832,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   function listRow(m, closest) {
     const sunText = m.sun == null ? 'Unknown' : fmtSun(m.sun);
     const temp = m.temp ? `${round2(m.temp / SUN_TEMP_K).toFixed(2)}× Sun's temp` : 'Star temp unknown';
-    return `<article class="sl-row"><div class="sl-av" role="img" aria-label="${esc(m.name)}"></div><div class="sl-info">
+    const tap = LIST_TAP[SOLAR[spIndex].name];
+    return `<article class="sl-row"${tap ? ` role="button" tabindex="0" data-name="${esc(m.name)}" aria-pressed="${m.name === slPicked}" aria-label="${esc(m.name)}, show on map"` : ''}><div class="sl-av" role="img" aria-label="${esc(m.name)}"></div><div class="sl-info">
       <div class="sl-name"><b>${esc(m.name)}</b>${closest ? `<span class="sl-badge">${slTab === 'Distance' ? 'Closest to us' : 'Closest match'}</span>` : ''}</div>
       <div class="sl-line"><span${slTab === 'Size' ? ' class="sl-chip"' : ''}>${trimNum(m.size)}× size</span><span class="ic">${sunIconColored(sunColor(m.sun))}<span${slTab === 'Sunlight' ? ' class="sl-chip"' : ''}>${sunText}</span></span></div>
       <div class="sl-line"><span${slTab === 'Distance' ? ' class="sl-chip"' : ''}>${m.ly != null ? fmtLy(m.ly) : 'Distance unknown'}</span><span class="ic">${starIconColored(STAR_GROUPS.find(g => g.test(m.type)).color)}<span${slTab === 'Star' ? ' class="sl-chip"' : ''}>${temp}</span></span></div>
