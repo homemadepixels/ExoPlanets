@@ -178,3 +178,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 3, 2026 (evening): Turned the similarity and distance glyph ideas into ten full phone wireframes on a Design canvas, five paired options. Waiting on Marcus.
 - Dec 4, 2026: Marcus picked heading styles per tab (% ranges, ruler band, suns, rings) and simple row details. Drew one screen per tab with one detail per row, and one per tab with all four details per row, for comparison.
 - Dec 4, 2026: Built the four tabs and Earth's 58-planet Similarity list into the app from the Figma Make file.
+- Dec 5, 2026: Only the planet carousel changes planets now. Swiping sideways on the chart, text or list no longer does.
