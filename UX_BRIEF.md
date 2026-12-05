@@ -188,3 +188,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 5, 2026: The sun and ring icons in every row now use the Sunlight and Star group colors on all four tabs, not just their own tabs.
 - Dec 5, 2026: Reordered the Star tab groups from most to least like the Sun: Sun-like, White-yellow, Orange dwarfs, Red dwarfs.
 - Dec 5, 2026: Reordered the list tabs to Size, Sunlight, Distance, Star.
+- Dec 5, 2026: Inside each section, planets are now sorted by the tab's own value (the one in the chip): Size, closest to Earth's size first; Sunlight, least to most; Distance, nearest first; Star, closest to the Sun's temperature first. Ties go nearest first. Section order already followed the same rule.

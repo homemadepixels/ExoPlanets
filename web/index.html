@@ -811,20 +811,26 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     }
     const all = similarMatches(pl);
     const nearest = all.reduce((a, m) => (m.ly != null && (!a || m.ly < a.ly) ? m : a), null);
+    // Inside each section, planets are sorted by the value the tab is about (the one in the chip).
+    // Ties, and planets missing that value, fall back to nearest first.
     const byDist = (a, b) => (a.ly ?? Infinity) - (b.ly ?? Infinity);
+    const by = key => (a, b) => (key(a) ?? Infinity) - (key(b) ?? Infinity) || byDist(a, b);
+    const bySize = by(m => Math.abs(round2(m.size) - 1));                                   // closest to Earth's size first
+    const bySun = by(m => m.sun);                                                            // least to most sunlight
+    const byStar = by(m => m.temp ? Math.abs(round2(m.temp / SUN_TEMP_K) - 1) : null);       // closest to the Sun's temp first
     const section = (i, head, rows) => `<section aria-labelledby="slg${i}"><div class="sl-head">${head}<span class="n">${rows.length}</span></div>
         <div>${rows.map(m => listRow(m, m === nearest)).join('')}</div></section>`;
     let html = '';
     if (slTab === 'Star') {
       STAR_GROUPS.forEach((g, i) => {
-        const rows = all.filter(m => g.test(m.type)).sort(byDist);
+        const rows = all.filter(m => g.test(m.type)).sort(byStar);
         if (rows.length) html += section(i, `<span class="ic sl-head-ic">${starIconColored(g.color)}</span><h3 id="slg${i}">${esc(g.title)}</h3>`, rows);
       });
       panel.innerHTML = html; return;
     }
     if (slTab === 'Sunlight') {
       SUN_GROUPS.forEach((g, i) => {
-        const rows = all.filter(m => g.test(m.sun)).sort(byDist);
+        const rows = all.filter(m => g.test(m.sun)).sort(bySun);
         if (rows.length) html += section(i, `<span class="ic sl-head-ic">${sunIconColored(g.color)}</span><h3 id="slg${i}">${esc(g.title)}</h3>`, rows);
       });
       panel.innerHTML = html; return;
@@ -840,7 +846,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const off = m => Math.max(Math.abs(m.size - 1), Math.abs(m.mass - 1));
     SIM_GROUPS.forEach((g, i) => {
       const min = i ? SIM_GROUPS[i - 1].max : -1;
-      const rows = all.filter(m => off(m) > min && off(m) <= g.max).sort(byDist);
+      const rows = all.filter(m => off(m) > min && off(m) <= g.max).sort(bySize);
       if (rows.length) html += section(i, `<span class="sl-range">${g.range}</span><h3 id="slg${i}">${esc(g.title(pl.name))}</h3>`, rows);
     });
     panel.innerHTML = html;
