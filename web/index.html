@@ -128,7 +128,7 @@
   .sp-count { margin: 28px 0 0; font-size: var(--text-md); line-height: var(--lh-md); font-weight: 500; color: var(--text); }
   .sp-body { margin: 16px 0 0; color: var(--muted); font-size: var(--text-sm); line-height: 24px; }
   /* Similar planets list, from the Figma Make version (Untitled UI dark). Four tabs (Size,
-     Distance, Sunlight, Star) group the matching exoplanets. Colors the kit did not include are
+     Sunlight, Distance, Star) group the matching exoplanets. Colors the kit did not include are
      Untitled UI dark-mode values: --sl-highlight is fg-quaternary (chips and the active tab),
      --sl-warm is text-brand-secondary, --sl-cool is utility-blue-500. */
   #pane-similar { --sl-section: #141414; --sl-highlight: #525252; --sl-avatar: #262626; --sl-divider: #262626;
@@ -299,8 +299,8 @@
       <div class="sl" id="spList">
         <div class="sl-tabs" role="tablist" aria-label="Group similar planets by">
           <button role="tab" id="slTab-size" aria-controls="slPanel" aria-selected="true" tabindex="0">Size</button>
-          <button role="tab" id="slTab-distance" aria-controls="slPanel" aria-selected="false" tabindex="-1">Distance</button>
           <button role="tab" id="slTab-sunlight" aria-controls="slPanel" aria-selected="false" tabindex="-1">Sunlight</button>
+          <button role="tab" id="slTab-distance" aria-controls="slPanel" aria-selected="false" tabindex="-1">Distance</button>
           <button role="tab" id="slTab-star" aria-controls="slPanel" aria-selected="false" tabindex="-1">Star</button>
         </div>
         <div class="sl-panel" id="slPanel" role="tabpanel" aria-labelledby="slTab-size"></div>
