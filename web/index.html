@@ -735,11 +735,11 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   }
   // ---------- Similar planets list (under the paragraph) ----------
   // Four tabs group the exoplanets that match the picked planet (within 10% of its size and mass).
-  // Size is on by default. So far Venus, Earth and Mars have lists; the other planets show
+  // Size is on by default. So far Venus, Earth, Mars, Jupiter and Saturn have lists; the other planets show
   // "coming soon" until their lists are designed.
   const SUN_TEMP_K = 5772;                                  // our Sun's surface temperature
   const ALL_TABS = ['Size', 'Sunlight', 'Distance', 'Star'];
-  const LIST_READY = { Venus: ALL_TABS, Earth: ALL_TABS, Mars: ALL_TABS };
+  const LIST_READY = { Venus: ALL_TABS, Earth: ALL_TABS, Mars: ALL_TABS, Jupiter: ALL_TABS, Saturn: ALL_TABS };
   // How much sunlight each solar system planet gets, compared to Earth. Each list shows sunlight
   // compared to the picked planet, so Venus's list divides by 1.91 ("2× sunlight" = twice Venus's).
   const SOLAR_SUNLIGHT = { Mercury: 6.67, Venus: 1.91, Earth: 1, Mars: 0.431, Jupiter: 0.037, Saturn: 0.011, Uranus: 0.0027, Neptune: 0.0011 };
