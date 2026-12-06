@@ -12,7 +12,7 @@ An interactive 3D map of every known planet outside our solar system (exoplanets
 
 - **Data:** NASA Exoplanet Archive, 6,065 planets on the map. All numbers compare to Earth or the Sun (for example "2.1× Earth"), so non-scientists can read them.
 - **Main device:** iPhone in portrait. It also works on desktop browsers with a mouse.
-- **Look today:** dark theme. Near-black space background, a translucent dark sheet, white and light-gray text, and a pale violet accent (`#C9B8FF`) on slider fills and selected states.
+- **Look today:** dark theme, moving to Untitled UI's dark styles one area at a time (the Planet filter sliders, the main tabs and the Similar planets list have already moved). Near-black space background, a dark sheet, white and light-gray text, and purple (`#7F56D9`) slider fills.
 
 ---
 
@@ -24,7 +24,7 @@ The app is one screen with layers stacked on top of each other:
 |---|---|---|
 | Map | Full screen, behind everything | The 3D galaxy map |
 | Map overlay | Drawn on the map | Sun marker, selection rings, scale bar |
-| Map controls | Top right, 16 px from the top and right edges | A column of 5 round buttons |
+| Map controls | Top right, 16 px from the top and right edges | One button: Display (◐) |
 | Bottom sheet | Bottom of the screen, full width on phone (up to 720 px wide and centered on desktop) | Title, tabs and all the filtering UI |
 | Planet card | Top of the screen (top right on desktop) | Details for one tapped planet |
 | Display panel | Top of the screen (top left on desktop) | Visual tuning settings |
@@ -37,9 +37,10 @@ The app is one screen with layers stacked on top of each other:
 
 ### What's on it
 - **Galaxy image:** a flat picture of the Milky Way lying in the map's "floor." A sharper close-up image of the area around the Sun fades in when you zoom in.
-- **Planets:** one dot per planet. Dots are colored by distance from the Sun along a three-color gradient: blue `#4D8DFF` at the Sun, pink `#E05CC8` at 1,735 light-years, gold `#FFC23D` at 6,310 light-years and beyond. Dots have a thin dark outline. Dots can also be drawn as small shaded spheres (a setting in the Display panel).
+- **Planets:** one dot per planet. By default, dots are colored by planet size along a three-color gradient: blue `#4D8DFF` at Earth's size, pink `#E05CC8` at Neptune's (3.9× Earth) and gold `#FFC23D` at Jupiter's (11.2×) and above. The Display panel can switch the colors to distance from the Sun instead (blue at the Sun, pink at 1,735 light-years, gold at 6,310 light-years and beyond). Dots have a thin dark outline. Dots can also be drawn as small shaded spheres (a setting in the Display panel).
 - **Height lines and rings:** when the map is tilted, each star gets a thin vertical line (gold `#FFD35C`) dropping from its planets to the galaxy floor, and a small flat ring (pale yellow `#FFF3A8`) where the line meets the floor. These show how far above or below the galaxy's plane each star sits. They fade in as you tilt, and are hidden when the map is viewed straight down.
 - **Depth fading:** planets farther from the camera are smaller, darker and more see-through, so the 3D depth reads clearly. An optional blur ("depth of field") softens planets away from the center of the view.
+  - **Known problem:** the fade compares the planets on screen to each other. The nearest is fully solid, and the farthest is fully see-through (0%) and shrunk to 0.2× size, however small the real difference in distance. So whenever 2 or more planets are on screen, one is invisible. This makes Earth's 58 matches hard to see, and a planet tapped in the Similar planets list can vanish inside its own selection ring. Proposed fix (not built yet): always draw the selected planet solid, base the fade on real distance so small depth differences barely fade, and possibly keep some opacity at full fade.
 - **Sun marker:** a small white ring with a dot in the middle and the label "Sun," drawn on top of the map.
 - **Scale bar:** bottom right, 16 px from the right edge and just above the sheet. A white bracket with a label like "100 light-years," always a round number (1, 2 or 5 × a power of ten) and 60–150 px long. When the map is tilted the label adds "(at center)." It moves up and down with the sheet.
 
@@ -49,7 +50,7 @@ The app is one screen with layers stacked on top of each other:
 | Move around | Drag with one finger | Left-drag |
 | Zoom | Pinch (zooms toward the fingers) | Scroll wheel (zooms toward the pointer) |
 | Rotate and tilt | Two-finger twist and drag | Right-drag |
-| Select a planet | Tap a dot | Click a dot |
+| Select a planet | Tap a dot, or tap it in a Similar planets list | Click a dot |
 | See a planet's name | — | Hover over a dot |
 
 - Tilt goes from straight down (2D) to 85° (almost side-on).
@@ -57,23 +58,19 @@ The app is one screen with layers stacked on top of each other:
 - The view centers on whatever is in the middle of the open map area above the sheet. When the sheet moves, the map slides with it so the same point stays centered (see section 5).
 
 ### Starting view
-The app opens looking straight down at the whole galaxy, with the sheet at its lowest height.
+The app opens tilted 45° over the whole galaxy (a 3D view, so height lines show), with the sheet at its lowest height. There is no button to switch to a flat, straight-down view; people tilt with two fingers.
 
 ---
 
 ## 4. Map controls (right edge)
 
-A vertical stack of five 40 px buttons (rounded squares), top right, 16 px from the top and right edges of the screen, 6 px apart. The planet card and, on phones, the Display panel stop 68 px short of the right edge so they never cover these buttons.
+One 40 px button (rounded square), top right, 16 px from the top and right edges of the screen. The planet card and, on phones, the Display panel stop 68 px short of the right edge so they never cover it.
 
 | Button | Label today | What it does |
 |---|---|---|
-| Compass | Arrow icon (red tip, gray tail) | The arrow always points toward the galaxy's center. Tap to turn the map so the galaxy's center is "up." |
-| Zoom in | `+` | Zooms in 2× toward the center |
-| Zoom out | `−` | Zooms out 2× |
-| Tilt | `3D` / `2D` | Shows "3D" when looking straight down: tap to tilt to 45°. Shows "2D" when tilted: tap to look straight down. |
-| Display | `◐` | Opens and closes the Display panel (section 8) |
+| Display | `◐` | Opens and closes the Display panel (section 11) |
 
-All camera moves from buttons animate smoothly (0.4–0.9 seconds).
+The compass, zoom in (`+`), zoom out (`−`) and 2D/3D buttons were removed. Zooming, turning and tilting are done with gestures only.
 
 ---
 
@@ -85,8 +82,9 @@ The main UI. A panel anchored to the bottom of the screen with rounded top corne
 1. **Drag handle:** a short horizontal pill centered at the top.
 2. **Title row** (always visible):
    - Left: **"Exoplanets of the Milky Way"** (page title)
-   - Right: the live count, for example **"6,065 planets shown"** (the number is bold). It reads "1 planet shown" for one.
-3. **Tabs** (a segmented control): **Planet Filter** | **Search** | **Similar Planets**. Planet Filter is selected at start.
+   - Right: the live count, for example **"6,065 planets shown"** (the number is bold). It reads "1 planet shown" for one. The number changes instantly (no counting animation).
+3. **Tabs:** **Planet filter** | **Search** | **Similar planets**, in sentence case. Planet filter is selected at start.
+   - **Look (from the Figma Make file):** an underline tab bar. A 1 px gray line (`#292929`) runs under all three tabs. Labels are 14 px semibold. The selected tab has white text and a 2 px white underline; the others have gray text (`#A3A3A3`) that turns white on hover (desktop). Tabs share the width equally.
 4. **Tab content:** scrolls inside the sheet. Everything from the tabs down scrolls; the handle and title row stay put.
 
 ### Heights
@@ -106,14 +104,14 @@ The sheet rests at three heights:
 
 ---
 
-## 6. Tab 1: Planet Filter
+## 6. Tab 1: Planet filter
 
 Seven range sliders, then a summary, then three buttons.
 
 ### Range sliders
 Each slider has two handles (a minimum and a maximum). Planets outside the range are hidden from the map immediately.
 
-**Look (from the Figma Make Planet Filter file, Untitled UI dark theme):** name 16 px semibold #FAFAFA (dimmed to #B2B2B2 at full range), range and hint 14 px #A3A3A3, 44 px slider row, 6 px #262626 track with a #7F56D9 fill, 24 px white handles with a 2 px #B692F6 ring and a focus ring in the same color, 24 px between sliders.
+**Look (from the Figma Make Planet filter file, Untitled UI dark theme):** name 16 px semibold #FAFAFA (dimmed to #B2B2B2 at full range), range and hint 14 px #A3A3A3, 44 px slider row, 6 px #262626 track with a #7F56D9 fill, 24 px white handles with a 2 px #B692F6 ring and a focus ring in the same color, 24 px between sliders.
 
 **Anatomy of one slider:**
 - **Top row:** the slider's name on the left (for example "Planet size"), and the current range on the right in smaller, muted text (for example "0.5 – 2× Earth").
@@ -155,7 +153,7 @@ Small, muted text:
 Three buttons in a row (wrapping on narrow screens):
 - **Zoom to shown planets:** flies the map to fit all planets currently shown.
 - **Reset sliders:** returns every slider to its full range.
-- **Reset view:** flies back to the starting view (whole galaxy, straight down, galaxy center up).
+- **Reset view:** flies back to the starting view (whole galaxy, tilted 45°, galaxy center up).
 
 ---
 
@@ -165,18 +163,20 @@ Three buttons in a row (wrapping on narrow screens):
 
 ---
 
-## 8. Tab 3: Similar Planets
+## 8. Tab 3: Similar planets
 
-Compares one solar system planet with every exoplanet, and filters the map to the exoplanets that match it.
+Compares one solar system planet with every exoplanet, filters the map to the exoplanets that match it, and lists those matches.
+
+**What counts as a match:** within 10% of the solar system planet's size **and** within 10% of its weight (mass).
 
 ### Structure (top to bottom)
 1. **Planet carousel:** a horizontal, swipeable row of the eight solar system planets in order from the Sun: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.
-   - The current planet is a large circle centered on screen, 34.5% of the sheet's width.
-   - The previous and next planets peek in at the left and right edges (14% of each visible).
-   - **Placeholder:** every planet is a plain gray circle today. The current one is lighter gray (white at 50%) and the neighbors darker (white at 14%). These should become real planet artwork or illustrations.
+   - The current planet is large and centered, 34.5% of the sheet's width. Each planet is real artwork with its own soft glow, cut out from a black background.
+   - The previous and next planets peek in at the left and right edges, at 40% opacity.
+   - **Placeholder:** Saturn has no artwork yet and shows as a plain gray circle.
    - Snaps to one planet at a time. Starts on **Earth**.
 2. **Planet name:** large, centered title (for example "Mars").
-3. **Chart header row:** "Every exoplanet by size and mass" on the left, "smaller → bigger" on the right (smaller, muted).
+3. **Chart header row:** "Every exoplanet by size & mass" on one line on the left, "smaller → bigger" on the right (smaller, muted).
 4. **Chart:** a short, wide scatter plot with rounded corners, about 4 times wider than it is tall.
    - Every exoplanet with a size and a mass is a small dot. Size runs left (small) to right (big), and mass runs bottom (light) to top (heavy). Both axes use the same full range for every planet.
    - Tiny label in the top-left corner: "↑ heavier"
@@ -186,21 +186,61 @@ Compares one solar system planet with every exoplanet, and filters the map to th
    - A small white ring marks the current solar system planet's own position.
 5. **Position label:** the planet's name in blue, centered under its size band (for example "Mars" under the band). It stays inside the chart's edges at the extremes.
 6. **Match count:** for example "1 planet within 10% of Mars's size and mass"
-7. **Body text: placeholder.** A paragraph of lorem ipsum, to be replaced with real copy later.
+7. **Body text:** one paragraph per planet, written in a warm, wondering voice (in the spirit of Carl Sagan and Neil deGrasse Tyson). Each opens differently and mentions the real match count and a notable match.
+8. **Match list:** four tabs and a grouped list of the matching planets (details below).
+
+### Match list
+
+**Tabs:** **Size** | **Sunlight** | **Distance** | **Star**, in that order. Size is selected when you arrive. The tab bar is a dark gray pill (`#141414`, 4 px padding, 8 px corners) holding four equal 44 px buttons, 14 px semibold. The selected tab has a gray background (`#525252`) and white text; the others have gray text. Arrow keys move between tabs. Switching tabs never moves the page up or down: the list keeps at least its previous height until you pick another planet.
+
+**Each tab splits the matches into sections.** Each section has a header (dark gray bar `#141414`, 8 px corners, 10 × 12 px padding, 14 px semibold white text, the count on the right in gray).
+
+| Tab | Sections, in order | Header style |
+|---|---|---|
+| Size | 98–100% Nearly identical to [planet] · 95–97% Very close to [planet] · 90–94% Close to [planet] | Percentage, then title. Based on size alone, using the rounded size shown in the row (1.02× counts as 98%) |
+| Sunlight | Cooler than [planet] (under 0.5×) · Similar to [planet] (0.5–2×) · Hotter than [planet] (2–10×) · Much hotter than [planet] (10× or more) · Sunlight unknown | A colored sun icon, then title |
+| Distance | Nearby · within 50 ly · Our region · 50 to 500 ly · Far · 500 to 2,000 ly · Very far · 2,000+ ly | Title only |
+| Star | Sun-like stars (G) · White-yellow stars (F) · Orange dwarfs (K) · Red dwarfs (M) · Other or unknown stars | A colored ring icon, then title. Ordered from most to least like the Sun |
+
+Empty sections are left out.
+
+**Each planet row** (20 px padding top and bottom, a 1 px divider below):
+- **Left:** an 80 px circle (`#262626`). **Placeholder** for planet artwork.
+- **Name:** 16 px semibold white. An optional small badge sits next to it (see below).
+- **Two detail lines,** 14 px, 12 px apart, no dot separators:
+  - Line 1: size ("1.01× size") and sunlight (sun icon + "5.4× sunlight")
+  - Line 2: distance ("217 ly") and star temperature (ring icon + "0.58× Sun's temp")
+- **The detail the tab is about gets a gray rounded chip** (`#525252`, semibold) behind it: size on Size, sunlight on Sunlight, distance on Distance, Sun's temp on Star.
+- Every row fits on two detail lines on a 375 px wide phone. Weight is not shown, because 49 of Earth's 58 weights are estimated from size.
+
+**What the numbers compare to:**
+- **Size and sunlight compare to the picked planet.** On Venus, "1.01× size" means 1.01 times Venus's size, and "0.5× sunlight" means half the sunlight Venus gets.
+- **Star temperature compares to the Sun** (5,772 K), the same on every planet.
+- **Distance** is light-years from us.
+
+**Icon colors** (the same on all four tabs, so a row's icons don't change color between tabs):
+- Sun icon, by sunlight compared to the picked planet: blue `#378ADD` cooler, yellow `#EF9F27` similar, amber `#BA7517` hotter, red `#E24B4A` much hotter, gray `#B4B2A9` unknown.
+- Ring icon, by star type: yellow `#EF9F27` Sun-like, gray `#B4B2A9` white-yellow, amber `#BA7517` orange dwarf, red-orange `#D85A30` red dwarf, dark gray `#737373` other.
+
+**Sort order inside each section:** by the tab's own value. Size: closest to the picked planet's size first. Sunlight: least to most. Distance: nearest first. Star: closest to the Sun's temperature first. Ties go to the nearer planet.
+
+**Badge:** one planet per tab gets a small gray badge (12 px semibold, full rounded corners): **"Closest to us"** on the Distance tab (the nearest match) and **"Closest match"** on the other three (the closest size, sunlight or star temperature to the picked planet; sunlight is compared as a ratio, so 0.5× and 2× count as equally far).
+
+**Tap a planet to see it on the map:** tapping a row zooms the map to that planet, the same way the map zooms to Mars's single match. The planet gets the map's white selection ring. The row turns gray (`#1F1F1F`, 8 px corners) with a white ring around its circle. Tap the same row again to zoom back out to all the matches. Scrolling the list never counts as a tap. The pick stays when switching list tabs and clears when you pick another solar system planet. Rows work with the keyboard too (Enter or Space).
 
 ### Behavior
-- **Moving between planets:** swipe the carousel, swipe sideways on the title, chart or text, tap a peeking neighbor, or use the left and right arrow keys.
-- **The centered planet always filters the map.** Opening the tab or landing on a planet sets the Planet Filter tab's Planet size and Planet mass sliders to ±10% of that planet. Every other slider opens fully. The sheet's "planets shown" count updates to match the chart's count.
+- **Moving between planets:** swipe the carousel, tap a peeking neighbor, or use the left and right arrow keys. Swiping sideways on the title, chart, text or list does **not** change the planet; only the carousel does.
+- **The centered planet always filters the map.** Opening the tab or landing on a planet sets the Planet filter tab's Planet size and Planet mass sliders to ±10% of that planet. Every other slider opens fully. The sheet's "planets shown" count updates to match the chart's count.
 - After a pick, the map glides (ease in, ease out, 1.2 seconds) to frame all the matching planets, keeping the current tilt and heading. With no matches (Mercury) it stays put.
 - **Filter motion (all tabs):** when a filter changes, dots that stop matching fade out and shrink over about 0.2 s instead of vanishing, and dots that start matching appear instantly. Height lines and rings still switch instantly. With the system "reduce motion" setting on, dots change instantly.
-- Moving any slider by hand on the Planet Filter tab clears this link. Returning to Similar Planets applies the centered planet again.
+- Moving any slider by hand on the Planet filter tab clears this link. Returning to Similar planets applies the centered planet again.
 
 ### Match counts per planet (current data)
 | Mercury | Venus | Earth | Mars | Jupiter | Saturn | Uranus | Neptune |
 |---|---|---|---|---|---|---|---|
 | 0 | 31 | 58 | 1 | 21 | 8 | 118 | 52 |
 
-Zero is a normal result (Mercury), so the design needs a good "0 planets" state for both the chart and the map.
+Zero is a normal result (Mercury), so the design needs a good "0 planets" state for the chart, the list and the map. Today Mercury's list area just says "This list is coming soon."
 
 ---
 
@@ -284,28 +324,28 @@ Each slider has a name and value on one row, then the slider, then a short muted
 
 - **Loading:** "Loading map…" centered over a black screen.
 - **Sheet:** lowest, middle and highest heights, and mid-drag.
-- **Tabs:** each of the three selected, including the empty Search tab.
+- **Tabs:** each of the three main tabs selected, including the empty Search tab; each of the four list tabs (Size, Sunlight, Distance, Star) selected.
 - **Sliders:** off (full range, dimmed), active (part of the range), a handle at the right end ("+"), handles meeting.
 - **Counts:** many planets, one planet, zero planets.
-- **Similar Planets:** a planet with many matches (Uranus, 118), one match (Mars), and zero matches (Mercury). The first (Mercury) and last (Neptune) planets have a neighbor peeking on only one side.
+- **Similar planets:** a planet with many matches (Uranus, 118), one match (Mars), and zero matches (Mercury). The first (Mercury) and last (Neptune) planets have a neighbor peeking on only one side. List rows with and without a badge, a tapped (selected) row, and rows with "Unknown" sunlight.
 - **Map:** straight down (no height lines) and tilted (height lines and rings showing). A planet selected (white ring plus card), and hovered (desktop).
 - **Planet card:** with all values, with "Not measured" and estimated notes, and with other planets around the same star.
-- **Map controls:** Tilt button reading "3D" and reading "2D." Compass arrow at an angle.
 
 ---
 
 ## 14. Placeholders and open items
 
 - **Search tab:** no UI yet.
-- **Similar Planets:** gray circles stand in for planet artwork, and the lorem ipsum paragraph stands in for real copy.
-- **Map control icons:** the `+`, `−`, `3D`/`2D` and `◐` labels are text characters standing in for proper icons.
+- **Similar planets:** Saturn has no carousel artwork yet (gray circle). The 80 px circles in the match list are plain gray and stand in for planet artwork. Mercury's list area says "This list is coming soon."
+- **Map control icon:** the `◐` label is a text character standing in for a proper icon.
+- **Depth fading:** fix the problem described in section 3 so tapped and on-screen planets stay solid.
 - **Display panel:** currently a developer tool. It may later be trimmed or hidden from regular users.
 
 ---
 
 ## 15. Accessibility notes to keep
 
-- The tabs, sheet handle, sliders, carousel and gradient markers all work with the keyboard and have screen-reader labels.
+- The tabs (main and list), sheet handle, sliders, carousel, list rows and gradient markers all work with the keyboard and have screen-reader labels. List rows are buttons labeled "[planet], show on map" and announce whether they're selected.
 - The sheet respects "reduce motion" (no sliding animation).
 - Touch targets on phones are larger than they look: sliders respond across their whole row, and gradient markers have extra tap area.
 - Text on the map (Sun label, scale bar) has a dark outline so it reads over the bright galaxy image.
