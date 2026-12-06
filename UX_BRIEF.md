@@ -199,3 +199,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 5, 2026: Tap-to-zoom now works in every planet's list (Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune). Mercury still has no list.
 - Dec 5, 2026: Updated Exo_UX_WriteUp.md to match the app as built (map controls, starting view, main tabs, the Similar planets match list and tap-to-zoom), and noted the depth-fade problem and its proposed fix.
 - Dec 5, 2026: First exoplanet thumbnails (test): Marcus's art for 5 of Earth's matches, shrunk to half size with their glow, shown in the list rows. The thumbnail circle is now 56 px (was 80 px) for every row; rows without art keep the gray circle.
+- Dec 5, 2026: Added 10 more exoplanet thumbnails (15 of Earth's 58 now have art, the first 15 on its Size tab). New script scripts/exo_thumbs.py shrinks new art and updates the app's list.
