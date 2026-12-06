@@ -156,7 +156,11 @@
   .sl-row[aria-pressed="true"] { background: #1f1f1f; }
   .sl-row[aria-pressed="true"] .sl-av { box-shadow: 0 0 0 2px var(--text); }
   .sl-row[role="button"]:focus-visible { outline: 2px solid var(--label-accent); outline-offset: -2px; }
-  .sl-av { flex: none; width: 80px; height: 80px; border-radius: 50%; background: var(--sl-avatar); }
+  .sl-av { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--sl-avatar); }
+  /* Planet art: a 128 px image (2× for sharp phones) shown at 64 px, so the 56 px planet fills the
+     circle and its 4 px glow spills just past the edge */
+  .sl-av.art { position: relative; background: none; }
+  .sl-av.art::before { content: ''; position: absolute; inset: -4px; background: var(--art) center / contain no-repeat; pointer-events: none; }
   .sl-info { flex: 1; min-width: 0; }
   .sl-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .sl-name b { font-size: var(--text-md); line-height: var(--lh-md); font-weight: 600; color: var(--text); }
@@ -747,6 +751,11 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const SUN_TEMP_K = 5772;                                  // our Sun's surface temperature
   const ALL_TABS = ['Size', 'Sunlight', 'Distance', 'Star'];
   const LIST_READY = { Venus: ALL_TABS, Earth: ALL_TABS, Mars: ALL_TABS, Jupiter: ALL_TABS, Saturn: ALL_TABS, Uranus: ALL_TABS, Neptune: ALL_TABS };
+  // Exoplanet thumbnails in web/images/exoplanets/, named after the planet: lowercase, apostrophes
+  // dropped, everything else that isn't a letter or number turned into a dash. Add a name here when
+  // its <name>_128.webp is added; other rows keep the plain gray circle.
+  const EXO_THUMBS = new Set(['epic-201833600-c', 'epic-206215704-b', 'k2-239-c', 'kepler-1800-b', 'toi-2267-b']);
+  const thumbSlug = n => n.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   // Tapping a planet in any list zooms the map to it, the way Mars's one match fills the view.
   // The tapped row stays marked and the planet gets the map's white selection ring. Tapping it
   // again zooms back out to all the matches. A finger that scrolls the list never counts as a tap:
@@ -831,7 +840,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   function listRow(m, closest) {
     const sunText = m.sun == null ? 'Unknown' : fmtSun(m.sun);
     const temp = m.temp ? `${round2(m.temp / SUN_TEMP_K).toFixed(2)}× Sun's temp` : 'Star temp unknown';
-    return `<article class="sl-row" role="button" tabindex="0" data-name="${esc(m.name)}" aria-pressed="${m.name === slPicked}" aria-label="${esc(m.name)}, show on map"><div class="sl-av" role="img" aria-label="${esc(m.name)}"></div><div class="sl-info">
+    return `<article class="sl-row" role="button" tabindex="0" data-name="${esc(m.name)}" aria-pressed="${m.name === slPicked}" aria-label="${esc(m.name)}, show on map"><div class="sl-av${EXO_THUMBS.has(thumbSlug(m.name)) ? ' art" style="--art:url(\'images/exoplanets/' + thumbSlug(m.name) + '_128.webp\')' : ''}" role="img" aria-label="${esc(m.name)}"></div><div class="sl-info">
       <div class="sl-name"><b>${esc(m.name)}</b>${closest ? `<span class="sl-badge">${slTab === 'Distance' ? 'Closest to us' : 'Closest match'}</span>` : ''}</div>
       <div class="sl-line"><span${slTab === 'Size' ? ' class="sl-chip"' : ''}>${trimNum(m.size)}× size</span><span class="ic">${sunIconColored(sunColor(m.sun))}<span${slTab === 'Sunlight' ? ' class="sl-chip"' : ''}>${sunText}</span></span></div>
       <div class="sl-line"><span${slTab === 'Distance' ? ' class="sl-chip"' : ''}>${m.ly != null ? fmtLy(m.ly) : 'Distance unknown'}</span><span class="ic">${starIconColored(STAR_GROUPS.find(g => g.test(m.type)).color)}<span${slTab === 'Star' ? ' class="sl-chip"' : ''}>${temp}</span></span></div>

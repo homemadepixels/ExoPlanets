@@ -205,7 +205,7 @@ Compares one solar system planet with every exoplanet, filters the map to the ex
 Empty sections are left out.
 
 **Each planet row** (20 px padding top and bottom, a 1 px divider below):
-- **Left:** an 80 px circle (`#262626`). **Placeholder** for planet artwork.
+- **Left:** a 56 px planet thumbnail. Planets with artwork show their picture (from `web/images/exoplanets/`), with a soft glow spilling about 4 px past the circle. Planets without artwork yet show a plain gray circle (`#262626`). Five of Earth's matches have art so far: TOI-2267 b, K2-239 c, EPIC 206215704 b, EPIC 201833600 c and Kepler-1800 b.
 - **Name:** 16 px semibold white. An optional small badge sits next to it (see below).
 - **Two detail lines,** 14 px, 12 px apart, no dot separators:
   - Line 1: size ("1.01× size") and sunlight (sun icon + "5.4× sunlight")
@@ -226,7 +226,7 @@ Empty sections are left out.
 
 **Badge:** one planet per tab gets a small gray badge (12 px semibold, full rounded corners): **"Closest to us"** on the Distance tab (the nearest match) and **"Closest match"** on the other three (the closest size, sunlight or star temperature to the picked planet; sunlight is compared as a ratio, so 0.5× and 2× count as equally far).
 
-**Tap a planet to see it on the map:** tapping a row zooms the map to that planet, the same way the map zooms to Mars's single match. The planet gets the map's white selection ring. The row turns gray (`#1F1F1F`, 8 px corners) with a white ring around its circle. Tap the same row again to zoom back out to all the matches. Scrolling the list never counts as a tap. The pick stays when switching list tabs and clears when you pick another solar system planet. Rows work with the keyboard too (Enter or Space).
+**Tap a planet to see it on the map:** tapping a row zooms the map to that planet, the same way the map zooms to Mars's single match. The planet gets the map's white selection ring. The row turns gray (`#1F1F1F`, 8 px corners) with a white ring around its thumbnail. Tap the same row again to zoom back out to all the matches. Scrolling the list never counts as a tap. The pick stays when switching list tabs and clears when you pick another solar system planet. Rows work with the keyboard too (Enter or Space).
 
 ### Behavior
 - **Moving between planets:** swipe the carousel, tap a peeking neighbor, or use the left and right arrow keys. Swiping sideways on the title, chart, text or list does **not** change the planet; only the carousel does.
@@ -336,7 +336,7 @@ Each slider has a name and value on one row, then the slider, then a short muted
 ## 14. Placeholders and open items
 
 - **Search tab:** no UI yet.
-- **Similar planets:** Saturn has no carousel artwork yet (gray circle). The 80 px circles in the match list are plain gray and stand in for planet artwork. Mercury's list area says "This list is coming soon."
+- **Similar planets:** Saturn has no carousel artwork yet (gray circle). Most planets in the match list still show a plain gray circle in place of artwork (5 have art so far). Mercury's list area says "This list is coming soon."
 - **Map control icon:** the `◐` label is a text character standing in for a proper icon.
 - **Depth fading:** fix the problem described in section 3 so tapped and on-screen planets stay solid.
 - **Display panel:** currently a developer tool. It may later be trimmed or hidden from regular users.

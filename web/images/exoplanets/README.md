@@ -15,6 +15,6 @@ Name each file after the planet, all lowercase, with spaces and other symbols tu
 
 ## Size and format
 
-- Square, at least 240 × 240 px (three times the 80 px circle, so it stays sharp on iPhone).
-- PNG, JPG or WebP all work. A transparent or black background is fine.
-- Larger originals are fine too. They get resized and converted to WebP before they go into the app, the same way the solar system planet art in `../planets/` was.
+- **Source art (your files):** 256 × 256 px PNG with a transparent background. The planet is a 224 px circle in the middle, with up to 16 px of glow around it.
+- **App files (made from the source):** `<name>_128.webp`, shrunk to 128 × 128 px (planet 112 px, glow 8 px). The app shows them at half that size on screen, so the planet fills the 56 px circle and stays sharp on iPhone.
+- After adding a new planet's art, add its name to `EXO_THUMBS` in `web/index.html` so its row shows the picture instead of the gray circle.
