@@ -41,6 +41,7 @@
     background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 12px;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   #depthPanel[hidden] { display: none; }
+  #spotBox.off { opacity: 0.45; }
   .dp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
   .dp-head button { background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; }
   .dp-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-weight: 600; }
@@ -335,7 +336,23 @@
   <div class="dp-hint" id="gradHint"></div>
   <div id="colorRows"></div>
   <div class="dp-hint">Planets blend from the start color to the middle color to the end color, positioned with the gradient bar above. Pick a color, type a hex value, or set red, green and blue (0–255)</div>
-  <div class="dp-row" style="margin-top:0"><span>Depth cueing</span></div>
+  <div class="dp-row" style="margin-top:0"><span>Spotlight fade (trial)</span></div>
+  <label class="dp-check"><input type="checkbox" id="spotOn"> On: fade dots by how far they are from the middle of the view</label>
+  <div id="spotBox">
+  <div class="dp-row"><span>Solid zone</span><output id="spotInV"></output></div>
+  <input type="range" id="spotIn" min="0" max="140" step="1">
+  <div class="dp-row"><span>Fade edge</span><output id="spotOutV"></output></div>
+  <input type="range" id="spotOut" min="5" max="150" step="1">
+  <div class="dp-hint">Distance from the middle of the view (or the selected planet), as a % of the open map area's shorter side. Dots are solid inside the solid zone and fully faded at the fade edge</div>
+  <div class="dp-row"><span>Faintest dot</span><output id="spotMinV"></output></div>
+  <input type="range" id="spotMin" min="0" max="100" step="1">
+  <div class="dp-row"><span>Dot size in the middle</span><output id="spotSizeInV"></output></div>
+  <input type="range" id="spotSizeIn" min="50" max="300" step="5">
+  <div class="dp-row"><span>Dot size at the fade edge</span><output id="spotSizeOutV"></output></div>
+  <input type="range" id="spotSizeOut" min="10" max="200" step="5">
+  <div class="dp-hint">When on, this replaces the depth fade below (darkening and depth of field still apply). Lines and rings fade with their planet, set by "Lines and rings fade"</div>
+  </div>
+  <div class="dp-row" style="margin-top:16px"><span>Depth cueing</span></div>
   <label class="dp-check"><input type="checkbox" id="dcOn" checked> On</label>
   <label class="dp-check"><input type="checkbox" id="dcPreview"> Preview: show depth as colors (yellow = near, blue = far)</label>
   <div class="dp-row"><span>Measure depth from</span></div>
@@ -410,13 +427,18 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
                            dof: false, dofSharp: 0.15, dofBlur: 0.5,
                            dotColor: '#4D8DFF', dotColorMid: '#E05CC8', dotColorFar: '#FFC23D', gradStops: [0, 1735, 6310],   // stops in light-years
                            colorBy: 'size', gradStopsSize: [1, 3.9, 11.2], sizeDots: false,   // sizeDots: in Planet size mode, also scale the dots (trial feature)   // size stops in × Earth: Earth, Neptune, Jupiter
-                           rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFD35C', ringColor: '#FFF3A8' };
+                           rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFD35C', ringColor: '#FFF3A8',
+                           // Spotlight fade (trial): fades dots by how far they sit from the middle of the view on
+                           // screen, not by depth. Sizes are % of the open map area's shorter side.
+                           spot: false, spotIn: 0.3, spotOut: 0.7, spotMin: 0.15, spotSizeIn: 1.5, spotSizeOut: 0.4 };
   const depth = { ...DEPTH_DEFAULTS };
   // Shared by the dots, lines and rings, so one set of settings drives all three
   const DC = { uNear: { value: 0 }, uFar: { value: 1 }, uDim: { value: depth.strength }, uStart: { value: 0 }, uEnd: { value: 1 },
                uCurve: { value: 1 }, uFog: { value: new THREE.Color(0, 0, 0) }, uPreview: { value: 0 },
                uFarAlpha: { value: 0 }, uNearSize: { value: 1.8 }, uFarSize: { value: 0.2 },
-               uDof: { value: 0 }, uFocus: { value: 1 }, uSharp: { value: 0.15 }, uSym: { value: 0 } };
+               uDof: { value: 0 }, uFocus: { value: 1 }, uSharp: { value: 0.15 }, uSym: { value: 0 },
+               uSpot: { value: 0 }, uSpotC: { value: new THREE.Vector2() }, uSpotRes: { value: new THREE.Vector2(1, 1) }, uSpotW: { value: 1 },
+               uSpotIn: { value: 0.3 }, uSpotOut: { value: 0.7 }, uSpotMin: { value: 0.15 }, uSpotSizeIn: { value: 1.5 }, uSpotSizeOut: { value: 0.4 } };
   const DC_GLSL = `uniform float uNear, uFar, uDim, uStart, uEnd, uCurve, uPreview, uFarAlpha, uNearSize, uFarSize, uSym; uniform vec3 uFog;
     // How see-through: near = solid, far = uFarAlpha, so far things blend into whatever is behind them
     float dcAlpha(float t) { return uPreview > 0.5 ? 1.0 : mix(1.0, uFarAlpha, t); }
@@ -447,7 +469,17 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       float bFar  = clamp((dist - b) / max(uFar - b, minSpan), 0.0, 1.0);
       float x = max(bNear, bFar);
       return x * x * (3.0 - 2.0 * x);
-    }`;
+    }
+    // Spotlight fade: 0 inside the solid zone around the middle of the view (or the selected
+    // planet), easing to 1 at the fade edge. Measured on screen in pixels, as a share of the open
+    // map area's shorter side, so it looks the same at any zoom. Round, not stretched to the screen.
+    uniform float uSpot, uSpotW, uSpotIn, uSpotOut, uSpotMin, uSpotSizeIn, uSpotSizeOut; uniform vec2 uSpotC, uSpotRes;
+    float spotT(vec4 clip) {
+      if (clip.w <= 0.0) return 1.0;
+      vec2 px = (clip.xy / clip.w * 0.5 + 0.5) * uSpotRes;
+      return smoothstep(uSpotIn, max(uSpotOut, uSpotIn + 0.001), length(px - uSpotC) / uSpotW);
+    }
+    float spotAlpha(float t) { return mix(1.0, uSpotMin, t); }`;
 
   // Every planet is drawn in one color, set in the Display panel (depth.dotColor), as are the
   // height line and ring colors. The per-planet rgb below is no longer used for drawing.
@@ -1160,7 +1192,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; attribute float psize; attribute float pvis; uniform float uSize, uGradEnd, uColorBy, uSizeDots; uniform vec3 uColor, uColorMid, uColorFar, uStops; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        float t = dcT(length(mv.xyz));
+        float t = uSpot > 0.5 ? spotT(projectionMatrix * mv) : dcT(length(mv.xyz));
         vBlur = dofBlur(length(mv.xyz)) * uDof;            // uDof also carries the blur amount (0–1)
         // Color by distance from the Sun (which sits at 0,0,0; positions are in light-years): an
         // even blend near color → middle color (halfway) → far color, from the Sun to
@@ -1177,8 +1209,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
         vec3 grad = g <= uStops.y
           ? mix(uColor, uColorMid, clamp((g - uStops.x) / max(uStops.y - uStops.x, 1e-4), 0.0, 1.0))
           : mix(uColorMid, uColorFar, clamp((g - uStops.y) / max(uStops.z - uStops.y, 1e-4), 0.0, 1.0));
-        vRgb = dcApply(grad, t); vA = dcAlpha(t) * pvis;    // pvis: fades a dot in or out when filters change
-        vSize = uSize * mix(uNearSize, uFarSize, t) * mix(0.4, 1.0, pvis);   // near dots bigger, far smaller; fading dots shrink
+        vRgb = dcApply(grad, t); vA = (uSpot > 0.5 ? spotAlpha(t) : dcAlpha(t)) * pvis;    // pvis: fades a dot in or out when filters change
+        vSize = uSize * (uSpot > 0.5 ? mix(uSpotSizeIn, uSpotSizeOut, t) : mix(uNearSize, uFarSize, t)) * mix(0.4, 1.0, pvis);   // near dots bigger, far smaller; fading dots shrink
         // TRIAL "size dots by planet size": in Planet size mode, dots scale from half size at
         // 0.3× Earth to double size at 80× Earth, on the same "times bigger" spacing as the
         // Planet size slider. uSizeDots = 0 turns it off; delete this block to remove it.
@@ -1231,9 +1263,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float dist = length((modelViewMatrix * vec4(foot, 1.0)).xyz);
-        float t = dcT(dist);                                // whole line shaded by its planet's distance
+        float t = uSpot > 0.5 ? spotT(projectionMatrix * modelViewMatrix * vec4(foot, 1.0)) : dcT(dist);   // whole line shaded like its planet
         t *= uUseDC;                                        // how much lines fade (0 = none, 1 = like the dots)
-        vRgb = dcApply(uColor, t); vA = dcAlpha(t);
+        vRgb = dcApply(uColor, t); vA = uSpot > 0.5 ? spotAlpha(t) : dcAlpha(t);
         vA /= 1.0 + 2.0 * dofBlur(dist) * uDof * uUseDC;    // out of focus: dims as much as its planet's dot
         gl_Position = projectionMatrix * mv;
       }`,
@@ -1253,9 +1285,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     vertexShader: `attribute vec3 offset; attribute vec3 top; uniform float uScale, uUseDC; uniform vec3 uColor; varying vec3 vRgb; varying float vA; ${DC_GLSL}
       void main() {
         float dist = length((modelViewMatrix * vec4(top, 1.0)).xyz);
-        float t = dcT(dist);                                // shaded by its planet's distance
+        float t = uSpot > 0.5 ? spotT(projectionMatrix * modelViewMatrix * vec4(top, 1.0)) : dcT(dist);   // shaded like its planet
         t *= uUseDC;                                        // how much rings fade (0 = none, 1 = like the dots)
-        vRgb = dcApply(uColor, t); vA = dcAlpha(t);
+        vRgb = dcApply(uColor, t); vA = uSpot > 0.5 ? spotAlpha(t) : dcAlpha(t);
         vA /= 1.0 + 2.0 * dofBlur(dist) * uDof * uUseDC;    // out of focus: dims as much as its planet's dot
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position * uScale + offset, 1.0);
       }`,
@@ -1398,6 +1430,15 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     if (drawOrder.length) {
       drawOrder.sort((a, b) => camDistances[b] - camDistances[a]);
       pointGeo.index.needsUpdate = true;
+    }
+    // Spotlight center: the selected planet's spot on screen, or the middle of the open map area
+    if (depth.spot) {
+      const openH = view.H - view.bottom;
+      DC.uSpotRes.value.set(view.W, view.H);
+      DC.uSpotW.value = Math.max(1, Math.min(view.W - view.left, openH));
+      const sp = state.selected && new THREE.Vector3(state.selected.wx, state.selected.wy, state.selected.wz).project(camera);
+      if (sp && sp.z < 1) DC.uSpotC.value.set((sp.x * 0.5 + 0.5) * view.W, (sp.y * 0.5 + 0.5) * view.H);
+      else DC.uSpotC.value.set(view.left + (view.W - view.left) / 2, view.bottom + openH / 2);
     }
     // Tilting toward the horizon can stretch the far end very fast (thousands of light-years come
     // into view), so glide to the new range over ~0.3 s. Kept relative to the camera distance, so
@@ -1613,11 +1654,15 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const k = view.fullH / (2 * tanHalf());                     // px per light-year at 1 ly away
     const halfW = (view.W - view.left) * 0.96 / 2 / pad, halfH = (view.H - view.bottom) * 0.96 / 2 / pad;
     let dist = fitDistance(20 * pad);
+    const spotR = Math.max(8, depth.spotIn * Math.min(view.W - view.left, view.H - view.bottom) * 0.96);   // solid zone radius, px
     const q = new THREE.Vector3();
     for (const p of pts) {
       q.set(p[0], p[1], p[2]).sub(tgt);
       const toward = q.dot(dir);                                 // how much closer to the camera it is
       dist = Math.max(dist, toward + Math.abs(q.dot(right)) * k / halfW, toward + Math.abs(q.dot(up)) * k / halfH);
+      // Spotlight fade on: also keep every point inside the solid zone (a circle in the middle of the
+      // open area), so none of the framed planets start out faded
+      if (depth.spot) dist = Math.max(dist, toward + Math.hypot(q.dot(right), q.dot(up)) * k * pad / spotR);
     }
     return { x: tgt.x, z: tgt.z, dist };
   }
@@ -1640,6 +1685,13 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     DC.uDim.value = depth.on ? depth.strength : 0;
     DC.uFarAlpha.value = depth.on ? depth.farAlpha : 1;
     DC.uNearSize.value = depth.on ? depth.nearSize : 1; DC.uFarSize.value = depth.on ? depth.farSize : 1;
+    DC.uSpot.value = depth.spot ? 1 : 0;
+    DC.uSpotIn.value = depth.spotIn; DC.uSpotOut.value = Math.max(depth.spotOut, depth.spotIn + 0.01);
+    DC.uSpotMin.value = depth.spotMin; DC.uSpotSizeIn.value = depth.spotSizeIn; DC.uSpotSizeOut.value = depth.spotSizeOut;
+    $('spotInV').textContent = Math.round(depth.spotIn * 100) + '%'; $('spotOutV').textContent = Math.round(depth.spotOut * 100) + '%';
+    $('spotMinV').textContent = Math.round(depth.spotMin * 100) + '%';
+    $('spotSizeInV').textContent = Math.round(depth.spotSizeIn * 100) + '%'; $('spotSizeOutV').textContent = Math.round(depth.spotSizeOut * 100) + '%';
+    $('spotBox').classList.toggle('off', !depth.spot);
     // The planet, line and ring shaders write their colors straight to the screen, so colors are
     // handed to them as plain screen values (no conversion to "linear light"). That way a color
     // picked as #4D8DFF shows as #4D8DFF, and the gradient blends the way Figma or Photoshop do.
@@ -1669,7 +1721,10 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       : 'Fades from the nearest planet on screen (no fade) to the farthest (full fade)';
     $('dofSharpV').textContent = '±' + Math.round(depth.dofSharp * 100) + '%'; $('dofBlurV').textContent = Math.round(depth.dofBlur * 100) + '%';
     document.querySelectorAll('#dcStyle button').forEach(b => b.classList.toggle('on', b.dataset.style === depth.style));
-    $('dcOut').textContent = `Planet style: ${depth.style === 'spheres' ? 'shaded spheres' : 'dots'}\nDepth cueing: ${depth.on ? 'on' : 'off'}\nFar dot visibility: ${Math.round(depth.farAlpha * 100)}%\n` +
+    $('dcOut').textContent = `Planet style: ${depth.style === 'spheres' ? 'shaded spheres' : 'dots'}\n` +
+      `Spotlight fade: ${depth.spot ? 'on' : 'off'}\nSolid zone: ${Math.round(depth.spotIn * 100)}%\nFade edge: ${Math.round(depth.spotOut * 100)}%\nFaintest dot: ${Math.round(depth.spotMin * 100)}%\n` +
+      `Dot size in the middle: ${Math.round(depth.spotSizeIn * 100)}%\nDot size at the fade edge: ${Math.round(depth.spotSizeOut * 100)}%\n` +
+      `Depth cueing: ${depth.on ? 'on' : 'off'}\nFar dot visibility: ${Math.round(depth.farAlpha * 100)}%\n` +
       `Near dot size: ${Math.round(depth.nearSize * 100)}%\nFar dot size: ${Math.round(depth.farSize * 100)}%\n` +
       `Darkening: ${Math.round(depth.strength * 100)}%\nFade color: ${depth.color}\n` +
       `Starts at: ${depth.start}%\nFull strength at: ${depth.end}%\nCurve: ${depth.curve.toFixed(2)}\nLines and rings fade: ${Math.round(depth.lineFade * 100)}%\n` +
@@ -1819,6 +1874,10 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     $('dcNearSize').value = Math.round(depth.nearSize * 100); $('dcFarSize').value = Math.round(depth.farSize * 100);
     $('dcStart').value = depth.start; $('dcEnd').value = depth.end; $('dcCurve').value = Math.round(depth.curve * 100);
     $('dcZoomRange').value = Math.round(depth.zoomRange * 100);
+    $('spotOn').checked = depth.spot;
+    $('spotIn').value = Math.round(depth.spotIn * 100); $('spotOut').value = Math.round(depth.spotOut * 100);
+    $('spotMin').value = Math.round(depth.spotMin * 100);
+    $('spotSizeIn').value = Math.round(depth.spotSizeIn * 100); $('spotSizeOut').value = Math.round(depth.spotSizeOut * 100);
     $('dofOn').checked = depth.dof; $('dofSharp').value = Math.round(depth.dofSharp * 100); $('dofBlur').value = Math.round(depth.dofBlur * 100);
     applyDepth();
   }
@@ -1836,6 +1895,19 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   document.querySelectorAll('#dcMode button').forEach(b => b.onclick = () => { depth.rangeMode = b.dataset.mode; applyDepth(); });
   $('dcZoomRange').oninput = e => { depth.zoomRange = e.target.value / 100; applyDepth(); };
   $('dofOn').onchange = e => { depth.dof = e.target.checked; applyDepth(); };
+  // Spotlight fade. Turning it on re-frames the shown planets so they all sit inside the solid zone.
+  $('spotOn').onchange = e => { depth.spot = e.target.checked; applyDepth(); refitForSpot(); };
+  $('spotIn').oninput = e => { depth.spotIn = e.target.value / 100; if (depth.spotOut < depth.spotIn + 0.05) { depth.spotOut = Math.min(1.5, depth.spotIn + 0.05); $('spotOut').value = Math.round(depth.spotOut * 100); } applyDepth(); };
+  $('spotIn').onchange = () => refitForSpot();
+  $('spotOut').oninput = e => { depth.spotOut = e.target.value / 100; if (depth.spotOut < depth.spotIn + 0.05) { depth.spotIn = Math.max(0, depth.spotOut - 0.05); $('spotIn').value = Math.round(depth.spotIn * 100); } applyDepth(); };
+  $('spotMin').oninput = e => { depth.spotMin = e.target.value / 100; applyDepth(); };
+  $('spotSizeIn').oninput = e => { depth.spotSizeIn = e.target.value / 100; applyDepth(); };
+  $('spotSizeOut').oninput = e => { depth.spotSizeOut = e.target.value / 100; applyDepth(); };
+  function refitForSpot() {
+    const p = state.selected;
+    if (p) flyTo(framePoints([[p.wx, p.wy, p.wz], [p.wx, 0, p.wz]]), 800);
+    else if (state.planets.some(q => q.match) && state.planets.some(q => !q.match)) frameShown(800);
+  }
   $('dofSharp').oninput = e => { depth.dofSharp = e.target.value / 100; applyDepth(); };
   $('dofBlur').oninput = e => { depth.dofBlur = e.target.value / 100; applyDepth(); };
   $('dcReset').onclick = () => { Object.assign(depth, DEPTH_DEFAULTS); syncDepthInputs(); };
