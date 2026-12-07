@@ -446,7 +446,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
                            rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFD35C', ringColor: '#FFF3A8',
                            // Spotlight fade (trial): fades dots by how far they sit from the middle of the view on
                            // screen, not by depth. Sizes are % of the open map area's shorter side.
-                           spot: false, spotIn: 0.18, spotOut: 1.2, spotMin: 0, spotSizeIn: 1.5, spotSizeOut: 0.1 };
+                           spot: true, spotIn: 0.18, spotOut: 1.2, spotMin: 0, spotSizeIn: 1.5, spotSizeOut: 0.1 };
   const depth = { ...DEPTH_DEFAULTS };
   // Shared by the dots, lines and rings, so one set of settings drives all three
   const DC = { uNear: { value: 0 }, uFar: { value: 1 }, uDim: { value: depth.strength }, uStart: { value: 0 }, uEnd: { value: 1 },
@@ -1604,6 +1604,10 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     document.getElementById('pnOpen').setAttribute('aria-label', `${p.name}, show details`);
     document.getElementById('pnClose').setAttribute('aria-label', `Close ${p.name}`);
     pnBadge.style.display = 'block'; placeBadge();
+    // The tap that selected the planet is followed by a click at the same spot, which can land on
+    // the badge that just appeared there (its × sits right next to the dot) and close it at once.
+    // Ignore taps on the badge for a moment after it appears.
+    badgeShownAt = performance.now();
   }
   // Keeps the badge just left of the selected dot, vertically centered on it. It isn't kept on
   // screen: it slides off with the dot and comes back with it. Hidden if the planet is filtered out.
@@ -1615,7 +1619,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const gap = 10 + badgeDotR;   // clear of the dot and its white selection ring
     pnBadge.style.transform = `translate(${Math.round(s[0] - gap - pnBadge.offsetWidth)}px, ${Math.round(s[1] - pnBadge.offsetHeight / 2)}px)`;
   }
-  let badgeDotR = 4;
+  let badgeDotR = 4, badgeShownAt = 0;
+  const badgeJustShown = () => performance.now() - badgeShownAt < 450;
   function openCard(p) {
     const card = document.getElementById('card');
     const r = p.raw;
@@ -1643,10 +1648,10 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   }
   // Closing the card leaves the planet selected with its badge
   document.getElementById('cardClose').onclick = () => { document.getElementById('card').style.display = 'none'; };
-  document.getElementById('pnOpen').onclick = () => { if (state.selected) openCard(state.selected); };
+  document.getElementById('pnOpen').onclick = () => { if (state.selected && !badgeJustShown()) openCard(state.selected); };
   // × closes the badge and clears the selection (and a picked row in a Similar planets list).
   // The map stays where it is.
-  document.getElementById('pnClose').onclick = () => select(null);
+  document.getElementById('pnClose').onclick = () => { if (!badgeJustShown()) select(null); };
 
 
   // ---------- Buttons ----------
