@@ -3,6 +3,7 @@
 Each source is a 256 x 256 PNG on a transparent background (224 px planet + up to 16 px glow).
 This shrinks every PNG to a 128 x 128 <name>_128.webp (glow kept), rebuilding all so updated art is picked up, and rewrites the
 EXO_THUMBS list in web/index.html to every thumbnail in the folder.
+Files starting with _ (like _default.png, the badge's stand-in planet) are shrunk too but aren't planets.
 """
 import glob, json, os, re, sys
 import numpy as np
@@ -25,12 +26,12 @@ names = {slug(dict(zip(d['fields'], r))['planet_name']) for r in d['planets']}
 made, unknown = [], []
 for src in sorted(glob.glob(os.path.join(DIR, '*.png'))):
     n = os.path.basename(src)[:-4]
-    if n not in names: unknown.append(n); continue
+    if n not in names and not n.startswith('_'): unknown.append(n); continue   # _default etc. are app pictures, not planets
     im = Image.open(src)
     if im.size != (256, 256) or 'A' not in im.mode: print('check size/transparency:', n, im.size, im.mode)
     dst = os.path.join(DIR, n + '_128.webp')
     shrink(src, dst); made.append(n)   # always rebuilt, so updated art is picked up too
-have = sorted(os.path.basename(f)[:-len('_128.webp')] for f in glob.glob(os.path.join(DIR, '*_128.webp')))
+have = sorted(n for n in (os.path.basename(f)[:-len('_128.webp')] for f in glob.glob(os.path.join(DIR, '*_128.webp'))) if not n.startswith('_'))
 p = os.path.join(ROOT, 'web/index.html'); s = open(p).read()
 s2 = re.sub(r"const EXO_THUMBS = new Set\(\[.*?\]\);", "const EXO_THUMBS = new Set(" + json.dumps(have).replace('"', "'").replace("','", "', '") + ");", s, count=1, flags=re.S)
 open(p, 'w').write(s2)

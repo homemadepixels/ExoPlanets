@@ -250,7 +250,22 @@
   #panel .btns button:disabled { color: #737373; border-color: var(--f-divider); background: transparent; cursor: default; }
   #pane-filter #zoomMatches { flex-basis: auto; }
 
-  #card { position: fixed; right: 68px; top: 16px; width: 290px; max-height: calc(100% - 32px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line);
+  /* Planet name badge (from the Figma Make Search tab; also web/components/planet-badge.html).
+     Sits just left of the selected planet's dot and follows it on screen at a fixed size. */
+  #pnBadge { --pn-bg: #0E0E16; --pn-border: #69686E; --pn-text: #EFEDF8;
+    position: fixed; left: 0; top: 0; z-index: 2; display: none; font-family: Inter, -apple-system, sans-serif; will-change: transform; }
+  #pnBadge .pn-body { display: flex; align-items: center; gap: 6px; padding: 4px 20px 4px 8px; border-radius: 8px; margin: 0;
+    border: 1px solid var(--pn-border); background: var(--pn-bg); color: var(--pn-text); font: inherit; cursor: pointer;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1); -webkit-tap-highlight-color: transparent; }
+  #pnBadge .pn-img { flex: none; width: 28px; height: 28px; object-fit: cover; }
+  #pnBadge .pn-name { font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; }
+  #pnBadge .pn-close { position: absolute; top: -10px; right: -10px; width: 20px; height: 20px; box-sizing: border-box; padding: 0;
+    display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer;
+    border: 1px solid var(--pn-border); background: var(--pn-bg); -webkit-tap-highlight-color: transparent; }
+  #pnBadge .pn-close::after { content: ''; position: absolute; inset: -12px; }   /* bigger tap area than the 20 px circle */
+  #pnBadge .pn-close svg { width: 12px; height: 12px; display: block; }
+  #pnBadge button:focus-visible { outline: 2px solid var(--label-accent); outline-offset: 2px; }
+  #card { position: fixed; z-index: 3; right: 68px; top: 16px; width: 290px; max-height: calc(100% - 32px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line);
     border-radius: 14px; padding: 14px 16px; display: none; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   #card h2 { font-size: 15px; margin: 0 0 2px; padding-right: 22px; }
   #card .sys { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
@@ -320,6 +335,7 @@
   </div>
 </div>
 
+<div id="pnBadge"><button class="pn-body" id="pnOpen" type="button"><img class="pn-img" id="pnImg" alt=""><span class="pn-name" id="pnName"></span></button><button class="pn-close" id="pnClose" type="button"><svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5" stroke="#F0EEF9" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>
 <div id="card"><button class="x" id="cardClose" aria-label="Close">×</button><div id="cardBody"></div></div>
 <div id="tip"></div>
 <div id="depthPanel" hidden>
@@ -799,7 +815,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     slPicked = same ? null : name; slPickedFor = SOLAR[spIndex].name;
     document.querySelectorAll('#slPanel .sl-row[role=button]').forEach(r => r.setAttribute('aria-pressed', String(r.dataset.name === slPicked)));
     const p = slPicked && planetByName(slPicked);
-    state.selected = p || null; redraw();
+    select(p || null);
     if (p) flyTo(framePoints([[p.wx, p.wy, p.wz], [p.wx, 0, p.wz]]), 1200);
     else frameShown();
   }
@@ -1465,6 +1481,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       : `Nearest on screen ${fmtNum(near)} ly · farthest ${fmtNum(far)} ly from the camera`;
     renderer.render(scene, camera);
     drawOverlay(ppl, r);
+    badgeDotR = r; placeBadge();
   }
 
   // Sun marker, selection rings and scale bar, drawn flat on top of the 3D view
@@ -1572,10 +1589,35 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
 
   // ---------- Detail card ----------
   const nm = '<span class="est">Not measured</span>';
+  // Tapping a planet selects it and shows its name badge. The detail card opens only when the
+  // badge's picture or name is tapped (a stand-in until the new planet detail page is designed).
+  const pnBadge = document.getElementById('pnBadge');
   function select(p) {
     state.selected = p; redraw();
+    document.getElementById('card').style.display = 'none';
+    // A picked row in a Similar planets list stays marked only while its planet is the selected one
+    if (slPicked && (!p || p.name !== slPicked)) { slPicked = null; document.querySelectorAll('#slPanel .sl-row[aria-pressed=true]').forEach(r => r.setAttribute('aria-pressed', 'false')); }
+    if (!p) { pnBadge.style.display = 'none'; return; }
+    const slug = thumbSlug(p.name);
+    document.getElementById('pnImg').src = `images/exoplanets/${EXO_THUMBS.has(slug) ? slug : '_default'}_128.webp`;
+    document.getElementById('pnName').textContent = p.name;
+    document.getElementById('pnOpen').setAttribute('aria-label', `${p.name}, show details`);
+    document.getElementById('pnClose').setAttribute('aria-label', `Close ${p.name}`);
+    pnBadge.style.display = 'block'; placeBadge();
+  }
+  // Keeps the badge just left of the selected dot, vertically centered on it. It isn't kept on
+  // screen: it slides off with the dot and comes back with it. Hidden if the planet is filtered out.
+  function placeBadge() {
+    const p = state.selected; if (!p || pnBadge.style.display === 'none') return;
+    const s = p.match && project(p.wx, p.wy, p.wz);
+    if (!s) { pnBadge.style.visibility = 'hidden'; return; }
+    pnBadge.style.visibility = '';
+    const gap = 10 + badgeDotR;   // clear of the dot and its white selection ring
+    pnBadge.style.transform = `translate(${Math.round(s[0] - gap - pnBadge.offsetWidth)}px, ${Math.round(s[1] - pnBadge.offsetHeight / 2)}px)`;
+  }
+  let badgeDotR = 4;
+  function openCard(p) {
     const card = document.getElementById('card');
-    if (!p) { card.style.display = 'none'; return; }
     const r = p.raw;
     const est = s => (s && s !== 'measured') ? `<div class="est">${s}</div>` : '';
     document.getElementById('cardBody').innerHTML = `
@@ -1599,7 +1641,12 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       })()}`;
     card.style.display = 'block';
   }
-  document.getElementById('cardClose').onclick = () => select(null);
+  // Closing the card leaves the planet selected with its badge
+  document.getElementById('cardClose').onclick = () => { document.getElementById('card').style.display = 'none'; };
+  document.getElementById('pnOpen').onclick = () => { if (state.selected) openCard(state.selected); };
+  // × closes the badge and clears the selection (and a picked row in a Similar planets list).
+  // The map stays where it is.
+  document.getElementById('pnClose').onclick = () => select(null);
 
 
   // ---------- Buttons ----------

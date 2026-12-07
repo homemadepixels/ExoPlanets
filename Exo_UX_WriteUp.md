@@ -253,6 +253,15 @@ Zero is a normal result (Mercury), so the design needs a good "0 planets" state 
 
 ## 9. Planet card
 
+**Planet name badge (shown first).** Tapping a planet's dot, or a planet in a Similar planets list, selects it and shows a small name badge just left of its dot, instead of opening the card right away:
+- **Look (from the Figma Make Search tab):** a dark rounded box (`#0E0E16`, 1 px `#69686E` border, 8 px corners) with a 28 px planet picture and the name in 14 px Inter Medium. A 20 px round × button overlaps its top-right corner.
+- **Picture:** the planet's own thumbnail if it has one, otherwise a stand-in blue planet (`web/images/exoplanets/_default.png`).
+- **Position:** vertically centered on the dot, 10 px clear of its selection ring. It follows the dot as the map pans, zooms and tilts, and stays the same size on screen. It isn't kept on screen: it slides off with the dot and comes back with it. It hides if the planet is filtered out.
+- **Tap the picture or name:** opens the planet card below, a stand-in until the new planet detail page is designed. Closing the card leaves the badge.
+- **Tap ×:** closes the badge and clears the selection (and a picked row in a Similar planets list). The map doesn't move.
+- **Built as a reusable piece too:** `web/components/planet-badge.html`.
+
+
 Appears when a planet dot is tapped or clicked. Top right on desktop (290 px wide), and full width across the top on phones.
 
 - **Close button** (×) in the top-right corner. Tapping empty map also closes it.
