@@ -43,7 +43,7 @@ The app is one screen with layers stacked on top of each other:
   - **Known problem:** the fade compares the planets on screen to each other. The nearest is fully solid, and the farthest is fully see-through (0%) and shrunk to 0.2× size, however small the real difference in distance. So whenever 2 or more planets are on screen, one is invisible. This makes Earth's 58 matches hard to see, and a planet tapped in the Similar planets list can vanish inside its own selection ring. Being tried instead (off by default, a toggle in the Display panel):
   - **Spotlight fade (trial):** dots fade by how far they sit from the middle of the view **on screen**, not by depth.
     - The middle is the selected planet if there is one, otherwise the middle of the open map area.
-    - Dots inside the **solid zone** (30% of the open map area's shorter side) are fully solid and 150% size. They ease down to the **faintest dot** opacity (15%) and 40% size at the **fade edge** (70%).
+    - Dots inside the **solid zone** (18% of the open map area's shorter side) are fully solid and 150% size. They ease down to the **faintest dot** opacity (0%, fully faded) and 10% size at the **fade edge** (120%). These defaults were picked by Marcus on Dec 7, 2026.
     - The spotlight is a fixed size on screen, so zooming in pushes neighbors outward and they fade; zooming out pulls them back in.
     - With it on, framing a set of planets (for example Earth's 58 matches) fits them all inside the solid zone, so none start out faded.
     - Height lines and rings fade with their planet.

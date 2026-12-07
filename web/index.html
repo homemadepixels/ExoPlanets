@@ -430,7 +430,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
                            rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFD35C', ringColor: '#FFF3A8',
                            // Spotlight fade (trial): fades dots by how far they sit from the middle of the view on
                            // screen, not by depth. Sizes are % of the open map area's shorter side.
-                           spot: false, spotIn: 0.3, spotOut: 0.7, spotMin: 0.15, spotSizeIn: 1.5, spotSizeOut: 0.4 };
+                           spot: false, spotIn: 0.18, spotOut: 1.2, spotMin: 0, spotSizeIn: 1.5, spotSizeOut: 0.1 };
   const depth = { ...DEPTH_DEFAULTS };
   // Shared by the dots, lines and rings, so one set of settings drives all three
   const DC = { uNear: { value: 0 }, uFar: { value: 1 }, uDim: { value: depth.strength }, uStart: { value: 0 }, uEnd: { value: 1 },
@@ -438,7 +438,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
                uFarAlpha: { value: 0 }, uNearSize: { value: 1.8 }, uFarSize: { value: 0.2 },
                uDof: { value: 0 }, uFocus: { value: 1 }, uSharp: { value: 0.15 }, uSym: { value: 0 },
                uSpot: { value: 0 }, uSpotC: { value: new THREE.Vector2() }, uSpotRes: { value: new THREE.Vector2(1, 1) }, uSpotW: { value: 1 },
-               uSpotIn: { value: 0.3 }, uSpotOut: { value: 0.7 }, uSpotMin: { value: 0.15 }, uSpotSizeIn: { value: 1.5 }, uSpotSizeOut: { value: 0.4 } };
+               uSpotIn: { value: 0.18 }, uSpotOut: { value: 1.2 }, uSpotMin: { value: 0 }, uSpotSizeIn: { value: 1.5 }, uSpotSizeOut: { value: 0.1 } };
   const DC_GLSL = `uniform float uNear, uFar, uDim, uStart, uEnd, uCurve, uPreview, uFarAlpha, uNearSize, uFarSize, uSym; uniform vec3 uFog;
     // How see-through: near = solid, far = uFarAlpha, so far things blend into whatever is behind them
     float dcAlpha(float t) { return uPreview > 0.5 ? 1.0 : mix(1.0, uFarAlpha, t); }
