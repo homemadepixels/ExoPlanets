@@ -212,7 +212,7 @@ Compares one solar system planet with every exoplanet, filters the map to the ex
 Empty sections are left out.
 
 **Each planet row** (20 px padding top and bottom, a 1 px divider below):
-- **Left:** a 56 px planet thumbnail. Planets with artwork show their picture (from `web/images/exoplanets/`), with a soft glow spilling about 4 px past the circle. Planets without artwork yet show a plain gray circle (`#262626`). All 58 of Earth's matches have art. The other planets' lists still show gray circles.
+- **Left:** a 56 px planet thumbnail. Planets with artwork show their picture (from `web/images/exoplanets/`), with a soft glow spilling about 4 px past the circle. Planets without artwork yet show a plain gray circle (`#262626`). Venus (31), Earth (58) and Mars (1) have art for every match. Jupiter, Saturn, Uranus and Neptune's lists still show gray circles.
 - **Name:** 16 px semibold white. An optional small badge sits next to it (see below).
 - **Two detail lines,** 14 px, 12 px apart, no dot separators:
   - Line 1: size ("1.01× size") and sunlight (sun icon + "5.4× sunlight")
@@ -343,7 +343,7 @@ Each slider has a name and value on one row, then the slider, then a short muted
 ## 14. Placeholders and open items
 
 - **Search tab:** no UI yet.
-- **Similar planets:** Saturn has no carousel artwork yet (gray circle). Most planets in the match list still show a plain gray circle in place of artwork (Earth's 58 have art; the other planets' lists don't yet). Mercury's list area says "This list is coming soon."
+- **Similar planets:** Saturn has no carousel artwork yet (gray circle). Most planets in the match list still show a plain gray circle in place of artwork (Venus, Earth and Mars have art; the giant planets' lists don't yet). Mercury's list area says "This list is coming soon."
 - **Map control icon:** the `◐` label is a text character standing in for a proper icon.
 - **Depth fading:** fix the problem described in section 3 so tapped and on-screen planets stay solid.
 - **Display panel:** currently a developer tool. It may later be trimmed or hidden from regular users.
