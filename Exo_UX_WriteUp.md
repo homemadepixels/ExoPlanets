@@ -45,9 +45,9 @@ The app is one screen with layers stacked on top of each other:
     - The middle is always the middle of the open map area, so focus only changes when the view moves. A selected planet is always drawn solid, wherever it is on screen (with its line and ring).
     - Dots inside the **solid zone** (18% of the open map area's shorter side) are fully solid and 150% size. They ease down to the **faintest dot** opacity (0%, fully faded) and 10% size at the **fade edge** (120%). These defaults were picked by Marcus on Dec 7, 2026.
     - The spotlight is a fixed size on screen, so zooming in pushes neighbors outward and they fade; zooming out pulls them back in.
-    - With it on, framing a set of planets (for example Earth's 58 matches) fits them all inside the solid zone, so none start out faded.
+    - With it on, framing a set of planets (for example Earth's 58 matches) fits them inside a **framing circle** in the middle of the view ("Frame planets within", default 50% of the open map area's shorter side). It used to fit them inside the much smaller solid zone, which zoomed out too far and made the planets look tiny. At 50%, the outermost framed planets start a little faded (about 86%).
     - Height lines and rings fade with their planet.
-    - All five numbers are sliders in the Display panel, and "Copy settings" includes them.
+    - All six numbers are sliders in the Display panel, and "Copy settings" includes them.
 - **Sun marker:** a small white ring with a dot in the middle and the label "Sun," drawn on top of the map.
 - **Scale bar:** bottom right, 16 px from the right edge and just above the sheet. A white bracket with a label like "100 light-years," always a round number (1, 2 or 5 × a power of ten) and 60–150 px long. When the map is tilted the label adds "(at center)." It moves up and down with the sheet.
 

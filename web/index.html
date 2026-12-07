@@ -360,6 +360,9 @@
   <div class="dp-row"><span>Fade edge</span><output id="spotOutV"></output></div>
   <input type="range" id="spotOut" min="5" max="150" step="1">
   <div class="dp-hint">Distance from the middle of the open map area, as a % of the open map area's shorter side. Dots are solid inside the solid zone and fully faded at the fade edge. A selected planet always stays solid</div>
+  <div class="dp-row"><span>Frame planets within</span><output id="spotFrameV"></output></div>
+  <input type="range" id="spotFrame" min="10" max="120" step="1">
+  <div class="dp-hint">When the map frames a group of planets (picking a planet in Similar planets, or tapping one in its list), it fits them inside a circle this size. Bigger = more zoomed in, with the outer planets a little faded</div>
   <div class="dp-row"><span>Faintest dot</span><output id="spotMinV"></output></div>
   <input type="range" id="spotMin" min="0" max="100" step="1">
   <div class="dp-row"><span>Dot size in the middle</span><output id="spotSizeInV"></output></div>
@@ -446,7 +449,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
                            rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFD35C', ringColor: '#FFF3A8',
                            // Spotlight fade (trial): fades dots by how far they sit from the middle of the view on
                            // screen, not by depth. Sizes are % of the open map area's shorter side.
-                           spot: true, spotIn: 0.18, spotOut: 1.2, spotMin: 0, spotSizeIn: 1.5, spotSizeOut: 0.1 };
+                           spot: true, spotIn: 0.18, spotOut: 1.2, spotMin: 0, spotSizeIn: 1.5, spotSizeOut: 0.1, spotFrame: 0.5 };
   const depth = { ...DEPTH_DEFAULTS };
   // Shared by the dots, lines and rings, so one set of settings drives all three
   const DC = { uNear: { value: 0 }, uFar: { value: 1 }, uDim: { value: depth.strength }, uStart: { value: 0 }, uEnd: { value: 1 },
@@ -1710,14 +1713,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const k = view.fullH / (2 * tanHalf());                     // px per light-year at 1 ly away
     const halfW = (view.W - view.left) * 0.96 / 2 / pad, halfH = (view.H - view.bottom) * 0.96 / 2 / pad;
     let dist = fitDistance(20 * pad);
-    const spotR = Math.max(8, depth.spotIn * Math.min(view.W - view.left, view.H - view.bottom) * 0.96);   // solid zone radius, px
+    const spotR = Math.max(8, depth.spotFrame * Math.min(view.W - view.left, view.H - view.bottom));   // framing circle radius, px
     const q = new THREE.Vector3();
     for (const p of pts) {
       q.set(p[0], p[1], p[2]).sub(tgt);
       const toward = q.dot(dir);                                 // how much closer to the camera it is
       dist = Math.max(dist, toward + Math.abs(q.dot(right)) * k / halfW, toward + Math.abs(q.dot(up)) * k / halfH);
-      // Spotlight fade on: also keep every point inside the solid zone (a circle in the middle of the
-      // open area), so none of the framed planets start out faded
+      // Spotlight fade on: also keep every point inside the framing circle in the middle of the open
+      // area (the "Frame planets within" setting), so framed planets start out solid or nearly so
       if (depth.spot) dist = Math.max(dist, toward + Math.hypot(q.dot(right), q.dot(up)) * k * pad / spotR);
     }
     return { x: tgt.x, z: tgt.z, dist };
@@ -1745,7 +1748,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     DC.uSpotIn.value = depth.spotIn; DC.uSpotOut.value = Math.max(depth.spotOut, depth.spotIn + 0.01);
     DC.uSpotMin.value = depth.spotMin; DC.uSpotSizeIn.value = depth.spotSizeIn; DC.uSpotSizeOut.value = depth.spotSizeOut;
     $('spotInV').textContent = Math.round(depth.spotIn * 100) + '%'; $('spotOutV').textContent = Math.round(depth.spotOut * 100) + '%';
-    $('spotMinV').textContent = Math.round(depth.spotMin * 100) + '%';
+    $('spotMinV').textContent = Math.round(depth.spotMin * 100) + '%'; $('spotFrameV').textContent = Math.round(depth.spotFrame * 100) + '%';
     $('spotSizeInV').textContent = Math.round(depth.spotSizeIn * 100) + '%'; $('spotSizeOutV').textContent = Math.round(depth.spotSizeOut * 100) + '%';
     $('spotBox').classList.toggle('off', !depth.spot);
     // The planet, line and ring shaders write their colors straight to the screen, so colors are
@@ -1778,7 +1781,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     $('dofSharpV').textContent = '±' + Math.round(depth.dofSharp * 100) + '%'; $('dofBlurV').textContent = Math.round(depth.dofBlur * 100) + '%';
     document.querySelectorAll('#dcStyle button').forEach(b => b.classList.toggle('on', b.dataset.style === depth.style));
     $('dcOut').textContent = `Planet style: ${depth.style === 'spheres' ? 'shaded spheres' : 'dots'}\n` +
-      `Spotlight fade: ${depth.spot ? 'on' : 'off'}\nSolid zone: ${Math.round(depth.spotIn * 100)}%\nFade edge: ${Math.round(depth.spotOut * 100)}%\nFaintest dot: ${Math.round(depth.spotMin * 100)}%\n` +
+      `Spotlight fade: ${depth.spot ? 'on' : 'off'}\nSolid zone: ${Math.round(depth.spotIn * 100)}%\nFade edge: ${Math.round(depth.spotOut * 100)}%\nFaintest dot: ${Math.round(depth.spotMin * 100)}%\nFrame planets within: ${Math.round(depth.spotFrame * 100)}%\n` +
       `Dot size in the middle: ${Math.round(depth.spotSizeIn * 100)}%\nDot size at the fade edge: ${Math.round(depth.spotSizeOut * 100)}%\n` +
       `Depth cueing: ${depth.on ? 'on' : 'off'}\nFar dot visibility: ${Math.round(depth.farAlpha * 100)}%\n` +
       `Near dot size: ${Math.round(depth.nearSize * 100)}%\nFar dot size: ${Math.round(depth.farSize * 100)}%\n` +
@@ -1932,7 +1935,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     $('dcZoomRange').value = Math.round(depth.zoomRange * 100);
     $('spotOn').checked = depth.spot;
     $('spotIn').value = Math.round(depth.spotIn * 100); $('spotOut').value = Math.round(depth.spotOut * 100);
-    $('spotMin').value = Math.round(depth.spotMin * 100);
+    $('spotMin').value = Math.round(depth.spotMin * 100); $('spotFrame').value = Math.round(depth.spotFrame * 100);
     $('spotSizeIn').value = Math.round(depth.spotSizeIn * 100); $('spotSizeOut').value = Math.round(depth.spotSizeOut * 100);
     $('dofOn').checked = depth.dof; $('dofSharp').value = Math.round(depth.dofSharp * 100); $('dofBlur').value = Math.round(depth.dofBlur * 100);
     applyDepth();
@@ -1954,9 +1957,10 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // Spotlight fade. Turning it on re-frames the shown planets so they all sit inside the solid zone.
   $('spotOn').onchange = e => { depth.spot = e.target.checked; applyDepth(); refitForSpot(); };
   $('spotIn').oninput = e => { depth.spotIn = e.target.value / 100; if (depth.spotOut < depth.spotIn + 0.05) { depth.spotOut = Math.min(1.5, depth.spotIn + 0.05); $('spotOut').value = Math.round(depth.spotOut * 100); } applyDepth(); };
-  $('spotIn').onchange = () => refitForSpot();
   $('spotOut').oninput = e => { depth.spotOut = e.target.value / 100; if (depth.spotOut < depth.spotIn + 0.05) { depth.spotIn = Math.max(0, depth.spotOut - 0.05); $('spotIn').value = Math.round(depth.spotIn * 100); } applyDepth(); };
   $('spotMin').oninput = e => { depth.spotMin = e.target.value / 100; applyDepth(); };
+  $('spotFrame').oninput = e => { depth.spotFrame = e.target.value / 100; applyDepth(); };
+  $('spotFrame').onchange = () => refitForSpot();
   $('spotSizeIn').oninput = e => { depth.spotSizeIn = e.target.value / 100; applyDepth(); };
   $('spotSizeOut').oninput = e => { depth.spotSizeOut = e.target.value / 100; applyDepth(); };
   function refitForSpot() {
