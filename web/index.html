@@ -359,7 +359,7 @@
   <input type="range" id="spotIn" min="0" max="140" step="1">
   <div class="dp-row"><span>Fade edge</span><output id="spotOutV"></output></div>
   <input type="range" id="spotOut" min="5" max="150" step="1">
-  <div class="dp-hint">Distance from the middle of the view (or the selected planet), as a % of the open map area's shorter side. Dots are solid inside the solid zone and fully faded at the fade edge</div>
+  <div class="dp-hint">Distance from the middle of the open map area, as a % of the open map area's shorter side. Dots are solid inside the solid zone and fully faded at the fade edge. A selected planet always stays solid</div>
   <div class="dp-row"><span>Faintest dot</span><output id="spotMinV"></output></div>
   <input type="range" id="spotMin" min="0" max="100" step="1">
   <div class="dp-row"><span>Dot size in the middle</span><output id="spotSizeInV"></output></div>
@@ -454,7 +454,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
                uFarAlpha: { value: 0 }, uNearSize: { value: 1.8 }, uFarSize: { value: 0.2 },
                uDof: { value: 0 }, uFocus: { value: 1 }, uSharp: { value: 0.15 }, uSym: { value: 0 },
                uSpot: { value: 0 }, uSpotC: { value: new THREE.Vector2() }, uSpotRes: { value: new THREE.Vector2(1, 1) }, uSpotW: { value: 1 },
-               uSpotIn: { value: 0.18 }, uSpotOut: { value: 1.2 }, uSpotMin: { value: 0 }, uSpotSizeIn: { value: 1.5 }, uSpotSizeOut: { value: 0.1 } };
+               uSel: { value: 0 }, uSelPos: { value: new THREE.Vector3() }, uSpotIn: { value: 0.18 }, uSpotOut: { value: 1.2 }, uSpotMin: { value: 0 }, uSpotSizeIn: { value: 1.5 }, uSpotSizeOut: { value: 0.1 } };
   const DC_GLSL = `uniform float uNear, uFar, uDim, uStart, uEnd, uCurve, uPreview, uFarAlpha, uNearSize, uFarSize, uSym; uniform vec3 uFog;
     // How see-through: near = solid, far = uFarAlpha, so far things blend into whatever is behind them
     float dcAlpha(float t) { return uPreview > 0.5 ? 1.0 : mix(1.0, uFarAlpha, t); }
@@ -490,6 +490,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     // planet), easing to 1 at the fade edge. Measured on screen in pixels, as a share of the open
     // map area's shorter side, so it looks the same at any zoom. Round, not stretched to the screen.
     uniform float uSpot, uSpotW, uSpotIn, uSpotOut, uSpotMin, uSpotSizeIn, uSpotSizeOut; uniform vec2 uSpotC, uSpotRes;
+    // The selected planet (uSelPos) is always fully solid, wherever it sits on screen
+    uniform float uSel; uniform vec3 uSelPos;
     float spotT(vec4 clip) {
       if (clip.w <= 0.0) return 1.0;
       vec2 px = (clip.xy / clip.w * 0.5 + 0.5) * uSpotRes;
@@ -1208,7 +1210,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; attribute float psize; attribute float pvis; uniform float uSize, uGradEnd, uColorBy, uSizeDots; uniform vec3 uColor, uColorMid, uColorFar, uStops; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        float t = uSpot > 0.5 ? spotT(projectionMatrix * mv) : dcT(length(mv.xyz));
+        float t = uSpot > 0.5 ? (uSel > 0.5 && distance(position, uSelPos) < 1e-3 ? 0.0 : spotT(projectionMatrix * mv)) : dcT(length(mv.xyz));
         vBlur = dofBlur(length(mv.xyz)) * uDof;            // uDof also carries the blur amount (0–1)
         // Color by distance from the Sun (which sits at 0,0,0; positions are in light-years): an
         // even blend near color → middle color (halfway) → far color, from the Sun to
@@ -1279,7 +1281,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float dist = length((modelViewMatrix * vec4(foot, 1.0)).xyz);
-        float t = uSpot > 0.5 ? spotT(projectionMatrix * modelViewMatrix * vec4(foot, 1.0)) : dcT(dist);   // whole line shaded like its planet
+        float t = uSpot > 0.5 ? (uSel > 0.5 && distance(foot, uSelPos) < 1e-3 ? 0.0 : spotT(projectionMatrix * modelViewMatrix * vec4(foot, 1.0))) : dcT(dist);   // whole line shaded like its planet
         t *= uUseDC;                                        // how much lines fade (0 = none, 1 = like the dots)
         vRgb = dcApply(uColor, t); vA = uSpot > 0.5 ? spotAlpha(t) : dcAlpha(t);
         vA /= 1.0 + 2.0 * dofBlur(dist) * uDof * uUseDC;    // out of focus: dims as much as its planet's dot
@@ -1301,7 +1303,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     vertexShader: `attribute vec3 offset; attribute vec3 top; uniform float uScale, uUseDC; uniform vec3 uColor; varying vec3 vRgb; varying float vA; ${DC_GLSL}
       void main() {
         float dist = length((modelViewMatrix * vec4(top, 1.0)).xyz);
-        float t = uSpot > 0.5 ? spotT(projectionMatrix * modelViewMatrix * vec4(top, 1.0)) : dcT(dist);   // shaded like its planet
+        float t = uSpot > 0.5 ? (uSel > 0.5 && distance(top, uSelPos) < 1e-3 ? 0.0 : spotT(projectionMatrix * modelViewMatrix * vec4(top, 1.0))) : dcT(dist);   // shaded like its planet
         t *= uUseDC;                                        // how much rings fade (0 = none, 1 = like the dots)
         vRgb = dcApply(uColor, t); vA = uSpot > 0.5 ? spotAlpha(t) : dcAlpha(t);
         vA /= 1.0 + 2.0 * dofBlur(dist) * uDof * uUseDC;    // out of focus: dims as much as its planet's dot
@@ -1447,14 +1449,16 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       drawOrder.sort((a, b) => camDistances[b] - camDistances[a]);
       pointGeo.index.needsUpdate = true;
     }
-    // Spotlight center: the selected planet's spot on screen, or the middle of the open map area
+    // Spotlight center: always the middle of the open map area, so focus only changes when the view
+    // moves. The selected planet is kept solid on its own (uSel), wherever it is.
     if (depth.spot) {
       const openH = view.H - view.bottom;
       DC.uSpotRes.value.set(view.W, view.H);
       DC.uSpotW.value = Math.max(1, Math.min(view.W - view.left, openH));
-      const sp = state.selected && new THREE.Vector3(state.selected.wx, state.selected.wy, state.selected.wz).project(camera);
-      if (sp && sp.z < 1) DC.uSpotC.value.set((sp.x * 0.5 + 0.5) * view.W, (sp.y * 0.5 + 0.5) * view.H);
-      else DC.uSpotC.value.set(view.left + (view.W - view.left) / 2, view.bottom + openH / 2);
+      DC.uSpotC.value.set(view.left + (view.W - view.left) / 2, view.bottom + openH / 2);
+      const sel = state.selected;
+      DC.uSel.value = sel ? 1 : 0;
+      if (sel) DC.uSelPos.value.set(sel.wx, sel.wy, sel.wz);
     }
     // Tilting toward the horizon can stretch the far end very fast (thousands of light-years come
     // into view), so glide to the new range over ~0.3 s. Kept relative to the camera distance, so
