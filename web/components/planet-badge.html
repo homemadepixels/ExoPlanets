@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planet name badge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500&display=swap" rel="stylesheet">
+<style>
+  /* Planet name badge, from the Figma Make file (Search tab, center of the page).
+     Sizes are at 1x. Colors are measured from Marcus's 4x Figma export, because the kit's
+     bg-primary / border-primary / text-primary values weren't in the zip. */
+  .pn-badge { --pn-bg: #0E0E16; --pn-border: #69686E; --pn-text: #EFEDF8;
+    position: relative; display: inline-block; font-family: Inter, -apple-system, sans-serif; }
+  .pn-badge .pn-body { display: flex; align-items: center; gap: 6px; padding: 4px 20px 4px 8px; border-radius: 8px;
+    border: 1px solid var(--pn-border); background: var(--pn-bg);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1); }
+  .pn-badge .pn-img { flex: none; width: 28px; height: 28px; object-fit: cover; }
+  .pn-badge .pn-name { font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; color: var(--pn-text); }
+  .pn-badge .pn-close { position: absolute; top: -10px; right: -10px; width: 20px; height: 20px; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center; border-radius: 50%;
+    border: 1px solid var(--pn-border); background: var(--pn-bg); padding: 0; cursor: pointer; }
+  .pn-badge .pn-close svg { width: 12px; height: 12px; display: block; }
+
+  /* preview page only */
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: 40px; flex-wrap: wrap; background: #fff; }
+</style>
+</head>
+<body>
+<script>
+  // Builds one badge. imgSrc is the planet's thumbnail (images/exoplanets/<name>_128.webp);
+  // onClose is optional and runs when the round × is tapped.
+  function planetBadge(name, imgSrc, onClose) {
+    const el = document.createElement('div');
+    el.className = 'pn-badge';
+    el.innerHTML = `<div class="pn-body"><img class="pn-img" alt=""><span class="pn-name"></span></div>
+      <button class="pn-close" type="button"><svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+        <path d="M3.5 3.5l5 5M8.5 3.5l-5 5" stroke="#F0EEF9" stroke-width="1.5" stroke-linecap="round"/></svg></button>`;
+    el.querySelector('.pn-img').src = imgSrc;
+    el.querySelector('.pn-name').textContent = name;
+    const close = el.querySelector('.pn-close');
+    close.setAttribute('aria-label', 'Close ' + name);
+    if (onClose) close.addEventListener('click', onClose);
+    return el;
+  }
+  document.body.append(planetBadge('Kepler-643 b', '../images/exoplanets/kepler-643-b_128.webp'));
+</script>
+</body>
+</html>

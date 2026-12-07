@@ -205,3 +205,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 7, 2026: Set Marcus's Spotlight fade defaults: solid zone 18%, fade edge 120%, faintest dot 0%, dot size 150% in the middle and 10% at the fade edge. The toggle itself is still off by default.
 - Dec 7, 2026: Imported thumbnail art for Venus's 31 matches (plus Mars's one, Kepler-444 e). Venus, Earth and Mars now have art for every planet in their lists: 90 thumbnails in all.
 - Dec 7, 2026: Imported thumbnail art for Jupiter's 21 matches (111 thumbnails in all). Saturn, Uranus and Neptune still to come.
+- Dec 7, 2026: Extracted the planet name badge from Marcus's Figma Make file (Search tab) into web/components/planet-badge.html: styles plus a planetBadge(name, image, onClose) builder, with colors measured from his 4x export. Not placed in the map yet; Marcus will say how to use it.
