@@ -211,3 +211,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 7, 2026: Spotlight fade no longer jumps to a tapped planet (that shifted focus without the view moving). It always stays on the middle of the open map area; the selected planet alone is kept solid wherever it is.
 - Dec 7, 2026: Saved a restore point: branch `stable-2026-12-07` (commit ec6b186), with the Similar planets lists, thumbnails, name badge and spotlight fade all working.
 - Dec 7, 2026: Picking a planet in Similar planets zoomed out too far (framing fit the matches inside the 18% solid zone). Framing now uses its own setting, "Frame planets within" (default 50%), a slider in the Display panel. Earth, Mars and Jupiter's matches now fill about 2.8× more of the screen.
+- Dec 8, 2026: Cut the Similar planets carousel peek from 14% to 10% of the screen width per side (gap between planets 19% → 22.75%; planet size unchanged).

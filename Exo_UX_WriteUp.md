@@ -179,7 +179,7 @@ Compares one solar system planet with every exoplanet, filters the map to the ex
 ### Structure (top to bottom)
 1. **Planet carousel:** a horizontal, swipeable row of the eight solar system planets in order from the Sun: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.
    - The current planet is large and centered, 34.5% of the sheet's width. Each planet is real artwork with its own soft glow, cut out from a black background.
-   - The previous and next planets peek in at the left and right edges, at 40% opacity.
+   - The previous and next planets peek in at the left and right edges, at 40% opacity. Each shows a sliver 10% of the screen width (about 39 px on a 390 px phone; their glow reaches about 13 px further).
    - **Placeholder:** Saturn has no artwork yet and shows as a plain gray circle.
    - Snaps to one planet at a time. Starts on **Earth**.
 2. **Planet name:** large, centered title (for example "Mars").
