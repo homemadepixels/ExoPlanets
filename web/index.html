@@ -123,7 +123,9 @@
      picture cropped to rows 160–800 (960 × 640) so its box doesn't reach past the carousel's
      height (that made the carousel scroll up and down). The ball is 541.4 px across, centered at
      (477.2, 315.3) of the cropped image. */
-  .sp-item.art.ringed::before { inset: auto; left: -38.14%; top: -8.24%; width: 177.32%; height: 118.21%; background-size: 100% 100%; }
+  /* Drawn at 90% (Marcus, Dec 8, 2026), shrunk around the ball's center; the slot itself is unchanged.
+     Full size was left -38.14%, top -8.24%, width 177.32%, height 118.21%. */
+  .sp-item.art.ringed::before { inset: auto; left: -29.33%; top: -2.41%; width: 159.59%; height: 106.39%; background-size: 100% 100%; }
   .sp-title { margin: 16px 0 32px; text-align: center; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; color: var(--text); }
   .sp-chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
   .sp-chart-head span:first-child { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; color: var(--muted); }

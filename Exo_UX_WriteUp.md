@@ -180,7 +180,7 @@ Compares one solar system planet with every exoplanet, filters the map to the ex
 1. **Planet carousel:** a horizontal, swipeable row of the eight solar system planets in order from the Sun: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.
    - The current planet is large and centered, 34.5% of the sheet's width. Each planet is real artwork with its own soft glow, cut out from a black background.
    - The previous and next planets peek in at the left and right edges, at 40% opacity. Each shows a sliver 10% of the screen width (about 39 px on a 390 px phone; their glow reaches about 13 px further).
-   - **Saturn** is special-cased because of its rings: its ball, not the whole picture, fills the same circle as the other planets, so its top and bottom line up with theirs. The rings hang outside the circle into the gaps, without changing the spacing or how much the neighbors peek in.
+   - **Saturn** is special-cased because of its rings: its ball is sized to the same circle as the other planets, then drawn at 90% (Marcus's choice), so its ball sits just inside their top and bottom lines. The rings hang outside the circle into the gaps, without changing the spacing or how much the neighbors peek in.
    - Snaps to one planet at a time. Starts on **Earth**.
 2. **Planet name:** large, centered title (for example "Mars").
 3. **Chart header row:** "Every exoplanet by size & mass" on one line on the left, "smaller → bigger" on the right (smaller, muted).

@@ -215,3 +215,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 8, 2026: Added a fourth color to the Planet gradient: "Gradient start (far left)", #4D8DFF at 0.3× Earth (at the Sun in distance mode), with its own marker and color fields. Marcus will tune it live.
 - Dec 8, 2026: Added Marcus's Saturn art (Saturn_Tilt_04) to the Similar planets carousel. Its ball is sized to the same circle as the other planets (top and bottom aligned); the rings hang outside it. Spacing and neighbor peek unchanged.
 - Dec 8, 2026: Fixed the carousel scrolling up and down after Saturn was added (its picture box reached past the carousel's height). Saturn's picture is now cropped to its visible area, and the carousel is locked to sideways scrolling.
+- Dec 8, 2026: Drew Saturn 10% smaller in the carousel (its ball is now 90% of the other planets' circle), shrunk around its own center. Slots, spacing and neighbor peek unchanged.
