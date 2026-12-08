@@ -445,8 +445,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const DEPTH_DEFAULTS = { on: true, farAlpha: 0, strength: 0.15, color: '#000000', nearSize: 1.8, farSize: 0.2,
                            start: 0, end: 100, curve: 1, lineFade: 1, preview: false, style: 'dots',
                            dof: false, dofSharp: 0.15, dofBlur: 0.5,
-                           dotColor: '#4D8DFF', dotColorMid: '#E05CC8', dotColorFar: '#FFC23D', gradStops: [0, 1735, 6310],   // stops in light-years
-                           colorBy: 'size', gradStopsSize: [1, 3.9, 11.2], sizeDots: false,   // sizeDots: in Planet size mode, also scale the dots (trial feature)   // size stops in × Earth: Earth, Neptune, Jupiter
+                           dotColorStart: '#4D8DFF', dotColor: '#4D8DFF', dotColorMid: '#E05CC8', dotColorFar: '#FFC23D', gradStops: [0, 0, 1735, 6310],   // stops in light-years (4 colors: start added Dec 8, 2026)
+                           colorBy: 'size', gradStopsSize: [0.3, 1, 3.9, 11.2], sizeDots: false,   // sizeDots: in Planet size mode, also scale the dots (trial feature)   // size stops in × Earth: far left (0.3×), Earth, Neptune, Jupiter
                            rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFD35C', ringColor: '#FFF3A8',
                            // Spotlight fade (trial): fades dots by how far they sit from the middle of the view on
                            // screen, not by depth. Sizes are % of the open map area's shorter side.
@@ -1210,8 +1210,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // ---------- Planets: dots at their real 3D positions, plus height lines when tilted ----------
   const srgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   const pointMat = new THREE.ShaderMaterial({
-    uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, uColor: { value: new THREE.Color() }, uColorMid: { value: new THREE.Color() }, uColorFar: { value: new THREE.Color() }, uGradEnd: { value: 9530 }, uStops: { value: new THREE.Vector3(0, 0.5, 1) }, uColorBy: { value: 0 }, uSizeDots: { value: 0 }, ...DC },
-    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; attribute float psize; attribute float pvis; uniform float uSize, uGradEnd, uColorBy, uSizeDots; uniform vec3 uColor, uColorMid, uColorFar, uStops; ${DC_GLSL}
+    uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, uColorStart: { value: new THREE.Color() }, uColor: { value: new THREE.Color() }, uColorMid: { value: new THREE.Color() }, uColorFar: { value: new THREE.Color() }, uGradEnd: { value: 9530 }, uStops: { value: new THREE.Vector4(0, 0.33, 0.66, 1) }, uColorBy: { value: 0 }, uSizeDots: { value: 0 }, ...DC },
+    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; attribute float psize; attribute float pvis; uniform float uSize, uGradEnd, uColorBy, uSizeDots; uniform vec3 uColorStart, uColor, uColorMid, uColorFar; uniform vec4 uStops; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float t = uSpot > 0.5 ? (uSel > 0.5 && distance(position, uSelPos) < 1e-3 ? 0.0 : spotT(projectionMatrix * mv)) : dcT(length(mv.xyz));
@@ -1225,12 +1225,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
         float g = uColorBy < 0.5
           ? clamp(length(position) / uGradEnd, 0.0, 1.0)
           : clamp(log(max(psize, 0.3) / 0.3) / log(80.0 / 0.3), 0.0, 1.0);
-        // uStops: where along that distance the near, middle and far colors sit (0–1, set with
-        // the gradient bar in the Display panel). Solid near color before the first stop, solid
-        // far color after the last, even blends in between.
+        // uStops: where along that scale the four colors (start, near, middle, far) sit (0–1, set
+        // with the gradient bar in the Display panel). Solid start color before the first stop,
+        // solid far color after the last, even blends in between.
         vec3 grad = g <= uStops.y
-          ? mix(uColor, uColorMid, clamp((g - uStops.x) / max(uStops.y - uStops.x, 1e-4), 0.0, 1.0))
-          : mix(uColorMid, uColorFar, clamp((g - uStops.y) / max(uStops.z - uStops.y, 1e-4), 0.0, 1.0));
+          ? mix(uColorStart, uColor, clamp((g - uStops.x) / max(uStops.y - uStops.x, 1e-4), 0.0, 1.0))
+          : g <= uStops.z
+          ? mix(uColor, uColorMid, clamp((g - uStops.y) / max(uStops.z - uStops.y, 1e-4), 0.0, 1.0))
+          : mix(uColorMid, uColorFar, clamp((g - uStops.z) / max(uStops.w - uStops.z, 1e-4), 0.0, 1.0));
         vRgb = dcApply(grad, t); vA = (uSpot > 0.5 ? spotAlpha(t) : dcAlpha(t)) * pvis;    // pvis: fades a dot in or out when filters change
         vSize = uSize * (uSpot > 0.5 ? mix(uSpotSizeIn, uSpotSizeOut, t) : mix(uNearSize, uFarSize, t)) * mix(0.4, 1.0, pvis);   // near dots bigger, far smaller; fading dots shrink
         // TRIAL "size dots by planet size": in Planet size mode, dots scale from half size at
@@ -1767,7 +1769,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     $('dcStartV').textContent = depth.start + '%'; $('dcEndV').textContent = depth.end + '%';
     $('dcCurveV').textContent = depth.curve.toFixed(2);
     pointMat.uniforms.uSphere.value = depth.style === 'spheres' ? 1 : 0;
-    pointMat.uniforms.uColor.value.setStyle(depth.dotColor, asIs); pointMat.uniforms.uColorMid.value.setStyle(depth.dotColorMid, asIs); pointMat.uniforms.uColorFar.value.setStyle(depth.dotColorFar, asIs);
+    pointMat.uniforms.uColorStart.value.setStyle(depth.dotColorStart, asIs); pointMat.uniforms.uColor.value.setStyle(depth.dotColor, asIs); pointMat.uniforms.uColorMid.value.setStyle(depth.dotColorMid, asIs); pointMat.uniforms.uColorFar.value.setStyle(depth.dotColorFar, asIs);
     stemMat.uniforms.uColor.value.setStyle(depth.lineColor, asIs);
     footMat.uniforms.uColor.value.setStyle(depth.ringColor, asIs);
     COLOR_KEYS.forEach(([k]) => showColor(k, colorEditing));
@@ -1788,7 +1790,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       `Near dot size: ${Math.round(depth.nearSize * 100)}%\nFar dot size: ${Math.round(depth.farSize * 100)}%\n` +
       `Darkening: ${Math.round(depth.strength * 100)}%\nFade color: ${depth.color}\n` +
       `Starts at: ${depth.start}%\nFull strength at: ${depth.end}%\nCurve: ${depth.curve.toFixed(2)}\nLines and rings fade: ${Math.round(depth.lineFade * 100)}%\n` +
-      `Planet color near the Sun: ${depth.dotColor}\nPlanet color midway: ${depth.dotColorMid}\nPlanet color far from the Sun: ${depth.dotColorFar}\n` +
+      `Gradient start color: ${depth.dotColorStart}\nPlanet color near the Sun: ${depth.dotColor}\nPlanet color midway: ${depth.dotColorMid}\nPlanet color far from the Sun: ${depth.dotColorFar}\n` +
       `Color planets by: ${depth.colorBy === 'size' ? 'planet size' + (depth.sizeDots ? ', dots sized by planet size' : '') : 'distance from the Sun'}\n` +
       `Gradient positions (distance): ${depth.gradStops.map(v => fmtNum(v) + ' ly').join(', ')}\n` +
       `Gradient positions (size): ${depth.gradStopsSize.map(v => fmtNum(v) + '× Earth').join(', ')}\nLine color: ${depth.lineColor}\nRing color: ${depth.ringColor}\n` +
@@ -1799,7 +1801,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   document.querySelectorAll('#dcStyle button').forEach(b => b.onclick = () => { depth.style = b.dataset.style; applyDepth(); });
 
   // ---------- Color controls: a color picker, a hex field and red / green / blue fields per item ----------
-  const COLOR_KEYS = [['dotColor', 'Gradient start'], ['dotColorMid', 'Gradient middle'], ['dotColorFar', 'Gradient end'], ['lineColor', 'Height lines'], ['ringColor', 'Rings']];
+  const COLOR_KEYS = [['dotColorStart', 'Gradient start (far left)'], ['dotColor', 'Gradient second'], ['dotColorMid', 'Gradient middle'], ['dotColorFar', 'Gradient end'], ['lineColor', 'Height lines'], ['ringColor', 'Rings']];
   const hex2 = n => n.toString(16).padStart(2, '0').toUpperCase();
   const toRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const toHex = rgb => '#' + rgb.map(hex2).join('');
@@ -1814,9 +1816,10 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // The planet color for a value (light-years in distance mode, × Earth in size mode), worked
   // out in the same space the dots use, so slider and dots match exactly.
   function planetColorAt(v) {
-    const G = gmode(), g = G.norm(v), [s0, s1, s2] = depth[G.key].map(G.norm), c = [depth.dotColor, depth.dotColorMid, depth.dotColorFar].map(toRGB);
+    const G = gmode(), g = G.norm(v), s = depth[G.key].map(G.norm), c = GRAD_KEYS.map(k => toRGB(depth[k]));
     const mix = (A, B, t) => toHex(A.map((x, i) => Math.round(x + (B[i] - x) * Math.max(0, Math.min(1, t)))));
-    return g <= s1 ? mix(c[0], c[1], (g - s0) / Math.max(s1 - s0, 1e-6)) : mix(c[1], c[2], (g - s1) / Math.max(s2 - s1, 1e-6));
+    const i = g <= s[1] ? 0 : g <= s[2] ? 1 : 2;
+    return mix(c[i], c[i + 1], (g - s[i]) / Math.max(s[i + 1] - s[i], 1e-6));
   }
   // The slider that matches "Color planets by" (Distance or Planet size) shows the planet
   // gradient as its fill; the other goes back to the plain purple fill.
@@ -1836,7 +1839,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
 
   // ---------- Planet gradient bar: three draggable markers for where each color sits ----------
   const gradTrack = $('gradTrack'), gradBar = $('gradBar');
-  const GRAD_KEYS = ['dotColor', 'dotColorMid', 'dotColorFar'], GRAD_NAMES = ['Near', 'Middle', 'Far'];
+  const GRAD_KEYS = ['dotColorStart', 'dotColor', 'dotColorMid', 'dotColorFar'], GRAD_NAMES = ['Start', 'Second', 'Middle', 'Far'];
   const gradHandles = GRAD_KEYS.map((k, i) => {
     const h = document.createElement('button');
     h.className = 'gb-h'; h.setAttribute('role', 'slider'); h.setAttribute('aria-valuemin', '0'); h.setAttribute('aria-valuemax', '100');
@@ -1851,21 +1854,21 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const GRAD = {
     distance: { key: 'gradStops', norm: v => Math.min(1, v / gradEndLy()), val: t => Math.round(t * gradEndLy() / 5) * 5,
       fmt: v => fmtNum(v) + ' ly', ends: () => ['Sun', 'Kepler-1283 b'], min: 0, max: () => gradEndLy(),
-      hint: 'Drag the three markers to set where the start, middle and end colors sit along the distance from the Sun (to Kepler-1283 b, about 9,500 ly)' },
+      hint: 'Drag the four markers to set where each color sits along the distance from the Sun (to Kepler-1283 b, about 9,500 ly)' },
     size: { key: 'gradStopsSize', norm: v => Math.max(0, Math.min(1, Math.log(v / SZ0) / Math.log(SZ1 / SZ0))),
       val: t => { const v = SZ0 * Math.pow(SZ1 / SZ0, t); return v < 10 ? Math.round(v * 20) / 20 : Math.round(v * 2) / 2; },
       fmt: v => fmtNum(v) + '×', ends: () => ['0.3× Earth', '80× Earth'], min: SZ0, max: () => SZ1,
-      hint: 'Drag the three markers to set where the start, middle and end colors sit by planet size (× Earth). They start at Earth, Neptune and Jupiter' },
+      hint: 'Drag the four markers to set where each color sits by planet size (× Earth). They start at the far left (0.3×), Earth, Neptune and Jupiter' },
   };
   const gmode = () => GRAD[depth.colorBy] || GRAD.distance;
   function showGradient() {
-    const G = gmode(), stops = depth[G.key], [a, b, c] = stops.map(G.norm);
+    const G = gmode(), stops = depth[G.key], [a0, a, b, c] = stops.map(G.norm);
     $('gradStartLbl').textContent = G.ends()[0]; $('gradEndLbl').textContent = G.ends()[1]; $('gradHint').textContent = G.hint;
     document.querySelectorAll('#dcColorBy button').forEach(btn => btn.classList.toggle('on', btn.dataset.by === depth.colorBy));
     pointMat.uniforms.uColorBy.value = depth.colorBy === 'size' ? 1 : 0;
     pointMat.uniforms.uSizeDots.value = depth.colorBy === 'size' && depth.sizeDots ? 1 : 0;   // trial feature
     $('sizeDotsRow').hidden = depth.colorBy !== 'size'; $('dcSizeDots').checked = depth.sizeDots;
-    gradTrack.style.background = `linear-gradient(to right, ${depth.dotColor} ${a * 100}%, ${depth.dotColorMid} ${b * 100}%, ${depth.dotColorFar} ${c * 100}%)`;
+    gradTrack.style.background = `linear-gradient(to right, ${depth.dotColorStart} ${a0 * 100}%, ${depth.dotColor} ${a * 100}%, ${depth.dotColorMid} ${b * 100}%, ${depth.dotColorFar} ${c * 100}%)`;
     gradHandles.forEach((h, i) => {
       const v = G.norm(stops[i]);
       h.style.left = (v * 100) + '%'; h.style.background = depth[GRAD_KEYS[i]];
@@ -1873,12 +1876,12 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       const txt = G.fmt(stops[i]);
       h.setAttribute('aria-valuetext', txt); h.firstChild.textContent = txt;
     });
-    pointMat.uniforms.uStops.value.set(a, b, c);
+    pointMat.uniforms.uStops.value.set(a0, a, b, c);
   }
   function setStop(i, t) {   // t: 0–1 along the bar
     const G = gmode(), s = depth[G.key].slice();
     t = Math.max(0, Math.min(1, t));
-    s[i] = Math.max(i > 0 ? s[i - 1] : G.min, Math.min(i < 2 ? s[i + 1] : G.max(), G.val(t)));   // markers can't cross
+    s[i] = Math.max(i > 0 ? s[i - 1] : G.min, Math.min(i < s.length - 1 ? s[i + 1] : G.max(), G.val(t)));   // markers can't cross
     depth[G.key] = s; applyDepth();
   }
   document.querySelectorAll('#dcColorBy button').forEach(b => b.onclick = () => { depth.colorBy = b.dataset.by; applyDepth(); });

@@ -212,3 +212,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 7, 2026: Saved a restore point: branch `stable-2026-12-07` (commit ec6b186), with the Similar planets lists, thumbnails, name badge and spotlight fade all working.
 - Dec 7, 2026: Picking a planet in Similar planets zoomed out too far (framing fit the matches inside the 18% solid zone). Framing now uses its own setting, "Frame planets within" (default 50%), a slider in the Display panel. Earth, Mars and Jupiter's matches now fill about 2.8× more of the screen.
 - Dec 8, 2026: Cut the Similar planets carousel peek from 14% to 10% of the screen width per side (gap between planets 19% → 22.75%; planet size unchanged).
+- Dec 8, 2026: Added a fourth color to the Planet gradient: "Gradient start (far left)", #4D8DFF at 0.3× Earth (at the Sun in distance mode), with its own marker and color fields. Marcus will tune it live.
