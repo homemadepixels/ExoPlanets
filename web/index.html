@@ -117,6 +117,10 @@
   .sp-item.art, .sp-item.art.on { position: relative; background: none; }
   .sp-item.art::before { content: ''; position: absolute; inset: -10%; background: var(--art) center / contain no-repeat; pointer-events: none; }
   .sp-item.art:not(.on) { opacity: 0.4; }
+  /* Saturn: the ball (not the whole picture) fills the same circle as the other planets, so its top
+     and bottom line up with theirs; the rings hang outside it. In saturn_960.webp the ball is
+     541.4 px across, centered at (477.2, 475.3) of the 960 px image. */
+  .sp-item.art.ringed::before { inset: auto; left: -38.14%; top: -37.79%; width: 177.32%; height: 177.32%; }
   .sp-title { margin: 16px 0 32px; text-align: center; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; color: var(--text); }
   .sp-chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
   .sp-chart-head span:first-child { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; color: var(--muted); }
@@ -681,7 +685,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       text: "Mars has exactly one known counterpart: Kepler-444 e, 119 light-years from here. Mars is about half as big as Earth and a tenth as heavy, and worlds that small slip past our instruments, which is why only 17 planets anywhere near its size have been found. Worlds like Mars are very likely common across the galaxy. We have simply not yet learned to find them." },
     { name: 'Jupiter', size: 11.21, mass: 317.8,  grav: 2.53, img: 'images/planets/jupiter_960.webp',
       text: "Size alone can deceive. Some 401 known exoplanets are as wide as Jupiter, yet only 21 also match its weight, because a giant stays about the same width whether it holds a sliver of Jupiter's mass or many times more. Giants are the easiest worlds to find. But even the most distant of these 21 orbits its star at less than half of Jupiter's distance from the Sun." },
-    { name: 'Saturn',  size: 9.45,  mass: 95.2,   grav: 1.07,
+    { name: 'Saturn',  size: 9.45,  mass: 95.2,   grav: 1.07, img: 'images/planets/saturn_960.webp', ringed: true,
       text: "Consider Saturn, so light for its size that it is the least dense planet in our solar system. Of the 146 exoplanets as wide as Saturn, only 8 match its weight because giants this size range from a few times Earth's mass to many times Jupiter's. And Saturn takes 29 years to circle the Sun. We have not been watching long enough to catch many worlds that patient." },
     { name: 'Uranus',  size: 4.01,  mass: 14.5,   grav: 0.90, img: 'images/planets/uranus_960.webp',
       text: "No planet in our solar system has more known look-alikes than Uranus: 118 of them. It sits at the edge of the most common kind of world we have found, planets bigger than Earth and smaller than Neptune, a kind our own solar system never made. The nearest match, GJ 876 e, is 15 light-years away. Yet none orbit as far out as Uranus, which takes 84 years to circle the Sun." },
@@ -716,7 +720,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const spCar = document.getElementById('spCar');
   let spIndex = SOLAR.findIndex(p => p.name === 'Earth');
   spCar.innerHTML = SOLAR.map((p, i) => p.img
-    ? `<button class="sp-item art" style="--art:url('${p.img}')" data-i="${i}" aria-label="${p.name}"></button>`
+    ? `<button class="sp-item art${p.ringed ? ' ringed' : ''}" style="--art:url('${p.img}')" data-i="${i}" aria-label="${p.name}"></button>`
     : `<button class="sp-item" data-i="${i}" aria-label="${p.name}"></button>`).join('');
   const spItems = [...spCar.children];
   const similarOpen = () => !document.getElementById('pane-similar').hidden;
