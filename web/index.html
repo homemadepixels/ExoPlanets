@@ -105,6 +105,7 @@
      (Was a 13.8% sliver with an 18.95% gap; Marcus cut it to 10% on Dec 8, 2026.) */
   #pane-similar { container-type: inline-size; }
   .sp-car { --sw: calc(100cqw + 32px); display: flex; align-items: center; height: 176px; padding-block: 16px; gap: calc(var(--sw) * 0.2275); overflow-x: auto;
+    overflow-y: hidden;   /* sideways only: Saturn's picture box reaches past the carousel's height, which made it scroll up and down */
     scroll-snap-type: x mandatory; scrollbar-width: none; padding-inline: calc(var(--sw) * 0.3275); margin: -16px -16px;
     touch-action: pan-x pan-y; overscroll-behavior-x: contain; position: relative; }
   .sp-car::-webkit-scrollbar { display: none; }
@@ -118,9 +119,11 @@
   .sp-item.art::before { content: ''; position: absolute; inset: -10%; background: var(--art) center / contain no-repeat; pointer-events: none; }
   .sp-item.art:not(.on) { opacity: 0.4; }
   /* Saturn: the ball (not the whole picture) fills the same circle as the other planets, so its top
-     and bottom line up with theirs; the rings hang outside it. In saturn_960.webp the ball is
-     541.4 px across, centered at (477.2, 475.3) of the 960 px image. */
-  .sp-item.art.ringed::before { inset: auto; left: -38.14%; top: -37.79%; width: 177.32%; height: 177.32%; }
+     and bottom line up with theirs; the rings hang outside it. saturn_960.webp is Marcus's 960 px
+     picture cropped to rows 160–800 (960 × 640) so its box doesn't reach past the carousel's
+     height (that made the carousel scroll up and down). The ball is 541.4 px across, centered at
+     (477.2, 315.3) of the cropped image. */
+  .sp-item.art.ringed::before { inset: auto; left: -38.14%; top: -8.24%; width: 177.32%; height: 118.21%; background-size: 100% 100%; }
   .sp-title { margin: 16px 0 32px; text-align: center; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; color: var(--text); }
   .sp-chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
   .sp-chart-head span:first-child { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; color: var(--muted); }
