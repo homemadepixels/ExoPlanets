@@ -11,7 +11,7 @@
   @font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format('woff2'); }
   @font-face { font-family: 'Inter'; font-weight: 500; font-display: swap; src: url(fonts/inter-latin-500-normal.woff2) format('woff2'); }
   @font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-600-normal.woff2) format('woff2'); }
-  :root {
+  :root { --side-w: 393px;
     --bg: #07080c; --panel: rgba(14,16,24,0.92); --line: rgba(255,255,255,0.12);
     --text: #f5f5f5; --muted: #a3a3a3; --accent: #ffffff;
     --track: rgba(255,255,255,0.16); --fill: #c9b8ff;
@@ -84,6 +84,12 @@
     box-shadow: 0 -6px 24px rgba(0,0,0,.45);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   #panel.dragging { transition: none; }
+  /* iPad and iPad mini in landscape: the sheet is iPhone-wide (393 px) and docked on the right
+     edge, so the map stays open to its left. It still slides between its three heights.
+     Only iPads get this (html.side is set in layout()); phones and computers are unchanged. */
+  html.side #panel { left: auto; right: 0; width: var(--side-w); transform: translate(0, var(--sheet-y, 0px)); border-right: 0; }
+  html.side #mapctl { right: calc(var(--side-w) + 16px); }
+  html.side #card { right: calc(var(--side-w) + 68px); }
   #sheetHandle { flex: none; height: 32px; padding-top: 8px; display: flex; align-items: flex-start; justify-content: center;
     cursor: grab; touch-action: none; }
   #sheetHandle span { width: 36px; height: 4px; border-radius: 2px; background: var(--handle); }
@@ -1153,14 +1159,19 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // sits there. As the sheet slides up or down, the center follows it every frame, so what was
   // centered above the lowest sheet ends up centered above the 50% or 85% sheet, and back.
   // The scale stays the same: only where the center sits on screen changes.
-  const view = { W: 1, H: 1, left: 0, bottom: 0, minB: 0, fullW: 1, fullH: 1 };
+  const view = { W: 1, H: 1, left: 0, right: 0, bottom: 0, minB: 0, fullW: 1, fullH: 1, side: false };
+  // iPads (and iPad minis) only. iPadOS Safari calls itself a Mac, so a Mac with a touch screen
+  // counts as an iPad too. Add ?ipad to the address to try the iPad layout on a computer.
+  const IS_IPAD = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+    || new URLSearchParams(location.search).has('ipad');
   const sheetEl = document.getElementById('panel');
   function aimView() {
     // A bigger virtual view (as tall as the screen + the lowest sheet height) whose middle is
     // placed at the middle of the open area. Its size never changes, so neither does the scale.
-    camera.setViewOffset(view.fullW, view.fullH, 0, (view.minB + view.bottom) / 2, view.W, view.H);
+    camera.setViewOffset(view.fullW, view.fullH, view.right, (view.minB + view.bottom) / 2, view.W, view.H);
   }
   function followSheet() {
+    if (view.side) return;               // side sheet: the open area is left of it and never changes
     const cover = Math.round(Math.max(view.minB, Math.min(view.H - 40, view.H - sheetEl.getBoundingClientRect().top)));
     if (cover !== view.bottom) { view.bottom = cover; aimView(); dirty = true; }
   }
@@ -1168,9 +1179,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const W = innerWidth, H = innerHeight;
     view.W = W; view.H = H;
     view.left = 0;
-    view.minB = sheet.measure();        // height of the lowest sheet
+    // iPad in landscape: dock the sheet on the right, so the open area is everything left of it
+    view.side = IS_IPAD && W > H;
+    document.documentElement.classList.toggle('side', view.side);
+    view.right = view.side ? sheetEl.offsetWidth : 0;
+    const lowest = sheet.measure();     // height of the lowest sheet
+    view.minB = view.side ? 0 : lowest;
     view.bottom = view.minB;
-    view.fullW = W + view.left; view.fullH = H + view.minB;
+    view.fullW = W + view.left + view.right; view.fullH = H + view.minB;
     renderer.setSize(W, H);
     const dpr = renderer.getPixelRatio();
     overlay.width = W * dpr; overlay.height = H * dpr; overlay.style.width = W + 'px'; overlay.style.height = H + 'px';
@@ -1184,7 +1200,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const tanHalf = () => Math.tan(FOV * Math.PI / 360);
   // Distance at which a square of `size` light-years fits the open area
   function fitDistance(size) {
-    const openW = view.W - view.left, openH = view.H - view.bottom;
+    const openW = view.W - view.left - view.right, openH = view.H - view.bottom;
     const pxPerLy = Math.min(openW, openH) * 0.96 / size;
     return view.fullH / (2 * tanHalf() * pxPerLy);
   }
@@ -1436,13 +1452,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     // "On screen" means the open map area above the sheet: planets hidden behind the sheet, or
     // past the screen edges, don't count, so the farthest planet you can see reaches full fade
     const yb = -1 + 2 * view.bottom / view.H, yc = (1 + yb) / 2, yh = (1 - yb) / 2;
+    const xl = -1 + 2 * view.left / view.W, xr = 1 - 2 * view.right / view.W, xc = (xl + xr) / 2, xh = (xr - xl) / 2;
     shown.forEach((p, i) => {
       const dd = Math.hypot(p.wx - camPos.x, p.wy - camPos.y, p.wz - camPos.z);
       camDistances[i] = dd;
       if (!p.match) return;                                        // fading out: doesn't set the depth range
       v3.set(p.wx, p.wy, p.wz).project(camera);
       if (v3.z > 1) return;                                        // behind the camera
-      const e = Math.max(Math.abs(v3.x), Math.abs(v3.y - yc) / yh);  // 1 = edge of the open area
+      const e = Math.max(Math.abs(v3.x - xc) / xh, Math.abs(v3.y - yc) / yh);  // 1 = edge of the open area
       let w = 1 - (e - 1) / (DEPTH_EDGE - 1);                      // 1 on screen, 0 past the band
       if (w <= 0) return;
       w = Math.min(1, w); w = w * w * (3 - 2 * w);
@@ -1467,10 +1484,10 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     // Spotlight center: always the middle of the open map area, so focus only changes when the view
     // moves. The selected planet is kept solid on its own (uSel), wherever it is.
     if (depth.spot) {
-      const openH = view.H - view.bottom;
+      const openH = view.H - view.bottom, openW = view.W - view.left - view.right;
       DC.uSpotRes.value.set(view.W, view.H);
-      DC.uSpotW.value = Math.max(1, Math.min(view.W - view.left, openH));
-      DC.uSpotC.value.set(view.left + (view.W - view.left) / 2, view.bottom + openH / 2);
+      DC.uSpotW.value = Math.max(1, Math.min(openW, openH));
+      DC.uSpotC.value.set(view.left + openW / 2, view.bottom + openH / 2);
       const sel = state.selected;
       DC.uSel.value = sel ? 1 : 0;
       if (sel) DC.uSelPos.value.set(sel.wx, sel.wy, sel.wz);
@@ -1529,7 +1546,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const lbl = `${ly.toLocaleString()} light-year${ly === 1 ? '' : 's'}${tilt() > 0.05 ? ' (at center)' : ''}`;
     const len = ly * ppl, room = Math.max(len, octx.measureText(lbl).width);
     // Right-aligned, 16 px from the right edge (the wider of the bar and its label sets the edge)
-    const bx = view.W - 16 - room / 2 - len / 2, by = view.H - view.bottom - 28;
+    const bx = view.W - view.right - 16 - room / 2 - len / 2, by = view.H - view.bottom - 28;
     octx.strokeStyle = '#fff'; octx.lineWidth = 2;
     octx.beginPath(); octx.moveTo(bx, by - 5); octx.lineTo(bx, by); octx.lineTo(bx + len, by); octx.lineTo(bx + len, by - 5); octx.stroke();
     octx.textAlign = 'center'; octx.lineWidth = 3; octx.strokeStyle = 'rgba(0,0,0,.85)'; octx.fillStyle = '#fff';
@@ -1723,9 +1740,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const tgt = c.clone().addScaledVector(dir, -c.y / dir.y);
     // Closest camera distance at which each point still sits inside the open area
     const k = view.fullH / (2 * tanHalf());                     // px per light-year at 1 ly away
-    const halfW = (view.W - view.left) * 0.96 / 2 / pad, halfH = (view.H - view.bottom) * 0.96 / 2 / pad;
+    const halfW = (view.W - view.left - view.right) * 0.96 / 2 / pad, halfH = (view.H - view.bottom) * 0.96 / 2 / pad;
     let dist = fitDistance(20 * pad);
-    const spotR = Math.max(8, depth.spotFrame * Math.min(view.W - view.left, view.H - view.bottom));   // framing circle radius, px
+    const spotR = Math.max(8, depth.spotFrame * Math.min(view.W - view.left - view.right, view.H - view.bottom));   // framing circle radius, px
     const q = new THREE.Vector3();
     for (const p of pts) {
       q.set(p[0], p[1], p[2]).sub(tgt);
