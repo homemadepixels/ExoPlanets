@@ -206,6 +206,52 @@
   #tabs button:focus-visible { outline: 2px solid var(--label-accent); outline-offset: -2px; }
   #tabs button { min-height: 44px; padding: 4px 4px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; white-space: nowrap; }
 
+  /* ---------- Search tab, from the Figma Make version (Untitled UI dark mode) ----------
+     Search box + filter button, Recent planets (an avatar row), and Browse tiles. The filter
+     button and the Browse tiles don't do anything yet. */
+  #pane-search { --s-primary: #fafafa; --s-secondary: #a3a3a3; --s-input: #0a0a0a; --s-card: #141414;
+    --s-active: #262626; --s-avatar: #262626; --s-badge: #262626; --s-outline: #404040; --s-selected-outline: #d4d4d4; }
+  .s-bar { display: flex; gap: 8px; }
+  .s-field { position: relative; flex: 1; min-width: 0; }
+  .s-field svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--s-secondary); pointer-events: none; }
+  .s-field input { width: 100%; height: 48px; padding: 0 12px 0 40px; border: 1px solid var(--s-outline); border-radius: 8px; background: var(--s-input);
+    color: var(--s-primary); font: inherit; font-size: var(--text-md); line-height: var(--lh-md); -webkit-appearance: none; appearance: none; }
+  .s-field input::placeholder { color: var(--s-secondary); }
+  .s-field input:focus-visible { outline: 2px solid var(--f-brand-border); outline-offset: 0; }
+  .s-filter { position: relative; flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--s-outline); border-radius: 8px; background: var(--s-input); color: var(--s-primary); cursor: pointer; padding: 0; }
+  .s-filter svg { width: 20px; height: 20px; }
+  .s-filter .s-badge { position: absolute; right: -8px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: var(--s-badge);
+    display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600; }
+  .s-filter .s-badge[hidden] { display: none; }
+  .s-head { display: flex; align-items: center; justify-content: space-between; margin-top: 28px; min-height: 44px; }
+  .s-head h2 { margin: 0; font-size: 18px; line-height: 28px; font-weight: 600; color: var(--s-primary); }
+  .s-clear { min-height: 44px; padding: 0 8px; margin-right: -8px; border: 0; background: none; color: var(--s-secondary); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+  .s-clear:disabled { opacity: .4; cursor: default; }
+  .s-recent { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .s-planet { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 4px; border: 0; border-radius: 8px;
+    background: none; color: var(--s-primary); font: inherit; text-align: center; cursor: pointer; }
+  .s-av { position: relative; flex: none; width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--s-outline); background: var(--s-avatar); }
+  .s-av.art { border: 0; background: none; }
+  .s-av.art::before { content: ''; position: absolute; inset: -4px; background: var(--art) center / contain no-repeat; }
+  .s-planet .s-name { font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 500; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .s-empty { margin: 12px 0 0; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--s-secondary); }
+  /* Planets whose names match what's typed (only while there's text in the box) */
+  .s-results { margin-top: 12px; }
+  .s-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--f-divider);
+    background: none; color: var(--s-primary); font: inherit; text-align: left; cursor: pointer; }
+  .s-row .s-av { width: 40px; height: 40px; }
+  .s-row b { display: block; font-size: var(--text-md); line-height: var(--lh-md); font-weight: 600; }
+  .s-row small { display: block; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--s-secondary); }
+  .s-browse { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px; margin-top: 12px; }
+  .s-tile { display: flex; flex-direction: column; align-items: flex-start; min-height: 112px; padding: 16px; border: 1px solid transparent; border-radius: 8px;
+    background: var(--s-card); color: var(--s-primary); font: inherit; text-align: left; cursor: pointer; }
+  .s-tile.outlined { border-color: var(--s-selected-outline); background: var(--s-input); }
+  .s-tile svg { width: 24px; height: 24px; flex: none; }
+  .s-tile b { display: block; margin-top: 16px; font-size: var(--text-md); line-height: var(--lh-md); font-weight: 600; }
+  .s-tile small { display: block; margin-top: 4px; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--s-secondary); }
+  #pane-search button:focus-visible { outline: 2px solid var(--f-brand-border); outline-offset: 2px; }
+
   .filter { margin-bottom: 24px; }
   .frow { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; }
   .fname { font-weight: 600; font-size: var(--text-md); line-height: var(--lh-md); color: var(--f-primary); }
@@ -327,7 +373,26 @@
         <button id="resetView">Reset view</button>
       </div>
     </div>
-    <div class="pane" id="pane-search" role="tabpanel" aria-labelledby="tab-search" hidden></div>
+    <div class="pane" id="pane-search" role="tabpanel" aria-labelledby="tab-search" hidden>
+      <div class="s-bar">
+        <label class="s-field">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.75"/></svg>
+          <input type="search" id="sQuery" placeholder="Search planets" aria-label="Search planets" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        </label>
+        <button type="button" class="s-filter" id="sFilter" aria-label="Search filters">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7M15 7h5M4 17h5M13 17h7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.75"/><circle cx="13" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="11" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>
+          <span class="s-badge" id="sFilterBadge" hidden></span>
+        </button>
+      </div>
+      <div id="sResultsWrap" hidden>
+        <div class="s-head"><h2>Planets</h2></div>
+        <div class="s-results" id="sResults" aria-live="polite"></div>
+      </div>
+      <div class="s-head"><h2>Recent</h2><button type="button" class="s-clear" id="sClear">Clear</button></div>
+      <div id="sRecent"></div>
+      <div class="s-head"><h2>Browse</h2></div>
+      <div class="s-browse" id="sBrowse" aria-live="polite"></div>
+    </div>
     <div class="pane" id="pane-similar" role="tabpanel" aria-labelledby="tab-similar" hidden>
       <div class="sp-car" id="spCar" aria-label="Solar system planets"></div>
       <div class="sp-swipe" id="spSwipe">
@@ -1634,6 +1699,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     // A picked row in a Similar planets list stays marked only while its planet is the selected one
     if (slPicked && (!p || p.name !== slPicked)) { slPicked = null; document.querySelectorAll('#slPanel .sl-row[aria-pressed=true]').forEach(r => r.setAttribute('aria-pressed', 'false')); }
     if (!p) { pnBadge.style.display = 'none'; return; }
+    addRecent(p.name);
     const slug = thumbSlug(p.name);
     document.getElementById('pnImg').src = `images/exoplanets/${EXO_THUMBS.has(slug) ? slug : '_default'}_128.webp`;
     document.getElementById('pnName').textContent = p.name;
@@ -1689,6 +1755,104 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // The map stays where it is.
   document.getElementById('pnClose').onclick = () => { if (!badgeJustShown()) select(null); };
 
+
+  // ---------- Search tab (from the Figma Make version) ----------
+  // Search box: shows the planets whose name or star system matches (spaces, dashes and capitals
+  // are ignored, so "trappist1e" finds TRAPPIST-1 e), and narrows Recent and Browse to what matches.
+  // Recent: the last 4 planets selected anywhere (map, lists or search), newest first, kept between
+  // visits. A first visit starts with the 4 example planets from the design. Tapping one zooms to it.
+  // Browse: counts come from the data. The filter button and the tiles don't do anything yet.
+  const S_RECENT_KEY = 'exo.recent', S_RECENT_MAX = 4;
+  const S_RECENT_START = ['Proxima Cen b', 'TRAPPIST-1 e', 'Kepler-452 b', '51 Peg b'];
+  let sRecent = S_RECENT_START.slice();
+  try { const v = JSON.parse(localStorage.getItem(S_RECENT_KEY)); if (Array.isArray(v)) sRecent = v.filter(n => typeof n === 'string').slice(0, S_RECENT_MAX); } catch {}
+  const saveRecent = () => { try { localStorage.setItem(S_RECENT_KEY, JSON.stringify(sRecent)); } catch {} };
+  function addRecent(name) {
+    sRecent = [name, ...sRecent.filter(n => n !== name)].slice(0, S_RECENT_MAX);
+    saveRecent(); renderSearch();
+  }
+  const sNorm = t => String(t || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]/g, '');
+  const num = v => typeof v === 'number' && isFinite(v);
+  // Browse tiles. Each rule is a plain test on the planet's data.
+  const goldilocks = r => num(r.starlight_earths) && r.starlight_earths >= 0.35 && r.starlight_earths <= 1.75;
+  const gStar = r => /^G/.test(String(r.star_type || ''));
+  const S_BROWSE = [
+    { title: 'Your saved planets', detail: () => '4 planets · show on map', icon: 'heart', outlined: true },   // saving comes later
+    { title: 'Goldilocks zone', test: goldilocks, extra: 'not too hot, not too cold', icon: 'orbit' },
+    { title: 'Earth-size', test: r => num(r.planet_size_earths) && r.planet_size_earths >= 0.8 && r.planet_size_earths <= 1.25, icon: 'globe' },
+    { title: 'Rocky worlds', test: r => num(r.planet_size_earths) && r.planet_size_earths <= 1.6, icon: 'rock' },
+    { title: 'Within 50 light-years', test: r => num(r.distance_ly) && r.distance_ly <= 50, icon: 'target' },
+    { title: 'Earth-like orbits', test: r => gStar(r) && num(r.star_distance_au) && r.star_distance_au >= 0.7 && r.star_distance_au <= 1.5,
+      extra: "Sun-like star, Earth's distance", icon: 'eye' },
+    { title: 'Famous exoplanets', detail: () => '12 planets', icon: 'star' },   // hand-picked list comes later
+    { title: 'Sun-like stars', test: gStar, icon: 'circle' },
+  ];
+  const S_ICONS = {
+    heart: '<path d="M12 20S4 15.4 4 9.5A4.5 4.5 0 0 1 12 6.7a4.5 4.5 0 0 1 8 2.8C20 15.4 12 20 12 20Z"/>',
+    orbit: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="2.5 2.5"/>',
+    globe: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.2 2.3 3.2 5 3.2 8s-1 5.7-3.2 8c-2.2-2.3-3.2-5-3.2-8s1-5.7 3.2-8Z"/>',
+    rock: '<path d="m5 15 3-8 6-2 5 6-3 7-8 1-3-4Z"/>',
+    target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/>',
+    eye: '<path d="M3 12c2.3-3 5.3-4.5 9-4.5S18.7 9 21 12c-2.3 3-5.3 4.5-9 4.5S5.3 15 3 12Z"/><circle cx="12" cy="12" r="2"/>',
+    star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/>',
+    circle: '<circle cx="12" cy="12" r="5"/>',
+  };
+  const sIcon = k => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75">${S_ICONS[k]}</svg>`;
+  const sAvatar = name => {
+    const slug = thumbSlug(name);
+    return EXO_THUMBS.has(slug) ? `<span class="s-av art" style="--art:url('images/exoplanets/${slug}_128.webp')" aria-hidden="true"></span>`
+                                : '<span class="s-av" aria-hidden="true"></span>';
+  };
+  const sQuery = document.getElementById('sQuery');
+  let sCounts = null;
+  function renderSearch() {
+    if (!state.planets.length) return;
+    if (!sCounts) sCounts = S_BROWSE.map(b => b.test ? state.planets.filter(p => b.test(p.raw)).length : 0);
+    const q = sNorm(sQuery.value);
+    // Planets that match: names that start with the text first, then the rest, shortest first
+    const wrap = document.getElementById('sResultsWrap');
+    wrap.hidden = !q;
+    if (q) {
+      const hits = [];
+      for (const p of state.planets) {
+        const n = sNorm(p.name), sys = sNorm(p.raw.star_system);
+        const rank = n.startsWith(q) ? 0 : n.includes(q) ? 1 : sys.includes(q) ? 2 : -1;
+        if (rank >= 0) hits.push([rank, n.length, p]);
+      }
+      hits.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2].name.localeCompare(b[2].name));
+      const shown = hits.slice(0, 8);
+      document.getElementById('sResults').innerHTML = shown.length
+        ? shown.map(([, , p]) => `<button type="button" class="s-row" data-name="${esc(p.name)}">${sAvatar(p.name)}<span><b>${esc(p.name)}</b><small>${fmtLy(p.dist)} from Earth</small></span></button>`).join('')
+          + (hits.length > shown.length ? `<p class="s-empty">${(hits.length - shown.length).toLocaleString()} more. Keep typing to narrow it down.</p>` : '')
+        : '<p class="s-empty">No planets match your search.</p>';
+    }
+    const has = n => !q || sNorm(n).includes(q);
+    const recent = sRecent.filter(n => planetByName(n) && has(n));
+    document.getElementById('sClear').disabled = !sRecent.length;
+    document.getElementById('sRecent').innerHTML = recent.length
+      ? `<div class="s-recent">${recent.map(n => `<button type="button" class="s-planet" data-name="${esc(n)}">${sAvatar(n)}<span class="s-name">${esc(n)}</span></button>`).join('')}</div>`
+      : `<p class="s-empty">${sRecent.length ? 'No recent planets match your search.' : 'No recent planets.'}</p>`;
+    const tiles = S_BROWSE.map((b, i) => ({ b, detail: b.detail ? b.detail() : `${sCounts[i].toLocaleString()} planets${b.extra ? ' · ' + b.extra : ''}` }))
+      .filter(t => !q || sNorm(t.b.title + ' ' + t.detail).includes(q));
+    document.getElementById('sBrowse').innerHTML = tiles.length
+      ? tiles.map(({ b, detail }) => `<button type="button" class="s-tile${b.outlined ? ' outlined' : ''}">${sIcon(b.icon)}<b>${esc(b.title)}</b><small>${esc(detail)}</small></button>`).join('')
+      : '<p class="s-empty" style="grid-column: 1 / -1">No browse groups match your search.</p>';
+  }
+  // Tapping a planet (a search result or a recent one) selects it and zooms the map to it
+  function searchPick(name) {
+    const p = planetByName(name); if (!p) return;
+    select(p);
+    flyTo(framePoints([[p.wx, p.wy, p.wz], [p.wx, 0, p.wz]]), 1200);
+  }
+  sQuery.addEventListener('input', renderSearch);
+  sQuery.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const first = document.querySelector('#sResults .s-row'); if (first) { searchPick(first.dataset.name); sQuery.blur(); }
+  });
+  document.getElementById('pane-search').addEventListener('click', e => {
+    const b = e.target.closest('.s-row, .s-planet'); if (b) searchPick(b.dataset.name);
+  });
+  document.getElementById('sClear').onclick = () => { sRecent = []; saveRecent(); renderSearch(); };
 
   // ---------- Buttons ----------
   const nearView = () => ({ x: 0, z: 0, dist: fitDistance(REGION.size) });
@@ -2027,6 +2191,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     controls.target.set(v.x, 0, v.z);
     camera.position.set(v.x, v.dist * Math.cos(v.phi), v.z + v.dist * Math.sin(v.phi)); controls.update();
     SLIDERS.forEach(f => f.update());
+    renderSearch();
     tick();
   }).catch(err => { document.getElementById('loading').textContent = 'Could not load the map data: ' + err; });
 }
