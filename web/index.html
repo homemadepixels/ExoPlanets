@@ -1760,10 +1760,11 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // Search box: shows the planets whose name or star system matches (spaces, dashes and capitals
   // are ignored, so "trappist1e" finds TRAPPIST-1 e), and narrows Recent and Browse to what matches.
   // Recent: the last 4 planets selected anywhere (map, lists or search), newest first, kept between
-  // visits. A first visit starts with the 4 example planets from the design. Tapping one zooms to it.
+  // visits. A first visit starts with 4 planets from Earth's Similar planets list that have their own
+  // pictures (nearest first, plus TRAPPIST-1 f). Tapping one zooms to it.
   // Browse: counts come from the data. The filter button and the tiles don't do anything yet.
-  const S_RECENT_KEY = 'exo.recent', S_RECENT_MAX = 4;
-  const S_RECENT_START = ['Proxima Cen b', 'TRAPPIST-1 e', 'Kepler-452 b', '51 Peg b'];
+  const S_RECENT_KEY = 'exo.recent.v2', S_RECENT_MAX = 4;   // v2: a new starting list, so earlier visits start fresh too
+  const S_RECENT_START = ['Proxima Cen b', 'YZ Cet d', "Teegarden's Star c", 'TRAPPIST-1 f'];
   let sRecent = S_RECENT_START.slice();
   try { const v = JSON.parse(localStorage.getItem(S_RECENT_KEY)); if (Array.isArray(v)) sRecent = v.filter(n => typeof n === 'string').slice(0, S_RECENT_MAX); } catch {}
   const saveRecent = () => { try { localStorage.setItem(S_RECENT_KEY, JSON.stringify(sRecent)); } catch {} };
