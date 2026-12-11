@@ -332,6 +332,13 @@ Each slider has a name and value on one row, then the slider, then a short muted
 
 ---
 
+
+**Color planets by: Earth-like** (added Dec 11, 2026). A third choice next to Distance and Planet size. Each planet gets a score where 0 is Earth: the farther from 0, the less like Earth in size and temperature. Smaller or cooler planets get a score below 0 and sit left of Earth on the gradient; bigger or hotter ones get a score above 0 and sit right of it.
+- Each doubling (or halving) of Earth's size counts 1 step. Each 1.41× warmer (or cooler) than Earth counts 1 step, so temperature counts twice as much as size. Temperature comes from starlight (a planet's temperature goes with the 4th root of its starlight).
+- Size and temperature steps add up like the sides of a right triangle, so being off in both counts more than being off in one. For a planet that is bigger but colder (or smaller but hotter), whichever is farther off decides the side.
+- Planets with no starlight value (277) are placed by size alone.
+- The gradient bar runs from −6 (much smaller and cooler) to +8 (much bigger and hotter). Default markers: −4, Earth (0), +3.5, +7. Most known planets land well right of Earth (the middle planet is about +3.7).
+
 ## 12. Copy and number style
 
 - Sentence case everywhere ("Planet size," not "Planet Size").

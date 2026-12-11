@@ -425,7 +425,7 @@
   <div class="seg" id="dcStyle" style="margin:6px 0 10px"><button data-style="dots">Dots</button><button data-style="spheres">Shaded spheres</button></div>
   <div class="dp-row" style="margin-top:0"><span>Colors</span></div>
   <div class="cc-label" style="margin-top:6px">Color planets by</div>
-  <div class="seg" id="dcColorBy" style="margin:4px 0 8px"><button data-by="distance">Distance</button><button data-by="size">Planet size</button></div>
+  <div class="seg" id="dcColorBy" style="margin:4px 0 8px"><button data-by="distance">Distance</button><button data-by="size">Planet size</button><button data-by="earth">Earth-like</button></div>
   <label class="dp-check" id="sizeDotsRow"><input type="checkbox" id="dcSizeDots"> Also size dots by planet size (½× to 2×)</label>
   <div class="cc-label">Planet gradient</div>
   <div class="gb" id="gradBar"><div class="gb-track" id="gradTrack"></div></div>
@@ -526,7 +526,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
                            start: 0, end: 100, curve: 1, lineFade: 1, preview: false, style: 'dots',
                            dof: false, dofSharp: 0.15, dofBlur: 0.5,
                            dotColorStart: '#4D8DFF', dotColor: '#4D8DFF', dotColorMid: '#E05CC8', dotColorFar: '#FFC23D', gradStops: [0, 0, 1735, 6310],   // stops in light-years (4 colors: start added Dec 8, 2026)
-                           colorBy: 'size', gradStopsSize: [0.3, 1, 3.9, 11.2], sizeDots: false,   // sizeDots: in Planet size mode, also scale the dots (trial feature)   // size stops in × Earth: far left (0.3×), Earth, Neptune, Jupiter
+                           colorBy: 'size', gradStopsSize: [0.3, 1, 3.9, 11.2], gradStopsEarth: [-4, 0, 3.5, 7],   // Earth-like stops: Earth is 0 (see earthScore) sizeDots: false,   // sizeDots: in Planet size mode, also scale the dots (trial feature)   // size stops in × Earth: far left (0.3×), Earth, Neptune, Jupiter
                            rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFD35C', ringColor: '#FFF3A8',
                            // Spotlight fade (trial): fades dots by how far they sit from the middle of the view on
                            // screen, not by depth. Sizes are % of the open map area's shorter side.
@@ -1301,7 +1301,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const srgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   const pointMat = new THREE.ShaderMaterial({
     uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, uColorStart: { value: new THREE.Color() }, uColor: { value: new THREE.Color() }, uColorMid: { value: new THREE.Color() }, uColorFar: { value: new THREE.Color() }, uGradEnd: { value: 9530 }, uStops: { value: new THREE.Vector4(0, 0.33, 0.66, 1) }, uColorBy: { value: 0 }, uSizeDots: { value: 0 }, ...DC },
-    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; attribute float psize; attribute float pvis; uniform float uSize, uGradEnd, uColorBy, uSizeDots; uniform vec3 uColorStart, uColor, uColorMid, uColorFar; uniform vec4 uStops; ${DC_GLSL}
+    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; attribute float psize; attribute float pearth; attribute float pvis; uniform float uSize, uGradEnd, uColorBy, uSizeDots; uniform vec3 uColorStart, uColor, uColorMid, uColorFar; uniform vec4 uStops; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float t = uSpot > 0.5 ? (uSel > 0.5 && distance(position, uSelPos) < 1e-3 ? 0.0 : spotT(projectionMatrix * mv)) : dcT(length(mv.xyz));
@@ -1312,9 +1312,12 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
         // Fixed per planet, so it never changes as other planets are filtered.
         // Color by (uColorBy): 0 = distance from the Sun, evenly by light-years up to uGradEnd;
         // 1 = planet size, spaced like the Planet size slider (0.3–80× Earth, "times bigger")
+        // 2 = Earth-like: the planet's Earth-like score (pearth, 0 = Earth) placed evenly from -6 to +8
         float g = uColorBy < 0.5
           ? clamp(length(position) / uGradEnd, 0.0, 1.0)
-          : clamp(log(max(psize, 0.3) / 0.3) / log(80.0 / 0.3), 0.0, 1.0);
+          : uColorBy < 1.5
+          ? clamp(log(max(psize, 0.3) / 0.3) / log(80.0 / 0.3), 0.0, 1.0)
+          : clamp((pearth + 6.0) / 14.0, 0.0, 1.0);
         // uStops: where along that scale the four colors (start, near, middle, far) sit (0–1, set
         // with the gradient bar in the Display panel). Solid start color before the first stop,
         // solid far color after the last, even blends in between.
@@ -1438,13 +1441,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   function rebuildPlanets() {
     const animating = startFade();
     shown = state.planets.filter(p => p.match || p.vis > 0);
-    const pos = new Float32Array(shown.length * 3), rgb = new Float32Array(shown.length * 3), psz = new Float32Array(shown.length), vis = new Float32Array(shown.length);
-    shown.forEach((p, i) => { pos.set([p.wx, p.wy, p.wz], i * 3); rgb.set(p.rgb, i * 3); psz[i] = p.raw.planet_size_earths || 1; vis[i] = p.vis * p.vis * (3 - 2 * p.vis); });
+    const pos = new Float32Array(shown.length * 3), rgb = new Float32Array(shown.length * 3), psz = new Float32Array(shown.length), pearth = new Float32Array(shown.length), vis = new Float32Array(shown.length);
+    shown.forEach((p, i) => { pos.set([p.wx, p.wy, p.wz], i * 3); rgb.set(p.rgb, i * 3); psz[i] = p.raw.planet_size_earths || 1; pearth[i] = p.earth; vis[i] = p.vis * p.vis * (3 - 2 * p.vis); });
     visAttr = new THREE.BufferAttribute(vis, 1);
     pointGeo.setAttribute('pvis', visAttr);
     if (!animating) fading = false;
     pointGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     pointGeo.setAttribute('psize', new THREE.BufferAttribute(psz, 1));
+    pointGeo.setAttribute('pearth', new THREE.BufferAttribute(pearth, 1));
     pointGeo.setAttribute('rgb', new THREE.BufferAttribute(rgb, 3));
     drawOrder = new Uint32Array(shown.length); drawOrder.forEach((_, i) => { drawOrder[i] = i; });
     camDistances = new Float32Array(shown.length);
@@ -1982,9 +1986,10 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       `Darkening: ${Math.round(depth.strength * 100)}%\nFade color: ${depth.color}\n` +
       `Starts at: ${depth.start}%\nFull strength at: ${depth.end}%\nCurve: ${depth.curve.toFixed(2)}\nLines and rings fade: ${Math.round(depth.lineFade * 100)}%\n` +
       `Gradient start color: ${depth.dotColorStart}\nPlanet color near the Sun: ${depth.dotColor}\nPlanet color midway: ${depth.dotColorMid}\nPlanet color far from the Sun: ${depth.dotColorFar}\n` +
-      `Color planets by: ${depth.colorBy === 'size' ? 'planet size' + (depth.sizeDots ? ', dots sized by planet size' : '') : 'distance from the Sun'}\n` +
+      `Color planets by: ${depth.colorBy === 'size' ? 'planet size' + (depth.sizeDots ? ', dots sized by planet size' : '') : depth.colorBy === 'earth' ? 'Earth-like (size and temperature)' : 'distance from the Sun'}\n` +
       `Gradient positions (distance): ${depth.gradStops.map(v => fmtNum(v) + ' ly').join(', ')}\n` +
-      `Gradient positions (size): ${depth.gradStopsSize.map(v => fmtNum(v) + '× Earth').join(', ')}\nLine color: ${depth.lineColor}\nRing color: ${depth.ringColor}\n` +
+      `Gradient positions (size): ${depth.gradStopsSize.map(v => fmtNum(v) + '× Earth').join(', ')}\n` +
+      `Gradient positions (Earth-like): ${depth.gradStopsEarth.join(', ')}\nLine color: ${depth.lineColor}\nRing color: ${depth.ringColor}\n` +
       `Measure depth from: ${depth.rangeMode === 'zoom' ? 'camera zoom (±' + Math.round(depth.zoomRange * 100) + '%)' : 'nearest to farthest on screen'}\n` +
       `Depth of field: ${depth.dof ? 'on' : 'off'}\nSharp zone: ±${Math.round(depth.dofSharp * 100)}%\nBlur amount: ${Math.round(depth.dofBlur * 100)}%`;
     dirty = true;
@@ -2015,7 +2020,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // The slider that matches "Color planets by" (Distance or Planet size) shows the planet
   // gradient as its fill; the other goes back to the plain purple fill.
   function paintDistanceGradient() {
-    const active = depth.colorBy === 'size' ? 'size' : 'dist';
+    const active = depth.colorBy === 'size' ? 'size' : depth.colorBy === 'earth' ? null : 'dist';   // Earth-like has no matching slider
     SLIDERS.forEach(f => {
       if (!f.gradient || !f.ui) return;
       const el = f.ui.lo.closest('.filter'), g = el.querySelector('.gradfill'), fill = el.querySelector('.fillbar');
@@ -2041,7 +2046,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // The gradient bar shows one of two scales, matching "Color planets by":
   //  distance: the Sun (0 ly) to Kepler-1283 b, even in light-years; stops in depth.gradStops
   //  size: 0.3–80× Earth, spaced like the Planet size slider; stops in depth.gradStopsSize
-  const SZ0 = 0.3, SZ1 = 80;
+  const SZ0 = 0.3, SZ1 = 80, EL0 = -6, EL1 = 8;   // Earth-like scale: -6 (much smaller / cooler) to +8 (much bigger / hotter)
   const GRAD = {
     distance: { key: 'gradStops', norm: v => Math.min(1, v / gradEndLy()), val: t => Math.round(t * gradEndLy() / 5) * 5,
       fmt: v => fmtNum(v) + ' ly', ends: () => ['Sun', 'Kepler-1283 b'], min: 0, max: () => gradEndLy(),
@@ -2050,13 +2055,17 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       val: t => { const v = SZ0 * Math.pow(SZ1 / SZ0, t); return v < 10 ? Math.round(v * 20) / 20 : Math.round(v * 2) / 2; },
       fmt: v => fmtNum(v) + '×', ends: () => ['0.3× Earth', '80× Earth'], min: SZ0, max: () => SZ1,
       hint: 'Drag the four markers to set where each color sits by planet size (× Earth). They start at the far left (0.3×), Earth, Neptune and Jupiter' },
+    earth: { key: 'gradStopsEarth', norm: v => Math.max(0, Math.min(1, (v - EL0) / (EL1 - EL0))),
+      val: t => Math.round((EL0 + t * (EL1 - EL0)) * 10) / 10,
+      fmt: v => Math.abs(v) < 0.05 ? 'Earth' : (v > 0 ? '+' : '−') + fmtNum(Math.abs(v)), ends: () => ['Smaller, cooler', 'Bigger, hotter'], min: EL0, max: () => EL1,
+      hint: "Earth-like: 0 is Earth. Each step away is about twice (or half) Earth's size, or about 40% warmer (or cooler). Smaller and cooler planets sit left of Earth, bigger and hotter ones right" },
   };
   const gmode = () => GRAD[depth.colorBy] || GRAD.distance;
   function showGradient() {
     const G = gmode(), stops = depth[G.key], [a0, a, b, c] = stops.map(G.norm);
     $('gradStartLbl').textContent = G.ends()[0]; $('gradEndLbl').textContent = G.ends()[1]; $('gradHint').textContent = G.hint;
     document.querySelectorAll('#dcColorBy button').forEach(btn => btn.classList.toggle('on', btn.dataset.by === depth.colorBy));
-    pointMat.uniforms.uColorBy.value = depth.colorBy === 'size' ? 1 : 0;
+    pointMat.uniforms.uColorBy.value = depth.colorBy === 'size' ? 1 : depth.colorBy === 'earth' ? 2 : 0;
     pointMat.uniforms.uSizeDots.value = depth.colorBy === 'size' && depth.sizeDots ? 1 : 0;   // trial feature
     $('sizeDotsRow').hidden = depth.colorBy !== 'size'; $('dcSizeDots').checked = depth.sizeDots;
     gradTrack.style.background = `linear-gradient(to right, ${depth.dotColorStart} ${a0 * 100}%, ${depth.dotColor} ${a * 100}%, ${depth.dotColorMid} ${b * 100}%, ${depth.dotColorFar} ${c * 100}%)`;
@@ -2173,6 +2182,22 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   };
   syncDepthInputs();
 
+  // Earth-like score, for "Color planets by: Earth-like". 0 is Earth. The farther from 0, the less
+  // like Earth in size and temperature. Below 0 leans smaller / cooler (left of the gradient),
+  // above 0 leans bigger / hotter (right).
+  //  size step: each doubling (or halving) of Earth's size counts 1
+  //  temperature step: a planet's temperature goes with the 4th root of its starlight; each
+  //    1.41× warmer (or cooler) than Earth counts 1, so temperature weighs twice as much as size
+  // The two steps combine like the sides of a right triangle (both off adds up more than one).
+  // When one is bigger and the other smaller (a big, cold planet), whichever is farther off sets
+  // the side. Planets with no starlight value are placed by size alone.
+  function earthScore(r) {
+    const a = Math.log2(Math.max(r.planet_size_earths || 1, 1e-3));
+    const b = r.starlight_earths > 0 ? 0.5 * Math.log2(r.starlight_earths) : 0;
+    const d = Math.hypot(a, b);
+    return a + b < 0 ? -d : d;
+  }
+
   // ---------- Load data ----------
   fetch('data/planets_web.json').then(r => r.json()).then(data => {
     const F = data.fields;
@@ -2181,7 +2206,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       const r = Object.fromEntries(F.map((f, i) => [f, row[i]]));
       return { name: r.planet_name, method: r.found_by, rgb: srgb(PLANET_COLOR),
                dist: r.distance_ly, size: r.planet_size_earths, temp: r.star_temp_k / data.sun_temp_k, raw: r,
-               wx: -r.y_ly, wy: r.z_ly, wz: -r.x_ly };
+               earth: earthScore(r), wx: -r.y_ly, wy: r.z_ly, wz: -r.x_ly };
     });
     document.getElementById('loading').remove();
     // The color gradient ends at Kepler-1283 b
