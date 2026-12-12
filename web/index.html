@@ -1771,7 +1771,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // ---------- Search tab (from the Figma Make version) ----------
   // Search box: shows the planets whose name or star system matches (spaces, dashes and capitals
   // are ignored, so "trappist1e" finds TRAPPIST-1 e), and narrows Recent and Browse to what matches.
-  // Recent: the last 4 planets selected anywhere (map, lists or search), newest first, kept between
+  // Recent: only planets with their own picture (the ones in the Similar planets lists) are kept, so
+  // every Recent planet shows its picture. Others can still be selected; they just don't go in Recent.
+  // Recent: the last 4 such planets selected anywhere (map, lists or search), newest first, kept between
   // visits. A first visit starts with 4 planets from Earth's Similar planets list that have their own
   // pictures (nearest first, plus TRAPPIST-1 f). Tapping one zooms to it.
   // Browse: counts come from the data. The filter button and the tiles don't do anything yet.
@@ -1781,12 +1783,16 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   try { const v = JSON.parse(localStorage.getItem(S_RECENT_KEY)); if (Array.isArray(v)) sRecent = v.filter(n => typeof n === 'string').slice(0, S_RECENT_MAX); } catch {}
   // sRecentShown is what the Recent row displays. It only catches up with sRecent when the Search
   // tab is opened, so the row never reshuffles while someone is looking at it.
-  let sRecentShown = sRecent.slice();
+  let sRecentShown;
   const saveRecent = () => { try { localStorage.setItem(S_RECENT_KEY, JSON.stringify(sRecent)); } catch {} };
+  const hasPicture = name => EXO_THUMBS.has(thumbSlug(name));
+  sRecent = sRecent.filter(hasPicture);   // drop any saved from before this rule
   function addRecent(name) {
+    if (!hasPicture(name)) return;
     sRecent = [name, ...sRecent.filter(n => n !== name)].slice(0, S_RECENT_MAX);
     saveRecent();
   }
+  sRecentShown = sRecent.slice();
   function openSearchTab() { sRecentShown = sRecent.slice(); renderSearch(); }
   const sNorm = t => String(t || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]/g, '');
   const num = v => typeof v === 'number' && isFinite(v);

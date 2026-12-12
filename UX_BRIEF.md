@@ -222,3 +222,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 11, 2026: Recent now starts with 4 planets from Earth's Similar planets list that have pictures (Proxima Cen b, YZ Cet d, Teegarden's Star c, TRAPPIST-1 f). Earlier visitors' saved recents were reset so everyone sees the new start.
 - Dec 11, 2026: Added "Earth-like" to Color planets by in the Display panel: a score where 0 is Earth, smaller/cooler planets left of Earth on the gradient and bigger/hotter right. Temperature (from starlight) counts twice as much as size.
 - Dec 11, 2026: Search box has its own clear (×) button (shows on iOS too). Recent now only updates when the Search tab is opened, not while it's showing.
+- Dec 11, 2026: Recent only holds planets with their own picture (the Similar planets ones), so it never shows a blank circle.
