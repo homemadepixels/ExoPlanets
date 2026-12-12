@@ -1354,6 +1354,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
         // the planet closest to its star is the dot in the middle, the next one a slightly bigger
         // dot behind it, and so on (pring: 1 to 2). Dots style only.
         vSize *= mix(pring, 1.0, uSphere);
+        vA *= mix(step(0.001, pring), 1.0, uSphere);   // a star's 4th planet and beyond: not drawn
         float grow = 1.0 + 2.0 * vBlur;
         vSize *= grow; vA /= grow;
         gl_PointSize = vSize; gl_Position = projectionMatrix * mv;
@@ -1436,7 +1437,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // Stacks: the shown planets of each star, ordered from closest to farthest from the star
   // (planets with no orbit distance go last). Each gets
   //  stack: the whole list, shared by the star's planets (just itself for a lone planet)
-  //  ringScale: its dot size, 1 for the middle dot, growing by up to 0.25 per ring and never past 2
+  //  ringScale: its dot size. Only 3 are drawn per star: 1 for the middle dot (closest to the star),
+  //    1.25 and 1.5 for the next two rings. Any planets farther out get 0 (not drawn on the map);
+  //    they still show in the star's list in the name badge.
   //  ax, ay, az: one shared position per star, so its rings line up exactly
   function buildStacks() {
     const byStar = new Map();
@@ -1447,11 +1450,13 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     for (const list of byStar.values()) {
       const au = q => q.raw.star_distance_au > 0 ? q.raw.star_distance_au : Infinity;
       list.sort((a, b) => au(a) - au(b) || a.name.localeCompare(b.name));
-      const step = list.length > 1 ? Math.min(0.25, 1 / (list.length - 1)) : 0;
-      list.forEach((q, i) => { q.stack = list; q.ringScale = 1 + i * step; q.ax = list[0].wx; q.ay = list[0].wy; q.az = list[0].wz; });
+      list.forEach((q, i) => { q.stack = list; q.ringScale = i < STACK_DRAWN ? 1 + i * 0.25 : 0; q.ax = list[0].wx; q.ay = list[0].wy; q.az = list[0].wz; });
     }
   }
+  const STACK_DRAWN = 3;   // dots drawn per star: the middle one plus 2 rings
   const ringsOn = () => depth.style !== 'spheres';
+  // How big the star's dot stack is on screen, in dot widths (its outer ring)
+  const stackOuter = p => ringsOn() && p.stack ? Math.max(1, ...p.stack.map(q => q.ringScale)) : 1;
   // ---------- Dots fade in and out when filters change ----------
   // Each planet has a visibility (p.vis, 0–1). Planets that start matching appear at once (no
   // fade-in); planets that stop matching ease toward 0. The dots drawn are the matches plus any still fading out; once a
@@ -1643,7 +1648,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       if (!p || !p.match) continue;
       // Around the outside of all the star's rings, so none of them is covered
       const s = project(p.ax ?? p.wx, p.ay ?? p.wy, p.az ?? p.wz); if (!s) continue;
-      octx.strokeStyle = col; octx.lineWidth = 1.5; octx.beginPath(); octx.arc(s[0], s[1], r * (ringsOn() && p.stack ? p.stack[p.stack.length - 1].ringScale : 1) + 4, 0, Math.PI * 2); octx.stroke();
+      octx.strokeStyle = col; octx.lineWidth = 1.5; octx.beginPath(); octx.arc(s[0], s[1], r * stackOuter(p) + 4, 0, Math.PI * 2); octx.stroke();
     }
     // The Sun
     const sun = project(0, 0, 0);
@@ -1722,7 +1727,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     // middle planet, past the outer ring picks the outer planet)
     if (best && best.stack && best.stack.length > 1 && ringsOn()) {
       const s = project(best.ax, best.ay, best.az), d = s ? Math.hypot(s[0] - sx, s[1] - sy) : 0;
-      best = best.stack.find(q => d <= badgeDotR * q.ringScale) || best.stack[best.stack.length - 1];
+      const drawn = best.stack.filter(q => q.ringScale > 0);
+      best = drawn.find(q => d <= badgeDotR * q.ringScale) || drawn[drawn.length - 1];
     }
     return best;
   }
@@ -1788,8 +1794,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const s = p.match && project(p.ax ?? p.wx, p.ay ?? p.wy, p.az ?? p.wz);
     if (!s) { pnBadge.style.visibility = 'hidden'; return; }
     pnBadge.style.visibility = '';
-    const outer = ringsOn() && p.stack ? p.stack[p.stack.length - 1].ringScale : 1;
-    const gap = 10 + badgeDotR * outer;   // clear of all the star's rings and the white selection ring
+    const gap = 10 + badgeDotR * stackOuter(p);   // clear of all the star's rings and the white selection ring
     // The selected planet's row lines up with the dot
     const row = pnBadge.querySelector('[aria-current="true"]') || pnBadge.querySelector('.pn-body');
     const y = row ? row.offsetTop + row.offsetHeight / 2 + 1 : pnBadge.offsetHeight / 2;
