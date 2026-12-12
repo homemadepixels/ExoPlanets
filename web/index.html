@@ -217,6 +217,13 @@
   .s-field input { width: 100%; height: 48px; padding: 0 12px 0 40px; border: 1px solid var(--s-outline); border-radius: 8px; background: var(--s-input);
     color: var(--s-primary); font: inherit; font-size: var(--text-md); line-height: var(--lh-md); -webkit-appearance: none; appearance: none; }
   .s-field input::placeholder { color: var(--s-secondary); }
+  .s-field input { padding-right: 44px; }
+  .s-field input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+  /* Our own clear (×) button, so it shows on iPhone and iPad too (Safari there has no built-in one) */
+  .s-x { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; padding: 0; border: 0; background: none;
+    display: flex; align-items: center; justify-content: center; color: var(--s-secondary); cursor: pointer; }
+  .s-x[hidden] { display: none; }
+  .s-x svg { position: static; transform: none; width: 20px; height: 20px; color: inherit; pointer-events: none; }
   .s-field input:focus-visible { outline: 2px solid var(--f-brand-border); outline-offset: 0; }
   .s-filter { position: relative; flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
     border: 1px solid var(--s-outline); border-radius: 8px; background: var(--s-input); color: var(--s-primary); cursor: pointer; padding: 0; }
@@ -378,6 +385,7 @@
         <label class="s-field">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.75"/></svg>
           <input type="search" id="sQuery" placeholder="Search planets" aria-label="Search planets" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+          <button type="button" class="s-x" id="sX" aria-label="Clear search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="currentColor" opacity=".35"/><path d="m9 9 6 6m0-6-6 6" fill="none" stroke="#0a0a0a" stroke-linecap="round" stroke-width="2"/></svg></button>
         </label>
         <button type="button" class="s-filter" id="sFilter" aria-label="Search filters">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7M15 7h5M4 17h5M13 17h7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.75"/><circle cx="13" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="11" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.75"/></svg>
@@ -1771,11 +1779,15 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const S_RECENT_START = ['Proxima Cen b', 'YZ Cet d', "Teegarden's Star c", 'TRAPPIST-1 f'];
   let sRecent = S_RECENT_START.slice();
   try { const v = JSON.parse(localStorage.getItem(S_RECENT_KEY)); if (Array.isArray(v)) sRecent = v.filter(n => typeof n === 'string').slice(0, S_RECENT_MAX); } catch {}
+  // sRecentShown is what the Recent row displays. It only catches up with sRecent when the Search
+  // tab is opened, so the row never reshuffles while someone is looking at it.
+  let sRecentShown = sRecent.slice();
   const saveRecent = () => { try { localStorage.setItem(S_RECENT_KEY, JSON.stringify(sRecent)); } catch {} };
   function addRecent(name) {
     sRecent = [name, ...sRecent.filter(n => n !== name)].slice(0, S_RECENT_MAX);
-    saveRecent(); renderSearch();
+    saveRecent();
   }
+  function openSearchTab() { sRecentShown = sRecent.slice(); renderSearch(); }
   const sNorm = t => String(t || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]/g, '');
   const num = v => typeof v === 'number' && isFinite(v);
   // Browse tiles. Each rule is a plain test on the planet's data.
@@ -1832,11 +1844,12 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
         : '<p class="s-empty">No planets match your search.</p>';
     }
     const has = n => !q || sNorm(n).includes(q);
-    const recent = sRecent.filter(n => planetByName(n) && has(n));
-    document.getElementById('sClear').disabled = !sRecent.length;
+    const recent = sRecentShown.filter(n => planetByName(n) && has(n));
+    document.getElementById('sClear').disabled = !sRecentShown.length;
+    document.getElementById('sX').hidden = !sQuery.value;
     document.getElementById('sRecent').innerHTML = recent.length
       ? `<div class="s-recent">${recent.map(n => `<button type="button" class="s-planet" data-name="${esc(n)}">${sAvatar(n)}<span class="s-name">${esc(n)}</span></button>`).join('')}</div>`
-      : `<p class="s-empty">${sRecent.length ? 'No recent planets match your search.' : 'No recent planets.'}</p>`;
+      : `<p class="s-empty">${sRecentShown.length ? 'No recent planets match your search.' : 'No recent planets.'}</p>`;
     const tiles = S_BROWSE.map((b, i) => ({ b, detail: b.detail ? b.detail() : `${sCounts[i].toLocaleString()} planets${b.extra ? ' · ' + b.extra : ''}` }))
       .filter(t => !q || sNorm(t.b.title + ' ' + t.detail).includes(q));
     document.getElementById('sBrowse').innerHTML = tiles.length
@@ -1855,9 +1868,11 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const first = document.querySelector('#sResults .s-row'); if (first) { searchPick(first.dataset.name); sQuery.blur(); }
   });
   document.getElementById('pane-search').addEventListener('click', e => {
+    if (e.target.closest('#sX')) return;
     const b = e.target.closest('.s-row, .s-planet'); if (b) searchPick(b.dataset.name);
   });
-  document.getElementById('sClear').onclick = () => { sRecent = []; saveRecent(); renderSearch(); };
+  document.getElementById('sClear').onclick = () => { sRecent = []; sRecentShown = []; saveRecent(); renderSearch(); };
+  document.getElementById('sX').onclick = () => { sQuery.value = ''; renderSearch(); sQuery.focus(); };
 
   // ---------- Buttons ----------
   const nearView = () => ({ x: 0, z: 0, dist: fitDistance(REGION.size) });
@@ -1873,6 +1888,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
     });
     if (btn.id === 'tab-similar' && state.planets.length) { spGo(spIndex, false); renderSimilar(); }
+    if (btn.id === 'tab-search') openSearchTab();   // the Recent row catches up only now
   }
   tabBtns.forEach((b, i) => {
     b.onclick = () => showTab(b);
