@@ -226,3 +226,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 11, 2026: iPad landscape: the Display button now stays in the top-right corner (above the side sheet) instead of moving left of it.
 - Dec 11, 2026: Planets that share a star are drawn as rings around one another (closest to the star in the middle, at most 2× a dot, Dots style only). The name badge lists all of the star's planets, closest first; tap a row to select it. Fixes HD 93351 b being hidden under HD 93351 c.
 - Dec 11, 2026: Ring stacks now show at most 3 dots per star (middle + 2 rings); the rest of a star's planets appear only in its tap list.
+- Dec 11, 2026: Ring stacks now draw 2 dots per star (middle + 1 ring, 1.5× a dot); a star's other planets appear only in its tap list.
