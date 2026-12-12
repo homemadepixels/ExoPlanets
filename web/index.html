@@ -327,6 +327,14 @@
     border: 1px solid var(--pn-border); background: var(--pn-bg); color: var(--pn-text); font: inherit; cursor: pointer;
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1); -webkit-tap-highlight-color: transparent; }
   #pnBadge .pn-img { flex: none; width: 28px; height: 28px; object-fit: cover; }
+  /* Several planets around one star: one row per planet, closest to the star at the top. The
+     selected planet's row is highlighted; tapping another row selects that planet. */
+  #pnBadge .pn-list { display: flex; flex-direction: column; border: 1px solid var(--pn-border); border-radius: 8px; background: var(--pn-bg); overflow: hidden;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 1px 3px rgb(0 0 0 / 0.1); }
+  #pnBadge .pn-list .pn-body { border: 0; border-radius: 0; box-shadow: none; background: transparent; width: 100%; min-height: 36px; }
+  #pnBadge .pn-list .pn-body + .pn-body { border-top: 1px solid rgb(105 104 110 / 0.5); }
+  #pnBadge .pn-list .pn-body[aria-current="true"] { background: #2A2933; }
+  #pnBadge .pn-list.multi .pn-body:not([aria-current="true"]) .pn-name { color: #B9B7C4; }
   #pnBadge .pn-name { font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; }
   #pnBadge .pn-close { position: absolute; top: -10px; right: -10px; width: 20px; height: 20px; box-sizing: border-box; padding: 0;
     display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer;
@@ -424,7 +432,7 @@
   </div>
 </div>
 
-<div id="pnBadge"><button class="pn-body" id="pnOpen" type="button"><img class="pn-img" id="pnImg" alt=""><span class="pn-name" id="pnName"></span></button><button class="pn-close" id="pnClose" type="button"><svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5" stroke="#F0EEF9" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>
+<div id="pnBadge"><div class="pn-list" id="pnList"></div><button class="pn-close" id="pnClose" type="button"><svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5" stroke="#F0EEF9" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>
 <div id="card"><button class="x" id="cardClose" aria-label="Close">×</button><div id="cardBody"></div></div>
 <div id="tip"></div>
 <div id="depthPanel" hidden>
@@ -1309,7 +1317,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const srgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   const pointMat = new THREE.ShaderMaterial({
     uniforms: { uSize: { value: 4 }, uDpr: { value: 1 }, uSphere: { value: 0 }, uColorStart: { value: new THREE.Color() }, uColor: { value: new THREE.Color() }, uColorMid: { value: new THREE.Color() }, uColorFar: { value: new THREE.Color() }, uGradEnd: { value: 9530 }, uStops: { value: new THREE.Vector4(0, 0.33, 0.66, 1) }, uColorBy: { value: 0 }, uSizeDots: { value: 0 }, ...DC },
-    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; attribute float psize; attribute float pearth; attribute float pvis; uniform float uSize, uGradEnd, uColorBy, uSizeDots; uniform vec3 uColorStart, uColor, uColorMid, uColorFar; uniform vec4 uStops; ${DC_GLSL}
+    vertexShader: `attribute vec3 rgb; varying vec3 vRgb; varying float vA; varying float vSize; varying float vBlur; attribute float psize; attribute float pearth; attribute float pring; attribute float pvis; uniform float uSize, uGradEnd, uColorBy, uSizeDots, uSphere; uniform vec3 uColorStart, uColor, uColorMid, uColorFar; uniform vec4 uStops; ${DC_GLSL}
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float t = uSpot > 0.5 ? (uSel > 0.5 && distance(position, uSelPos) < 1e-3 ? 0.0 : spotT(projectionMatrix * mv)) : dcT(length(mv.xyz));
@@ -1342,6 +1350,10 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
         vSize *= mix(1.0, mix(0.5, 2.0, clamp(log(max(psize, 0.3) / 0.3) / log(80.0 / 0.3), 0.0, 1.0)), uSizeDots);
         // Out of focus: the dot spreads into a soft disc up to 3× wider, and gets fainter as it
         // spreads so a blurred planet doesn't read as a brighter one
+        // Planets around the same star share a spot. They're drawn as rings around each other:
+        // the planet closest to its star is the dot in the middle, the next one a slightly bigger
+        // dot behind it, and so on (pring: 1 to 2). Dots style only.
+        vSize *= mix(pring, 1.0, uSphere);
         float grow = 1.0 + 2.0 * vBlur;
         vSize *= grow; vA /= grow;
         gl_PointSize = vSize; gl_Position = projectionMatrix * mv;
@@ -1420,7 +1432,26 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
   });
   const feet = new THREE.Mesh(footGeo, footMat); feet.renderOrder = 2; feet.frustumCulled = false; scene.add(feet);
-  let shown = [], drawOrder = new Uint32Array(0), camDistances = new Float32Array(0);
+  let shown = [], drawOrder = new Uint32Array(0), camDistances = new Float32Array(0), ringScale = new Float32Array(0);
+  // Stacks: the shown planets of each star, ordered from closest to farthest from the star
+  // (planets with no orbit distance go last). Each gets
+  //  stack: the whole list, shared by the star's planets (just itself for a lone planet)
+  //  ringScale: its dot size, 1 for the middle dot, growing by up to 0.25 per ring and never past 2
+  //  ax, ay, az: one shared position per star, so its rings line up exactly
+  function buildStacks() {
+    const byStar = new Map();
+    for (const p of shown) {
+      if (!p.match) { p.ringScale = p.ringScale || 1; p.ax = p.ax ?? p.wx; p.ay = p.ay ?? p.wy; p.az = p.az ?? p.wz; continue; }   // fading out: keeps its ring
+      const k = p.raw.star_system; if (!byStar.has(k)) byStar.set(k, []); byStar.get(k).push(p);
+    }
+    for (const list of byStar.values()) {
+      const au = q => q.raw.star_distance_au > 0 ? q.raw.star_distance_au : Infinity;
+      list.sort((a, b) => au(a) - au(b) || a.name.localeCompare(b.name));
+      const step = list.length > 1 ? Math.min(0.25, 1 / (list.length - 1)) : 0;
+      list.forEach((q, i) => { q.stack = list; q.ringScale = 1 + i * step; q.ax = list[0].wx; q.ay = list[0].wy; q.az = list[0].wz; });
+    }
+  }
+  const ringsOn = () => depth.style !== 'spheres';
   // ---------- Dots fade in and out when filters change ----------
   // Each planet has a visibility (p.vis, 0–1). Planets that start matching appear at once (no
   // fade-in); planets that stop matching ease toward 0. The dots drawn are the matches plus any still fading out; once a
@@ -1449,14 +1480,17 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   function rebuildPlanets() {
     const animating = startFade();
     shown = state.planets.filter(p => p.match || p.vis > 0);
+    buildStacks();
     const pos = new Float32Array(shown.length * 3), rgb = new Float32Array(shown.length * 3), psz = new Float32Array(shown.length), pearth = new Float32Array(shown.length), vis = new Float32Array(shown.length);
-    shown.forEach((p, i) => { pos.set([p.wx, p.wy, p.wz], i * 3); rgb.set(p.rgb, i * 3); psz[i] = p.raw.planet_size_earths || 1; pearth[i] = p.earth; vis[i] = p.vis * p.vis * (3 - 2 * p.vis); });
+    ringScale = new Float32Array(shown.length);
+    shown.forEach((p, i) => { pos.set([p.ax, p.ay, p.az], i * 3); ringScale[i] = p.ringScale; rgb.set(p.rgb, i * 3); psz[i] = p.raw.planet_size_earths || 1; pearth[i] = p.earth; vis[i] = p.vis * p.vis * (3 - 2 * p.vis); });
     visAttr = new THREE.BufferAttribute(vis, 1);
     pointGeo.setAttribute('pvis', visAttr);
     if (!animating) fading = false;
     pointGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     pointGeo.setAttribute('psize', new THREE.BufferAttribute(psz, 1));
     pointGeo.setAttribute('pearth', new THREE.BufferAttribute(pearth, 1));
+    pointGeo.setAttribute('pring', new THREE.BufferAttribute(ringScale, 1));
     pointGeo.setAttribute('rgb', new THREE.BufferAttribute(rgb, 3));
     drawOrder = new Uint32Array(shown.length); drawOrder.forEach((_, i) => { drawOrder[i] = i; });
     camDistances = new Float32Array(shown.length);
@@ -1475,6 +1509,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       fpos.set([p.wx, 0, p.wz], i * 3);
       tops.set([p.wx, p.wy, p.wz], i * 3); stop.set([p.wx, p.wy, p.wz, p.wx, p.wy, p.wz], i * 6);
     });
+    if (state.selected && pnBadge.style.display !== 'none') { renderBadgeList(); placeBadge(); }
     stemGeo.setAttribute('position', new THREE.BufferAttribute(spos, 3));
     stemGeo.setAttribute('rgb', new THREE.BufferAttribute(scol, 3));
     stemGeo.setAttribute('foot', new THREE.BufferAttribute(stop, 3));
@@ -1531,7 +1566,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     const yb = -1 + 2 * view.bottom / view.H, yc = (1 + yb) / 2, yh = (1 - yb) / 2;
     const xl = -1 + 2 * view.left / view.W, xr = 1 - 2 * view.right / view.W, xc = (xl + xr) / 2, xh = (xr - xl) / 2;
     shown.forEach((p, i) => {
-      const dd = Math.hypot(p.wx - camPos.x, p.wy - camPos.y, p.wz - camPos.z);
+      const dd = Math.hypot(p.ax - camPos.x, p.ay - camPos.y, p.az - camPos.z);
       camDistances[i] = dd;
       if (!p.match) return;                                        // fading out: doesn't set the depth range
       v3.set(p.wx, p.wy, p.wz).project(camera);
@@ -1555,7 +1590,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     // Draw far planets first and near planets last, so nearer planets always sit on top,
     // whatever color they are
     if (drawOrder.length) {
-      drawOrder.sort((a, b) => camDistances[b] - camDistances[a]);
+      // (rings of one star: the biggest first, so the smaller dots sit on top of it)
+      drawOrder.sort((a, b) => camDistances[b] - camDistances[a] || ringScale[b] - ringScale[a]);
       pointGeo.index.needsUpdate = true;
     }
     // Spotlight center: always the middle of the open map area, so focus only changes when the view
@@ -1567,7 +1603,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       DC.uSpotC.value.set(view.left + openW / 2, view.bottom + openH / 2);
       const sel = state.selected;
       DC.uSel.value = sel ? 1 : 0;
-      if (sel) DC.uSelPos.value.set(sel.wx, sel.wy, sel.wz);
+      if (sel) DC.uSelPos.value.set(sel.ax ?? sel.wx, sel.ay ?? sel.wy, sel.az ?? sel.wz);   // the star's shared spot
     }
     // Tilting toward the horizon can stretch the far end very fast (thousands of light-years come
     // into view), so glide to the new range over ~0.3 s. Kept relative to the camera distance, so
@@ -1605,8 +1641,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     // Hovered and selected planets
     for (const [p, col] of [[state.hover, 'rgba(255,255,255,.7)'], [state.selected, '#fff']]) {
       if (!p || !p.match) continue;
-      const s = project(p.wx, p.wy, p.wz); if (!s) continue;
-      octx.strokeStyle = col; octx.lineWidth = 1.5; octx.beginPath(); octx.arc(s[0], s[1], r + 4, 0, Math.PI * 2); octx.stroke();
+      // Around the outside of all the star's rings, so none of them is covered
+      const s = project(p.ax ?? p.wx, p.ay ?? p.wy, p.az ?? p.wz); if (!s) continue;
+      octx.strokeStyle = col; octx.lineWidth = 1.5; octx.beginPath(); octx.arc(s[0], s[1], r * (ringsOn() && p.stack ? p.stack[p.stack.length - 1].ringScale : 1) + 4, 0, Math.PI * 2); octx.stroke();
     }
     // The Sun
     const sun = project(0, 0, 0);
@@ -1681,6 +1718,12 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       const dd = (s[0] - sx) ** 2 + (s[1] - sy) ** 2;
       if (dd < bd) { bd = dd; best = p; }
     }
+    // A star with several planets: pick the ring the pointer is on (inside the middle dot picks the
+    // middle planet, past the outer ring picks the outer planet)
+    if (best && best.stack && best.stack.length > 1 && ringsOn()) {
+      const s = project(best.ax, best.ay, best.az), d = s ? Math.hypot(s[0] - sx, s[1] - sy) : 0;
+      best = best.stack.find(q => d <= badgeDotR * q.ringScale) || best.stack[best.stack.length - 1];
+    }
     return best;
   }
   const tip = document.getElementById('tip');
@@ -1712,11 +1755,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     if (slPicked && (!p || p.name !== slPicked)) { slPicked = null; document.querySelectorAll('#slPanel .sl-row[aria-pressed=true]').forEach(r => r.setAttribute('aria-pressed', 'false')); }
     if (!p) { pnBadge.style.display = 'none'; return; }
     addRecent(p.name);
-    const slug = thumbSlug(p.name);
-    document.getElementById('pnImg').src = `images/exoplanets/${EXO_THUMBS.has(slug) ? slug : '_default'}_128.webp`;
-    document.getElementById('pnName').textContent = p.name;
-    document.getElementById('pnOpen').setAttribute('aria-label', `${p.name}, show details`);
-    document.getElementById('pnClose').setAttribute('aria-label', `Close ${p.name}`);
+    renderBadgeList();
     pnBadge.style.display = 'block'; placeBadge();
     // The tap that selected the planet is followed by a click at the same spot, which can land on
     // the badge that just appeared there (its × sits right next to the dot) and close it at once.
@@ -1725,13 +1764,36 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   }
   // Keeps the badge just left of the selected dot, vertically centered on it. It isn't kept on
   // screen: it slides off with the dot and comes back with it. Hidden if the planet is filtered out.
+  // A planet's picture: its own art if it has some, otherwise a stand-in, kept the same for that
+  // planet while the page is open
+  const badgeImgs = new Map();
+  function planetImg(name) {
+    const slug = thumbSlug(name);
+    if (EXO_THUMBS.has(slug)) return `images/exoplanets/${slug}_128.webp`;
+    if (!badgeImgs.has(name)) badgeImgs.set(name, typeof randomPlanetImg === 'function' ? randomPlanetImg() : 'images/exoplanets/_default_128.webp');
+    return badgeImgs.get(name);
+  }
+  // The badge lists every shown planet of the selected planet's star (one row for a lone planet)
+  function renderBadgeList() {
+    const p = state.selected; if (!p) return;
+    const list = p.stack && p.stack.includes(p) ? p.stack : [p];
+    const el = document.getElementById('pnList');
+    el.classList.toggle('multi', list.length > 1);
+    el.innerHTML = list.map(q => `<button class="pn-body" type="button" data-name="${esc(q.name)}"${list.length > 1 ? ` aria-current="${q === p}"` : ''}
+      aria-label="${esc(q.name)}${q === p ? ', show details' : ''}"><img class="pn-img" src="${planetImg(q.name)}" alt=""><span class="pn-name">${esc(q.name)}</span></button>`).join('');
+    document.getElementById('pnClose').setAttribute('aria-label', `Close ${p.name}`);
+  }
   function placeBadge() {
     const p = state.selected; if (!p || pnBadge.style.display === 'none') return;
-    const s = p.match && project(p.wx, p.wy, p.wz);
+    const s = p.match && project(p.ax ?? p.wx, p.ay ?? p.wy, p.az ?? p.wz);
     if (!s) { pnBadge.style.visibility = 'hidden'; return; }
     pnBadge.style.visibility = '';
-    const gap = 10 + badgeDotR;   // clear of the dot and its white selection ring
-    pnBadge.style.transform = `translate(${Math.round(s[0] - gap - pnBadge.offsetWidth)}px, ${Math.round(s[1] - pnBadge.offsetHeight / 2)}px)`;
+    const outer = ringsOn() && p.stack ? p.stack[p.stack.length - 1].ringScale : 1;
+    const gap = 10 + badgeDotR * outer;   // clear of all the star's rings and the white selection ring
+    // The selected planet's row lines up with the dot
+    const row = pnBadge.querySelector('[aria-current="true"]') || pnBadge.querySelector('.pn-body');
+    const y = row ? row.offsetTop + row.offsetHeight / 2 + 1 : pnBadge.offsetHeight / 2;
+    pnBadge.style.transform = `translate(${Math.round(s[0] - gap - pnBadge.offsetWidth)}px, ${Math.round(s[1] - y)}px)`;
   }
   let badgeDotR = 4, badgeShownAt = 0;
   const badgeJustShown = () => performance.now() - badgeShownAt < 450;
@@ -1762,7 +1824,12 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   }
   // Closing the card leaves the planet selected with its badge
   document.getElementById('cardClose').onclick = () => { document.getElementById('card').style.display = 'none'; };
-  document.getElementById('pnOpen').onclick = () => { if (state.selected && !badgeJustShown()) openCard(state.selected); };
+  // Tapping the selected planet's row opens its details; tapping another row selects that planet
+  document.getElementById('pnList').onclick = e => {
+    const b = e.target.closest('.pn-body'); if (!b || !state.selected || badgeJustShown()) return;
+    const q = planetByName(b.dataset.name); if (!q) return;
+    if (q === state.selected) openCard(q); else select(q);
+  };
   // × closes the badge and clears the selection (and a picked row in a Similar planets list).
   // The map stays where it is.
   document.getElementById('pnClose').onclick = () => { if (!badgeJustShown()) select(null); };

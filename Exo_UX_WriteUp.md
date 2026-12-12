@@ -306,6 +306,13 @@ Hovering over a planet shows a small dark label with its name next to the pointe
 
 ---
 
+### Planets that share a star: rings and a list (Dec 11, 2026)
+- **Rings (Dots style only).** Planets around the same star sit at the same spot on the map, so they're drawn as rings around each other: the planet closest to its star is the dot in the middle, the next one out is a ring around it, and so on (planets with no orbit distance go on the outside). Each ring adds up to 0.25× of a dot's width, and a star's outer ring is never more than 2× a normal dot. Stars with 5 or more planets fit all their rings inside that 2× limit, so their rings get thinner. Shaded spheres style is unchanged.
+- **Tapping a ringed dot** selects the planet whose ring is under the pointer (inside the middle dot picks the middle planet; outside the outer ring picks the outer planet). Hovering on a computer names that ring's planet.
+- **White selection ring** goes around the outside of the whole star, so it never covers one of the rings.
+- **Name badge becomes a list.** For a star with several shown planets, the badge lists all of them top to bottom, closest to the star first, each with its picture. The selected planet's row is highlighted and lines up with the dot. Tapping another row selects that planet; tapping the selected row opens its details. × closes it. A lone planet still shows the one-row badge.
+- Filters apply: a filtered-out planet leaves the rings and the list.
+
 ## 11. Display panel (◐)
 
 **A tuning tool for the app's makers, not a main user feature.** It controls how the map looks. It opens over the top left of the map on desktop (280 px wide) and across the top on phones. It scrolls if it's taller than the space above the sheet. Lower priority for visual design, but it should still use the design system's components.

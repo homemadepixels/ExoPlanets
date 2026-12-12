@@ -224,3 +224,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 11, 2026: Search box has its own clear (×) button (shows on iOS too). Recent now only updates when the Search tab is opened, not while it's showing.
 - Dec 11, 2026: Recent only holds planets with their own picture (the Similar planets ones), so it never shows a blank circle.
 - Dec 11, 2026: iPad landscape: the Display button now stays in the top-right corner (above the side sheet) instead of moving left of it.
+- Dec 11, 2026: Planets that share a star are drawn as rings around one another (closest to the star in the middle, at most 2× a dot, Dots style only). The name badge lists all of the star's planets, closest first; tap a row to select it. Fixes HD 93351 b being hidden under HD 93351 c.
