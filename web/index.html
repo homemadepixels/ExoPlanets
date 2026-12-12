@@ -88,7 +88,7 @@
      edge, so the map stays open to its left. It still slides between its three heights.
      Only iPads get this (html.side is set in layout()); phones and computers are unchanged. */
   html.side #panel { left: auto; right: 0; width: var(--side-w); transform: translate(0, var(--sheet-y, 0px)); border-right: 0; }
-  html.side #mapctl { right: calc(var(--side-w) + 16px); }
+  /* The Display button stays in the top-right corner, above the sheet (the sheet's top never reaches it) */
   html.side #card { right: calc(var(--side-w) + 68px); }
   #sheetHandle { flex: none; height: 32px; padding-top: 8px; display: flex; align-items: flex-start; justify-content: center;
     cursor: grab; touch-action: none; }
