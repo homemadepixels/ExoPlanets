@@ -231,3 +231,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 16, 2026: Built the Planet details sheet from the Figma Make version: tapping a planet's name in its badge swaps the explorer for 3 swipeable pages (planet, next to Earth, orbit) in the same sheet with the same 15/50/85% heights; × or Escape returns to the explorer. All values come from each planet's data. Added 256 px planet pictures.
 - Dec 16, 2026: Fixed: at 50% the Planet details pages couldn't scroll to their last rows (part of the sheet sits below the screen); each page now has end space as tall as the hidden part.
 - Dec 16, 2026: Planet details pages keep your place: swiping lands at the same scroll height on the next page.
+- Dec 16, 2026: Planet details pages no longer show a scroll bar (it appeared as a thin line beside the next page while swiping).
