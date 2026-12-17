@@ -265,11 +265,10 @@
   #panel.pd-on .sheet-head, #panel.pd-on > .body { display: none; }
   #panel:not(.pd-on) #pdView { display: none; }
   #panel.pd-on { background: #0a0a0a; }
-  #panel.pd-on #sheetHandle { background: #141414; border-radius: 16px 16px 0 0; }
   #pdView { --pd-primary: #f5f5f5; --pd-secondary: #a3a3a3; --pd-raised: #141414; --pd-border: #292929; --pd-divider: #222222;
     --pd-control: #404040; --pd-track: #262626; --pd-brand: #b692f6; --pd-quaternary: #737373;
     flex: 1; min-height: 0; display: flex; flex-direction: column; color: var(--pd-primary); }
-  .pd-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px 4px; background: var(--pd-raised); touch-action: none; }
+  .pd-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px 4px; touch-action: none; }   /* same background as the rest of the page */
   .pd-label { margin: 0; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
   .pd-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--pd-control); border-radius: 8px;
     background: #0a0a0a; color: var(--pd-primary); cursor: pointer; }
@@ -286,7 +285,7 @@
      a line beside the next page while swiping. The pages still scroll the same. */
   .pd-page { scrollbar-width: none; }
   .pd-page::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  .pd-art { padding: 8px 16px 8px; background: var(--pd-raised); border-bottom: 1px solid var(--pd-border); }
+  .pd-art { padding: 8px 16px 8px; border-bottom: 1px solid var(--pd-border); }
   .pd-figure { aspect-ratio: 344 / 204; width: 100%; }
   .pd-hero { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; }
   .pd-hero img { height: 100%; aspect-ratio: 1; object-fit: contain; }
@@ -2234,12 +2233,18 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     if (i === pdIndex) return;
     pdIndex = i; pdShowLabel();
   }, { passive: true });
-  // Keep your place when swiping: the page you're on sets how far down the other two are scrolled,
-  // so the next page opens at the same height (or at its own bottom if it's shorter)
+  // Every page you swipe to starts at its top: the pages you're not on are kept at the top while you
+  // scroll, and the page you left goes back to its top once the swipe has finished
+  let pdSettle = 0;
+  const pdTopOthers = () => { const pages = pdPages.children; for (let k = 0; k < pages.length; k++) if (k !== pdIndex && pages[k].scrollTop) pages[k].scrollTop = 0; };
   pdPages.addEventListener('scroll', e => {
-    const t = e.target, pages = pdPages.children;
-    if (t === pdPages || pages[pdIndex] !== t) return;   // only the page you're on leads
-    for (const pg of pages) if (pg !== t) pg.scrollTop = t.scrollTop;
+    const t = e.target;
+    if (t === pdPages) {   // swiping: once it has landed on a page (not paused halfway), reset the others
+      clearTimeout(pdSettle);
+      pdSettle = setTimeout(() => { if (Math.abs(pdPages.scrollLeft - pdIndex * pdPages.clientWidth) < 2) pdTopOthers(); }, 150);
+      return;
+    }
+    if (pdPages.children[pdIndex] === t) pdTopOthers();
   }, { capture: true, passive: true });
   pdPages.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) pdGo(+b.dataset.step); });
   pdEl.addEventListener('keydown', e => {
