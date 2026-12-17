@@ -279,6 +279,9 @@
     overscroll-behavior-x: contain; }
   .pd-pages::-webkit-scrollbar { display: none; }
   .pd-page { flex: 0 0 100%; min-width: 0; overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-align: start; scroll-snap-stop: always; }
+  /* At 50% (and lowest) part of the 85%-tall sheet sits below the screen edge. Extra space at the
+     end of each page, as tall as that hidden part, lets the last line scroll up into view. */
+  #panel.pd-on .pd-page { padding-bottom: var(--sheet-y, 0px); }
   .pd-art { padding: 8px 16px 8px; background: var(--pd-raised); border-bottom: 1px solid var(--pd-border); }
   .pd-figure { aspect-ratio: 344 / 204; width: 100%; }
   .pd-hero { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; }
