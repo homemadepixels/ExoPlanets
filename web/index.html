@@ -259,6 +259,78 @@
   .s-tile small { display: block; margin-top: 4px; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--s-secondary); }
   #pane-search button:focus-visible { outline: 2px solid var(--f-brand-border); outline-offset: 2px; }
 
+  /* ---------- Planet details sheet (from the Figma Make "Planet_Details" version) ----------
+     Tapping a planet's name in its badge swaps the explorer's content for these 3 pages, inside
+     the same sheet (same 3 heights). Swipe left/right between pages; × goes back to the explorer. */
+  #panel.pd-on .sheet-head, #panel.pd-on > .body { display: none; }
+  #panel:not(.pd-on) #pdView { display: none; }
+  #panel.pd-on { background: #0a0a0a; }
+  #panel.pd-on #sheetHandle { background: #141414; border-radius: 16px 16px 0 0; }
+  #pdView { --pd-primary: #f5f5f5; --pd-secondary: #a3a3a3; --pd-raised: #141414; --pd-border: #292929; --pd-divider: #222222;
+    --pd-control: #404040; --pd-track: #262626; --pd-brand: #b692f6; --pd-quaternary: #737373;
+    flex: 1; min-height: 0; display: flex; flex-direction: column; color: var(--pd-primary); }
+  .pd-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px 4px; background: var(--pd-raised); touch-action: none; }
+  .pd-label { margin: 0; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
+  .pd-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--pd-control); border-radius: 8px;
+    background: #0a0a0a; color: var(--pd-primary); cursor: pointer; }
+  .pd-x:hover { background: #262626; }
+  .pd-x svg { width: 20px; height: 20px; }
+  .pd-pages { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none;
+    overscroll-behavior-x: contain; }
+  .pd-pages::-webkit-scrollbar { display: none; }
+  .pd-page { flex: 0 0 100%; min-width: 0; overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-align: start; scroll-snap-stop: always; }
+  .pd-art { padding: 8px 16px 8px; background: var(--pd-raised); border-bottom: 1px solid var(--pd-border); }
+  .pd-figure { aspect-ratio: 344 / 204; width: 100%; }
+  .pd-hero { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; }
+  .pd-hero img { height: 100%; aspect-ratio: 1; object-fit: contain; }
+  .pd-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; height: 100%; }
+  .pd-pair figure { margin: 0; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; text-align: center; }
+  .pd-pair .pd-slot { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .pd-pair img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .pd-pair svg { width: 100%; height: 100%; }
+  .pd-pair figcaption { margin-top: 8px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
+  .pd-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .pd-steps button { min-height: 44px; display: flex; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+  .pd-steps span { display: block; width: 100%; height: 8px; border-radius: 4px; background: var(--pd-quaternary); }
+  .pd-steps span.on { background: var(--pd-brand); }
+  .pd-body { padding: 24px 16px 32px; font-size: var(--text-sm); line-height: var(--lh-sm); }
+  .pd-kicker, .pd-desc, .pd-note { margin: 0; color: var(--pd-secondary); }
+  .pd-title { margin: 8px 0 0; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; }
+  .pd-desc { margin-top: 12px; }
+  .pd-tiles { margin: 24px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pd-tiles div { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px; border-radius: 8px; background: var(--pd-raised); }
+  .pd-tiles dt { order: 2; color: var(--pd-secondary); }
+  .pd-tiles dd { margin: 0; font-size: 18px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
+  .pd-h2 { margin: 32px 0 0; font-size: 18px; line-height: 28px; font-weight: 600; }
+  .pd-h2row { margin-top: 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--pd-divider); }
+  .pd-h2row .pd-h2 { margin: 0; }
+  .pd-mark { display: flex; align-items: center; gap: 8px; color: var(--pd-secondary); }
+  .pd-mark i { width: 2px; height: 16px; border-radius: 1px; background: var(--pd-secondary); }
+  .pd-facts { margin: 8px 0 0; }
+  .pd-facts > div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; padding: 16px 0; }
+  .pd-facts > div + div, .pd-bars > div + div { border-top: 1px solid var(--pd-divider); }
+  .pd-facts dt { color: var(--pd-secondary); }
+  .pd-facts dd { margin: 0; min-width: 0; text-align: right; }
+  .pd-facts dd b { display: block; font-weight: 600; }
+  .pd-facts dd span { display: block; color: var(--pd-secondary); }
+  .pd-bars { margin: 0; }
+  .pd-bars > div { padding: 16px 0; }
+  .pd-bars .pd-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .pd-bars dt { color: var(--pd-secondary); }
+  .pd-bars dd { margin: 0; flex: none; text-align: right; font-weight: 600; }
+  .pd-track { position: relative; height: 8px; margin-top: 12px; border-radius: 4px; background: var(--pd-track); }
+  .pd-track .fill { height: 100%; border-radius: 4px; background: var(--pd-brand); }
+  .pd-track .earth { position: absolute; top: 50%; width: 2px; height: 16px; border-radius: 1px; background: var(--pd-secondary); transform: translate(-50%, -50%); }
+  .pd-track .dot { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--pd-primary); background: var(--pd-brand); transform: translate(-50%, -50%); }
+  .pd-edges { margin-top: 8px; display: flex; justify-content: space-between; gap: 12px; color: var(--pd-secondary); }
+  .pd-bars .pd-note { margin-top: 8px; }
+  .pd-legend { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--pd-secondary); }
+  .pd-legend span { display: flex; align-items: center; gap: 8px; }
+  .pd-legend .line { width: 16px; height: 2px; border-radius: 1px; background: var(--pd-primary); }
+  .pd-legend .zone { width: 12px; height: 12px; border-radius: 2px; background: var(--pd-quaternary); }
+  .pd-legend + .pd-note { margin-top: 8px; }
+  #pdView button:focus-visible { outline: 2px solid #6b9eff; outline-offset: 2px; }
+
   .filter { margin-bottom: 24px; }
   .frow { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; }
   .fname { font-weight: 600; font-size: var(--text-md); line-height: var(--lh-md); color: var(--f-primary); }
@@ -429,6 +501,11 @@
         <div class="sl-panel" id="slPanel" role="tabpanel" aria-labelledby="slTab-size"></div>
       </div>
     </div>
+  </div>
+  <div id="pdView" role="region" aria-label="Planet details">
+    <div class="pd-head" id="pdHead"><p class="pd-label" id="pdLabel" aria-live="polite"></p>
+      <button type="button" class="pd-x" id="pdClose" aria-label="Close planet details"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <div class="pd-pages" id="pdPages" tabindex="-1"></div>
   </div>
 </div>
 
@@ -1196,15 +1273,19 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     };
     function measure() {
       // Lowest position shows the handle, the title row, the gap, and the view buttons
-      const bodyPad = parseFloat(getComputedStyle(body).paddingTop);
-      minH = handle.offsetHeight + head.offsetHeight + bodyPad + views.offsetHeight + 14;
+      if (el.classList.contains('pd-on')) {   // planet details: lowest is 15% of the screen (at least the handle and its header)
+        minH = Math.max(Math.round(innerHeight * 0.15), handle.offsetHeight + document.getElementById('pdHead').offsetHeight + 8);
+      } else {
+        const bodyPad = parseFloat(getComputedStyle(body).paddingTop);
+        minH = handle.offsetHeight + head.offsetHeight + bodyPad + views.offsetHeight + 14;
+      }
       document.documentElement.style.setProperty('--sheet-min', minH + 'px');
       el.classList.add('dragging'); snap(state); void el.offsetHeight; el.classList.remove('dragging');
       return minH;
     }
     let drag = null;
     const start = e => {
-      if (e.button > 0) return;
+      if (e.button > 0 || e.target.closest('button')) return;   // the details header's × is a button, not a drag
       drag = { id: e.pointerId, y0: e.clientY, s0: y, last: e.clientY, lastT: performance.now(), v: 0, moved: false };
       el.classList.add('dragging'); e.currentTarget.setPointerCapture(e.pointerId);
     };
@@ -1227,12 +1308,12 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       } else snap(st.reduce((b, v, i) => Math.abs(v - y) < Math.abs(st[b] - y) ? i : b, 0));   // nearest stop
       drag = null;
     };
-    for (const t of [handle, head]) {
+    for (const t of [handle, head, document.getElementById('pdHead')]) {
       t.addEventListener('pointerdown', start); t.addEventListener('pointermove', move);
       t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
     }
     handle.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); snap((state + 1) % 3); } });
-    return { measure };
+    return { measure, snap: st => snap(st), get state() { return state; } };
   })();
 
   // The open map area is the part of the screen not covered by the sheet. The camera's center
@@ -1758,7 +1839,8 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     document.getElementById('card').style.display = 'none';
     // A picked row in a Similar planets list stays marked only while its planet is the selected one
     if (slPicked && (!p || p.name !== slPicked)) { slPicked = null; document.querySelectorAll('#slPanel .sl-row[aria-pressed=true]').forEach(r => r.setAttribute('aria-pressed', 'false')); }
-    if (!p) { pnBadge.style.display = 'none'; return; }
+    if (!p) { pnBadge.style.display = 'none'; if (pdPlanet) closeDetails(); return; }
+    if (pdPlanet && p !== pdPlanet) openDetails(p);
     addRecent(p.name);
     renderBadgeList();
     pnBadge.style.display = 'block'; placeBadge();
@@ -1832,7 +1914,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   document.getElementById('pnList').onclick = e => {
     const b = e.target.closest('.pn-body'); if (!b || !state.selected || badgeJustShown()) return;
     const q = planetByName(b.dataset.name); if (!q) return;
-    if (q === state.selected) openCard(q); else select(q);
+    if (q === state.selected) openDetails(q); else select(q);
   };
   // × closes the badge and clears the selection (and a picked row in a Similar planets list).
   // The map stays where it is.
@@ -1950,6 +2032,208 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   });
   document.getElementById('sClear').onclick = () => { sRecent = []; sRecentShown = []; saveRecent(); renderSearch(); };
   document.getElementById('sX').onclick = () => { sQuery.value = ''; renderSearch(); sQuery.focus(); };
+
+  // ---------- Planet details sheet ----------
+  // Opens from a planet's name in its badge, like a place card in Apple or Google Maps: the sheet's
+  // explorer content (tabs and panes) is swapped for 3 pages about the planet. The sheet keeps its
+  // 3 heights (lowest 15%, 50%, 85%) and opens at 50% (or stays at 85% if it was there). Swipe
+  // left/right between pages (or tap the page bars, or use the arrow keys). × or Escape closes it
+  // and brings back the explorer at the height it had. Everything shown comes from the planet's data;
+  // a value the data doesn't have is left out (or shown as "—" in the 4 number tiles).
+  const pdEl = document.getElementById('panel'), pdPages = document.getElementById('pdPages');
+  const PD_PAGES = ['The planet', 'Next to Earth', 'Its orbit'];
+  const EARTH_KG = 5.972e24, EARTH_DENSITY = 5.514, SUN_K = 5772, SUN_KM = 1391400, SUN_AGE = 4.6;
+  const GZ_HOT = 1.75, GZ_COLD = 0.35;                       // Goldilocks zone: 1.75× to 0.35× Earth's starlight
+  const GZ_X0 = 1 / Math.sqrt(GZ_HOT), GZ_X1 = 1 / Math.sqrt(GZ_COLD);   // the same, as distance (× √ star brightness)
+  let pdPlanet = null, pdBack = 0, pdIndex = 0;
+  const has = v => typeof v === 'number' && isFinite(v);
+  const r2 = v => v >= 100 ? Math.round(v).toLocaleString() : v >= 10 ? v.toFixed(1).replace(/\.0$/, '') : v >= 1 ? v.toFixed(2).replace(/0$/, '').replace(/\.0$/, '') : v.toPrecision(2);
+  const times = v => `${r2(v)}×`;
+  const howMany = v => v >= 10 ? Math.round(v).toLocaleString() : r2(v);   // "34 times closer", not "34.1"
+  const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+  const sci = v => { const e = Math.floor(Math.log10(v)), m = v / 10 ** e; return `${m.toFixed(1)} × 10${String(e).split('').map(c => SUP[c]).join('')}`; };
+  const lyText = v => v < 100 ? v.toFixed(1) : Math.round(v).toLocaleString();
+  const roundSig = (v, n) => { const f = 10 ** (Math.floor(Math.log10(v)) - n + 1); return Math.round(v / f) * f; };
+  const STAR_KIND = { O: 'blue star', B: 'blue-white star', A: 'white star', F: 'yellow-white star', G: 'yellow dwarf, like the Sun', K: 'orange dwarf', M: 'red dwarf', L: 'brown dwarf', T: 'brown dwarf', Y: 'brown dwarf' };
+  const FOUND = { 'Transit': 'its star dimmed as it passed', 'Radial Velocity': 'its star wobbled as it orbited', 'Imaging': 'seen directly in a picture',
+    'Microlensing': 'it bent a far star’s light', 'Transit Timing Variations': 'its tug shifted another planet’s timing', 'Astrometry': 'its star shifted in the sky',
+    'Eclipse Timing Variations': 'its tug shifted its stars’ eclipses', 'Orbital Brightness Modulation': 'its star’s light rose and fell with its orbit',
+    'Pulsar Timing': 'its tug shifted a pulsar’s beats', 'Pulsation Timing Variations': 'its tug shifted its star’s pulses', 'Disk Kinematics': 'it stirred the dust around its star' };
+  // Where the planet sits in its star's Goldilocks zone: 0 = hot (inner) edge, 100 = cold (outer) edge
+  const zonePos = light => (1 / Math.sqrt(light) - GZ_X0) / (GZ_X1 - GZ_X0) * 100;
+  const zoneWord = pos => pos < 0 ? 'too close, too hot' : pos > 100 ? 'too far, too cold' : pos < 33 ? 'inner part' : pos <= 67 ? 'middle' : 'outer part';
+  const EARTH_ZONE = zonePos(1);
+  function kindOf(size) { return size <= 1.6 ? 'Rocky planet' : size <= 4 ? 'Mini-Neptune' : size <= 8 ? 'Neptune-like planet' : 'Gas giant'; }
+  function sizePhrase(s) {
+    if (s >= 0.95 && s <= 1.05) return 'about Earth’s size';
+    if (s < 1) return s >= 0.8 ? 'a little smaller than Earth' : 'much smaller than Earth';
+    return s <= 1.25 ? 'a little bigger than Earth' : s <= 2 ? 'bigger than Earth' : `${r2(s)} times Earth’s size`;
+  }
+  function zonePhrase(light) {
+    if (!has(light)) return '';
+    const pos = zonePos(light);
+    if (pos < 0) return light > 10 ? 'far too close to its star to be in its Goldilocks zone' : 'just inside the hot edge of its star’s Goldilocks zone';
+    if (pos > 100) return 'beyond the cold edge of its star’s Goldilocks zone';
+    return pos < 33 ? 'near the warm inner edge of its star’s Goldilocks zone' : pos <= 67 ? 'sitting in the middle of its star’s Goldilocks zone' : 'near the cool outer edge of its star’s Goldilocks zone';
+  }
+  const fact = (label, value, note) => `<div><dt>${label}</dt><dd><b>${value}</b>${note ? `<span>${note}</span>` : ''}</dd></div>`;
+  const steps = i => `<nav class="pd-steps" aria-label="Planet details pages">${PD_PAGES.map((t, k) =>
+    `<button type="button" data-step="${k}" aria-label="${t}, ${k + 1} of 3"${k === i ? ' aria-current="step"' : ''}><span class="${k <= i ? 'on' : ''}"></span></button>`).join('')}</nav>`;
+  const page = (i, art, body) => `<section class="pd-page" aria-label="${PD_PAGES[i]}, ${i + 1} of 3"><div class="pd-art"><div class="pd-figure">${art}</div>${steps(i)}</div><div class="pd-body">${body}</div></section>`;
+  // Planet pictures: the 256 px art (90% of the image is planet) or the badge's stand-in
+  function bigImg(name) {
+    const slug = thumbSlug(name);
+    return EXO_THUMBS.has(slug) ? { src: `images/exoplanets/${slug}_256.webp`, ball: 0.9 } : { src: planetImg(name), ball: 0.9 };
+  }
+
+  function pagePlanet(p) {
+    const r = p.raw, s = r.planet_size_earths, m = r.planet_mass_earths, light = r.starlight_earths, g = r.surface_gravity_earths;
+    const img = bigImg(p.name);
+    const noun = has(s) ? (s <= 1.6 ? 'A rocky world' : s <= 8 ? 'A gas-wrapped world' : 'A gas giant') : 'A world';
+    const line = [has(s) ? `${noun} ${sizePhrase(s)}` : '', zonePhrase(light)].filter(Boolean).join(', ');
+    const tiles = [[has(s) ? times(s) : '—', 'Earth’s size'], [has(light) ? times(light) : '—', 'Earth’s starlight'],
+      [has(g) ? times(g) : '—', 'Earth’s gravity'], [has(r.star_temp_k) ? `${Math.round(r.star_temp_k).toLocaleString()} K` : '—', 'Star temperature']];
+    const planet = [
+      has(m) && fact('Weight (mass)', `${sci(m * EARTH_KG)} kg`, `${times(m)} Earth`),
+      has(m) && has(s) && fact('Density', `${(m / s ** 3 * EARTH_DENSITY).toFixed(1)} g/cm³`, `${times(m / s ** 3)} Earth`),
+      fact('Distance from us', `${lyText(p.dist)} light-years`),
+      r.found_by && fact('Found by', esc(r.found_by), FOUND[r.found_by]),
+    ].filter(Boolean).join('');
+    const siblings = state.planets.filter(q => q.raw.star_system === r.star_system).length;
+    const kind = STAR_KIND[String(r.star_type || '').trim().charAt(0).toUpperCase()];
+    const star = [
+      fact('Star', esc(r.star_system), [r.star_type && esc(r.star_type), kind].filter(Boolean).join(' · ')),
+      has(r.star_temp_k) && fact('Star temperature', `${Math.round(r.star_temp_k).toLocaleString()} K`, `${times(r.star_temp_k / SUN_K)} the Sun`),
+      has(r.star_size_suns) && fact('Star size', `${roundSig(r.star_size_suns * SUN_KM, 3).toLocaleString()} km across`, `${times(r.star_size_suns)} the Sun`),
+      has(r.star_age_gyr) && fact('Star age', `${r2(r.star_age_gyr)} billion years`, `${times(r.star_age_gyr / SUN_AGE)} the Sun`),
+      fact('Planets around it', String(siblings)),
+    ].filter(Boolean).join('');
+    const art = `<div class="pd-hero"><img src="${img.src}" alt="Picture of ${esc(p.name)} (an artist’s idea, not a photo)"></div>`;
+    return page(0, art, `<p class="pd-kicker">${has(s) ? kindOf(s) + ' · ' : ''}${lyText(p.dist)} light-years away</p>
+      <h2 class="pd-title" id="pdTitle">${esc(p.name)}</h2>${line ? `<p class="pd-desc">${line}.</p>` : ''}
+      <dl class="pd-tiles">${tiles.map(([v, k]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      <h3 class="pd-h2">The planet</h3><dl class="pd-facts">${planet}</dl>
+      <h3 class="pd-h2">Its star</h3><dl class="pd-facts">${star}</dl>`);
+  }
+
+  function pageEarth(p) {
+    const r = p.raw, s = r.planet_size_earths, m = r.planet_mass_earths, g = r.surface_gravity_earths, light = r.starlight_earths;
+    let title = 'Next to Earth', desc = '';
+    if (has(s)) {
+      title = s >= 0.95 && s <= 1.05 ? 'About Earth-size' : s >= 0.8 && s <= 1.25 ? 'Almost Earth-size' : s < 0.8 ? 'Smaller than Earth' : s <= 2 ? 'Bigger than Earth' : s <= 6 ? `${r2(s)} times Earth’s size` : 'A giant next to Earth';
+      const word = (v, less, more) => v < 0.95 ? (v > 0.8 ? `a bit ${less}` : less) : v > 1.05 ? (v < 1.25 ? `a bit ${more}` : more) : '';
+      const a = word(s, 'smaller', 'bigger'), b = has(m) ? word(m, 'lighter', 'heavier') : '';
+      desc = a || b ? `${[a, b].filter(Boolean).join(' and ').replace(/^./, c => c.toUpperCase())} than Earth.` : 'About the same size and weight as Earth.';
+      if (s > 2) desc += ' Too big to have solid ground like Earth’s.';
+      else if (has(g) && Math.abs(g - 1) >= 0.03) desc += ` You’d feel about ${Math.round(Math.abs(1 - g) * 100)}% ${g < 1 ? 'lighter' : 'heavier'} standing on it.`;
+      else if (has(g)) desc += ' Standing on it would feel like Earth.';
+    }
+    // Both planets to scale: the bigger one fills its half, the smaller one shrinks to match (at least 4 px)
+    const img = bigImg(p.name), big = Math.max(has(s) ? s : 1, 1), slot = 150;
+    const dPlanet = Math.max(4, slot * (has(s) ? s : 1) / big), dEarth = Math.max(4, slot / big);
+    const art = `<div class="pd-pair">
+      <figure><div class="pd-slot"><img src="${img.src}" alt="" style="width:${(dPlanet / img.ball).toFixed(1)}px"></div><figcaption>${esc(p.name)}</figcaption></figure>
+      <figure><div class="pd-slot"><img src="images/planets/earth_960.webp" alt="" style="width:${(dEarth / 0.86).toFixed(1)}px"></div><figcaption>Earth</figcaption></figure></div>`;
+    const EARTH_AT = 100 / 1.5;   // Earth's mark sits two-thirds along each bar; the bar fills to the planet's value
+    const bar = (label, value, ratio, note) => `<div><div class="pd-row"><dt>${label}</dt><dd>${value}</dd></div>
+      <div class="pd-track" aria-hidden="true"><div class="fill" style="width:${Math.max(1, Math.min(100, ratio * EARTH_AT)).toFixed(1)}%"></div><span class="earth" style="left:${EARTH_AT.toFixed(1)}%"></span></div>
+      ${note ? `<p class="pd-note">${note}</p>` : ''}</div>`;
+    const tempC = has(light) ? Math.round(255 * light ** 0.25 - 273) : null;   // a bare planet with no air, reflecting light like Earth
+    const bars = [
+      has(s) && bar('Size', times(s), s),
+      has(m) && bar('Weight (mass)', times(m), m),
+      has(g) && bar('Gravity', times(g), g, s <= 2 ? `A 150 lb person would weigh ${Math.round(150 * g)} lb` : ''),
+      has(m) && has(s) && bar('Density', times(m / s ** 3), m / s ** 3),
+      has(light) && bar('Starlight', times(light), light),
+      tempC !== null && bar('Temperature without air', `about ${tempC < 0 ? '−' : ''}${Math.abs(tempC).toLocaleString()} °C`, (tempC + 273) / 255, 'Earth without air: about −18 °C'),
+    ].filter(Boolean).join('');
+    return page(1, art, `<p class="pd-kicker">Compared with Earth</p><h2 class="pd-title">${title}</h2>${desc ? `<p class="pd-desc">${desc}</p>` : ''}
+      <div class="pd-h2row"><h3 class="pd-h2">Measured against Earth</h3><span class="pd-mark"><i aria-hidden="true"></i>Earth</span></div>
+      <dl class="pd-bars">${bars || '<div><p class="pd-note">The data doesn’t have this planet’s size or weight yet.</p></div>'}</dl>`);
+  }
+
+  function pageOrbit(p) {
+    const r = p.raw, au = r.star_distance_au, light = r.starlight_earths;
+    const ok = has(light) && light > 0, pos = ok ? zonePos(light) : null;
+    let title = 'Its orbit', desc = 'The data doesn’t have enough about this planet’s orbit to place it in its star’s Goldilocks zone yet.';
+    if (ok) {
+      title = pos < 0 ? 'Too hot for the zone' : pos > 100 ? 'Too cold for the zone' : pos < 33 ? 'Near the warm edge' : pos <= 67 ? 'Right in the middle' : 'Near the cool edge';
+      const lum = has(au) ? light * au * au : null, parts = [];
+      if (lum !== null && lum < 0.1) parts.push('Its star is small and dim, so its Goldilocks zone is tiny.');
+      if (lum !== null && lum > 3) parts.push('Its star is big and bright, so its Goldilocks zone is far out.');
+      const inZone = pos >= 0 && pos <= 100;
+      const end = inZone ? (pos < 33 || pos > 67 ? ', which puts it in the zone' : ' and still lands in the zone') : pos < 0 ? ', too close to be in the zone' : ', too far to be in the zone';
+      if (has(au)) {
+        const near = au >= 0.8 && au <= 1.25;
+        parts.push(`${esc(p.name)} orbits ${near ? 'about as far from its star as Earth is from the Sun' : au < 1 ? `${howMany(1 / au)} times closer to its star than Earth does to the Sun` : `${howMany(au)} times farther from its star than Earth is from the Sun`}${end}.`);
+      }
+      desc = parts.join(' ');
+    }
+    // Each star's Goldilocks zone drawn the same size (the band), so the two orbits can be compared
+    const ring = posv => Math.max(14, Math.min(80, 36 + 0.44 * posv));
+    const panel = (label, posv) => {
+      const or = ring(posv), d = or / Math.SQRT2;
+      return `<figure><div class="pd-slot"><svg viewBox="0 0 164 164" aria-hidden="true"><g transform="translate(82 82)">
+        <circle r="58" fill="none" stroke="#737373" stroke-width="44"/><circle r="${or.toFixed(1)}" fill="none" stroke="#f5f5f5" stroke-width="2"/>
+        <circle r="9" fill="#d4d4d4"/><circle cx="${d.toFixed(1)}" cy="${(-d).toFixed(1)}" r="7" fill="#f5f5f5"/></g></svg></div><figcaption>${label}</figcaption></figure>`;
+    };
+    const art = ok ? `<div class="pd-pair" role="img" aria-label="${esc(p.name)}’s orbit next to Earth’s, each drawn against its own star’s Goldilocks zone">${panel(esc(p.name), pos)}${panel('Earth', EARTH_ZONE)}</div>`
+                   : `<div class="pd-pair">${panel('Earth', EARTH_ZONE).replace('<figure>', '<figure style="grid-column: 1 / -1">')}</div>`;
+    const zoneBar = (name, posv) => `<div><div class="pd-row"><dt>${name}</dt><dd>${zoneWord(posv)}</dd></div>
+      <div class="pd-track" aria-hidden="true"><span class="dot" style="left:${Math.max(0, Math.min(100, posv)).toFixed(1)}%"></span></div>
+      <div class="pd-edges" aria-hidden="true"><span>Hot edge</span><span>Cold edge</span></div></div>`;
+    const numbers = [];
+    if (has(au)) numbers.push(fact('Distance from its star', `${r2(au)} AU`, `${r2(au * 149.6)} million km`));
+    if (ok && has(au)) {
+      const lum = light * au * au;
+      numbers.push(fact('Goldilocks zone', `${r2(GZ_X0 * Math.sqrt(lum))}–${r2(GZ_X1 * Math.sqrt(lum))} AU`, 'Sun’s: 0.76–1.69 AU'));
+    }
+    if (ok) numbers.push(fact('Starlight', `${times(light)} Earth’s`));
+    if (has(au) && has(r.star_size_suns)) {
+      const k = r.star_size_suns / au, t = r.star_temp_k;
+      const tone = !has(t) ? '' : t < 5000 ? 'redder than the Sun' : t > 6500 ? 'whiter than the Sun' : '';
+      numbers.push(fact('Star in the sky', k >= 1 ? `${r2(k)}× wider than the Sun` : `${r2(k)}× as wide as the Sun`, tone));
+    }
+    return page(2, art, `<p class="pd-kicker">Its orbit</p><h2 class="pd-title">${title}</h2><p class="pd-desc">${desc}</p>
+      ${ok ? `<div class="pd-legend"><span><i class="line" aria-hidden="true"></i>Orbit</span><span><i class="zone" aria-hidden="true"></i>Goldilocks zone</span></div>
+      <p class="pd-note">Each star’s Goldilocks zone is drawn the same size so the two orbits can be compared side by side.</p>
+      <h3 class="pd-h2row pd-h2" style="display:block">Where each sits in its zone</h3><dl class="pd-bars">${zoneBar(esc(p.name), pos)}${zoneBar('Earth', EARTH_ZONE)}</dl>` : ''}
+      ${numbers.length ? `<h3 class="pd-h2">The numbers</h3><dl class="pd-facts">${numbers.join('')}</dl>` : ''}`);
+  }
+
+  function pdShowLabel() { document.getElementById('pdLabel').textContent = `${PD_PAGES[pdIndex]} · ${pdIndex + 1} of 3`; }
+  function pdGo(i, smooth = true) {
+    pdIndex = Math.max(0, Math.min(2, i)); pdShowLabel();
+    pdPages.scrollTo({ left: pdIndex * pdPages.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+  }
+  function openDetails(p) {
+    const opening = !pdPlanet;
+    if (opening) { pdBack = sheet.state; pdIndex = 0; }
+    pdPlanet = p;
+    pdPages.innerHTML = pagePlanet(p) + pageEarth(p) + pageOrbit(p);
+    if (opening) { pdEl.classList.add('pd-on'); sheet.measure(); sheet.snap(Math.max(1, sheet.state)); }
+    pdGo(pdIndex, false);   // a different planet: stay on the same page, at the top
+    pdPages.querySelectorAll('.pd-page').forEach(pg => { pg.scrollTop = 0; });
+    if (opening) document.getElementById('pdClose').focus({ preventScroll: true });
+  }
+  function closeDetails() {
+    if (!pdPlanet) return;
+    pdPlanet = null; pdEl.classList.remove('pd-on'); pdPages.innerHTML = '';
+    sheet.measure(); sheet.snap(pdBack);
+  }
+  document.getElementById('pdClose').onclick = closeDetails;
+  pdPages.addEventListener('scroll', () => {
+    const i = Math.round(pdPages.scrollLeft / Math.max(1, pdPages.clientWidth));
+    if (i === pdIndex) return;
+    pdIndex = i; pdShowLabel();
+  }, { passive: true });
+  pdPages.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) pdGo(+b.dataset.step); });
+  pdEl.addEventListener('keydown', e => {
+    if (!pdPlanet) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeDetails(); }
+    else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input')) { e.preventDefault(); pdGo(pdIndex + (e.key === 'ArrowLeft' ? -1 : 1)); }
+  });
+  addEventListener('resize', () => { if (pdPlanet) pdGo(pdIndex, false); });
 
   // ---------- Buttons ----------
   const nearView = () => ({ x: 0, z: 0, dist: fitDistance(REGION.size) });

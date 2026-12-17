@@ -313,6 +313,16 @@ Hovering over a planet shows a small dark label with its name next to the pointe
 - **Name badge becomes a list.** For a star with several shown planets, the badge lists all of them top to bottom, closest to the star first, each with its picture. The selected planet's row is highlighted and lines up with the dot. Tapping another row selects that planet; tapping the selected row opens its details. × closes it. A lone planet still shows the one-row badge.
 - Filters apply: a filtered-out planet leaves the rings and the list.
 
+## Planet details sheet (Dec 16, 2026)
+Built from the Figma Make "Planet_Details" version (the B wireframes).
+- **Opening:** tap a planet's name in its badge on the map (for a star with several planets, tap the highlighted row). Like a place in Apple or Google Maps, the sheet's explorer content (tabs and panes) is swapped for the planet's details, in the same sheet. It opens at 50% (or stays at 85% if the sheet was already there).
+- **Heights:** the same 3 as the explorer: lowest (15% of the screen), 50% and 85%. Drag or tap the handle, or drag the header row ("The planet · 1 of 3").
+- **3 pages, swiped left and right:** The planet, Next to Earth, Its orbit. The 3 bars under each picture show the page and can be tapped; the arrow keys work on a computer. Each page scrolls on its own.
+- **Closing:** × (or Escape) closes the details and brings back the explorer at the height it had. The planet stays selected with its badge. Closing the badge (deselecting the planet) also closes the details.
+- **Other planets:** selecting another planet while the details are open (on the map or in the badge's list) shows that planet's details, on the same page.
+- **Everything comes from the planet's data.** Kind of planet from size (rocky up to 1.6×, mini-Neptune to 4×, Neptune-like to 8×, gas giant above); the one-line summary from size and where it sits in the Goldilocks zone; the 4 tiles (size, starlight, gravity, star temperature; "—" when missing); weight and density as raw numbers with Earth ratios; star temperature, size and age with Sun ratios; Earth and the planet drawn to scale (the bigger one fills its half); bars against Earth; "temperature without air" estimated from starlight (Earth: about −18 °C); both orbits drawn against their own star's Goldilocks zone; where each sits from hot edge to cold edge; the star's size in the planet's sky. Rows the data can't fill are left out.
+- **Pictures:** the planet's own art at 256 px (new images/exoplanets/*_256.webp files), otherwise the badge's stand-in picture.
+
 ## 11. Display panel (◐)
 
 **A tuning tool for the app's makers, not a main user feature.** It controls how the map looks. It opens over the top left of the map on desktop (280 px wide) and across the top on phones. It scrolls if it's taller than the space above the sheet. Lower priority for visual design, but it should still use the design system's components.
