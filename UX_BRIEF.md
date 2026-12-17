@@ -233,3 +233,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 16, 2026: Planet details pages keep your place: swiping lands at the same scroll height on the next page.
 - Dec 16, 2026: Planet details pages no longer show a scroll bar (it appeared as a thin line beside the next page while swiping).
 - Dec 16, 2026: Planet details: the top area now uses the page's background, and every page you swipe to starts at its top (replaces keeping the same scroll height).
+- Dec 16, 2026: Planet details: one floating page marker for all 3 pages (stays put under the picture while pages slide and scroll beneath it), instead of a marker on each page.

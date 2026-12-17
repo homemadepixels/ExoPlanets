@@ -299,6 +299,13 @@
   .pd-steps button { min-height: 44px; display: flex; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
   .pd-steps span { display: block; width: 100%; height: 8px; border-radius: 4px; background: var(--pd-quaternary); }
   .pd-steps span.on { background: var(--pd-brand); }
+  /* One page marker for all 3 pages. It floats over the pages, in the spot under the picture, and
+     stays put while the pages slide (and scroll) under it. The see-through pill keeps it readable
+     when text passes beneath. Each page leaves an empty 44 px space for it under its picture. */
+  #pdView { position: relative; }
+  .pd-float { position: absolute; left: 16px; right: 16px; top: var(--pd-steps-top, 0px); z-index: 2; padding: 0 8px; border-radius: 22px;
+    background: rgb(10 10 10 / 0.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .pd-steps-space { height: 44px; }
   .pd-body { padding: 24px 16px 32px; font-size: var(--text-sm); line-height: var(--lh-sm); }
   .pd-kicker, .pd-desc, .pd-note { margin: 0; color: var(--pd-secondary); }
   .pd-title { margin: 8px 0 0; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; }
@@ -512,6 +519,7 @@
     <div class="pd-head" id="pdHead"><p class="pd-label" id="pdLabel" aria-live="polite"></p>
       <button type="button" class="pd-x" id="pdClose" aria-label="Close planet details"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <div class="pd-pages" id="pdPages" tabindex="-1"></div>
+    <nav class="pd-steps pd-float" id="pdSteps" aria-label="Planet details pages"></nav>
   </div>
 </div>
 
@@ -2083,9 +2091,20 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     return pos < 33 ? 'near the warm inner edge of its star’s Goldilocks zone' : pos <= 67 ? 'sitting in the middle of its star’s Goldilocks zone' : 'near the cool outer edge of its star’s Goldilocks zone';
   }
   const fact = (label, value, note) => `<div><dt>${label}</dt><dd><b>${value}</b>${note ? `<span>${note}</span>` : ''}</dd></div>`;
-  const steps = i => `<nav class="pd-steps" aria-label="Planet details pages">${PD_PAGES.map((t, k) =>
-    `<button type="button" data-step="${k}" aria-label="${t}, ${k + 1} of 3"${k === i ? ' aria-current="step"' : ''}><span class="${k <= i ? 'on' : ''}"></span></button>`).join('')}</nav>`;
-  const page = (i, art, body) => `<section class="pd-page" aria-label="${PD_PAGES[i]}, ${i + 1} of 3"><div class="pd-art"><div class="pd-figure">${art}</div>${steps(i)}</div><div class="pd-body">${body}</div></section>`;
+  // The single floating page marker (filled up to the page you're on)
+  const pdSteps = document.getElementById('pdSteps');
+  function pdShowSteps() {
+    pdSteps.innerHTML = PD_PAGES.map((t, k) =>
+      `<button type="button" data-step="${k}" aria-label="${t}, ${k + 1} of 3"${k === pdIndex ? ' aria-current="step"' : ''}><span class="${k <= pdIndex ? 'on' : ''}"></span></button>`).join('');
+  }
+  // Line the marker up with the empty space under the first page's picture
+  function pdPlaceSteps() {
+    const space = pdPages.querySelector('.pd-steps-space'); if (!space) return;
+    const view = document.getElementById('pdView');
+    const top = space.getBoundingClientRect().top - view.getBoundingClientRect().top + space.closest('.pd-page').scrollTop;
+    view.style.setProperty('--pd-steps-top', `${Math.round(top)}px`);
+  }
+  const page = (i, art, body) => `<section class="pd-page" aria-label="${PD_PAGES[i]}, ${i + 1} of 3"><div class="pd-art"><div class="pd-figure">${art}</div><div class="pd-steps-space" aria-hidden="true"></div></div><div class="pd-body">${body}</div></section>`;
   // Planet pictures: the 256 px art (90% of the image is planet) or the badge's stand-in
   function bigImg(name) {
     const slug = thumbSlug(name);
@@ -2207,7 +2226,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       ${numbers.length ? `<h3 class="pd-h2">The numbers</h3><dl class="pd-facts">${numbers.join('')}</dl>` : ''}`);
   }
 
-  function pdShowLabel() { document.getElementById('pdLabel').textContent = `${PD_PAGES[pdIndex]} · ${pdIndex + 1} of 3`; }
+  function pdShowLabel() { document.getElementById('pdLabel').textContent = `${PD_PAGES[pdIndex]} · ${pdIndex + 1} of 3`; pdShowSteps(); }
   function pdGo(i, smooth = true) {
     pdIndex = Math.max(0, Math.min(2, i)); pdShowLabel();
     pdPages.scrollTo({ left: pdIndex * pdPages.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
@@ -2219,6 +2238,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     pdPages.innerHTML = pagePlanet(p) + pageEarth(p) + pageOrbit(p);
     if (opening) { pdEl.classList.add('pd-on'); sheet.measure(); sheet.snap(Math.max(1, sheet.state)); }
     pdGo(pdIndex, false);   // a different planet: stay on the same page, at the top
+    pdPlaceSteps();
     pdPages.querySelectorAll('.pd-page').forEach(pg => { pg.scrollTop = 0; });
     if (opening) document.getElementById('pdClose').focus({ preventScroll: true });
   }
@@ -2246,13 +2266,13 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     }
     if (pdPages.children[pdIndex] === t) pdTopOthers();
   }, { capture: true, passive: true });
-  pdPages.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) pdGo(+b.dataset.step); });
+  pdSteps.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) pdGo(+b.dataset.step); });
   pdEl.addEventListener('keydown', e => {
     if (!pdPlanet) return;
     if (e.key === 'Escape') { e.preventDefault(); closeDetails(); }
     else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input')) { e.preventDefault(); pdGo(pdIndex + (e.key === 'ArrowLeft' ? -1 : 1)); }
   });
-  addEventListener('resize', () => { if (pdPlanet) pdGo(pdIndex, false); });
+  addEventListener('resize', () => { if (pdPlanet) { pdGo(pdIndex, false); pdPlaceSteps(); } });
 
   // ---------- Buttons ----------
   const nearView = () => ({ x: 0, z: 0, dist: fitDistance(REGION.size) });
