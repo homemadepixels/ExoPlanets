@@ -299,13 +299,14 @@
   .pd-steps button { min-height: 44px; display: flex; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
   .pd-steps span { display: block; width: 100%; height: 8px; border-radius: 4px; background: var(--pd-quaternary); }
   .pd-steps span.on { background: var(--pd-brand); }
-  /* One page marker for all 3 pages. It floats over the pages, in the spot under the picture, and
-     stays put while the pages slide (and scroll) under it. The see-through pill keeps it readable
-     when text passes beneath. Each page leaves an empty 44 px space for it under its picture. */
+  /* One page marker for all 3 pages. It floats at the bottom of the part of the sheet you can see
+     (12 px above the screen's bottom edge at every sheet height; --sheet-y is the part below the
+     screen) and stays put while the pages slide and scroll under it. The see-through pill keeps it
+     readable when text passes beneath; each page ends with extra space so its last line can clear it. */
   #pdView { position: relative; }
-  .pd-float { position: absolute; left: 16px; right: 16px; top: var(--pd-steps-top, 0px); z-index: 2; padding: 0 8px; border-radius: 22px;
-    background: rgb(10 10 10 / 0.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-  .pd-steps-space { height: 44px; }
+  .pd-float { position: absolute; left: 16px; right: 16px; bottom: calc(var(--sheet-y, 0px) + 12px + env(safe-area-inset-bottom, 0px)); z-index: 2;
+    padding: 0 8px; border-radius: 22px; background: rgb(10 10 10 / 0.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  #pdView .pd-body { padding-bottom: 88px; }
   .pd-body { padding: 24px 16px 32px; font-size: var(--text-sm); line-height: var(--lh-sm); }
   .pd-kicker, .pd-desc, .pd-note { margin: 0; color: var(--pd-secondary); }
   .pd-title { margin: 8px 0 0; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; }
@@ -2097,14 +2098,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     pdSteps.innerHTML = PD_PAGES.map((t, k) =>
       `<button type="button" data-step="${k}" aria-label="${t}, ${k + 1} of 3"${k === pdIndex ? ' aria-current="step"' : ''}><span class="${k <= pdIndex ? 'on' : ''}"></span></button>`).join('');
   }
-  // Line the marker up with the empty space under the first page's picture
-  function pdPlaceSteps() {
-    const space = pdPages.querySelector('.pd-steps-space'); if (!space) return;
-    const view = document.getElementById('pdView');
-    const top = space.getBoundingClientRect().top - view.getBoundingClientRect().top + space.closest('.pd-page').scrollTop;
-    view.style.setProperty('--pd-steps-top', `${Math.round(top)}px`);
-  }
-  const page = (i, art, body) => `<section class="pd-page" aria-label="${PD_PAGES[i]}, ${i + 1} of 3"><div class="pd-art"><div class="pd-figure">${art}</div><div class="pd-steps-space" aria-hidden="true"></div></div><div class="pd-body">${body}</div></section>`;
+  const page = (i, art, body) => `<section class="pd-page" aria-label="${PD_PAGES[i]}, ${i + 1} of 3"><div class="pd-art"><div class="pd-figure">${art}</div></div><div class="pd-body">${body}</div></section>`;
   // Planet pictures: the 256 px art (90% of the image is planet) or the badge's stand-in
   function bigImg(name) {
     const slug = thumbSlug(name);
@@ -2238,7 +2232,6 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     pdPages.innerHTML = pagePlanet(p) + pageEarth(p) + pageOrbit(p);
     if (opening) { pdEl.classList.add('pd-on'); sheet.measure(); sheet.snap(Math.max(1, sheet.state)); }
     pdGo(pdIndex, false);   // a different planet: stay on the same page, at the top
-    pdPlaceSteps();
     pdPages.querySelectorAll('.pd-page').forEach(pg => { pg.scrollTop = 0; });
     if (opening) document.getElementById('pdClose').focus({ preventScroll: true });
   }
@@ -2272,7 +2265,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     if (e.key === 'Escape') { e.preventDefault(); closeDetails(); }
     else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input')) { e.preventDefault(); pdGo(pdIndex + (e.key === 'ArrowLeft' ? -1 : 1)); }
   });
-  addEventListener('resize', () => { if (pdPlanet) { pdGo(pdIndex, false); pdPlaceSteps(); } });
+  addEventListener('resize', () => { if (pdPlanet) pdGo(pdIndex, false); });
 
   // ---------- Buttons ----------
   const nearView = () => ({ x: 0, z: 0, dist: fitDistance(REGION.size) });
