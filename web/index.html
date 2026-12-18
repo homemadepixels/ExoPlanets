@@ -294,7 +294,7 @@
   .pd-pair .pd-slot { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; }
   .pd-pair img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
   .pd-pair svg { width: 100%; height: 100%; }
-  .pd-orb { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
+  .pd-orb { -webkit-user-select: none; user-select: none; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
   .pd-orb svg { width: 100%; height: 100%; min-height: 0; }
   .pd-orb-cap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; text-align: center; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
   .pd-orb-cap small { display: block; font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 400; color: var(--pd-secondary); }
@@ -2189,7 +2189,12 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   }
 
   function pageOrbit(p) {
-    const r = p.raw, au = r.star_distance_au, light = r.starlight_earths;
+    // The star's brightness comes from its size and temperature when the data has both (some
+    // catalog starlight numbers don't match their own star); the planet's starlight then follows
+    // from its distance. Otherwise the catalog's starlight number is used.
+    const r = p.raw, au = r.star_distance_au;
+    const starLum = has(r.star_size_suns) && has(r.star_temp_k) ? r.star_size_suns ** 2 * (r.star_temp_k / SUN_K) ** 4 : null;
+    const light = starLum !== null && has(au) && au > 0 ? starLum / (au * au) : r.starlight_earths;
     const ok = has(light) && light > 0, pos = ok ? zonePos(light) : null;
     let title = 'Its orbit', desc = 'The data doesn’t have enough about this planet’s orbit to place it in its star’s Goldilocks zone yet.';
     if (ok) {

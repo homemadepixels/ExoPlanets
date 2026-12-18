@@ -404,3 +404,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - A system too big to fit (bright stars, far orbits like HR 8799 b) is shrunk, labeled "shrunk 32×". A dashed ring shows Earth's orbit shrunk the same amount.
 - The Goldilocks zone uses the blue highlight from the Similar planets graph (#4D8DFF line, 20% fill), in the drawing and the legend.
 - The note under the legend says which of the three cases you're looking at.
+- The star's brightness on page 3 now comes from its size and temperature when the data has both. About 1 in 15 catalog starlight numbers don't match their own star (TOI-5893 b says 193× Earth's; its star and distance give about 28×), which made zones too big. Page 3's starlight number and "too hot / too cold" follow from the same brightness.
