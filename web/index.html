@@ -313,6 +313,9 @@
   #pdView .pd-body { padding-bottom: calc(40px + var(--pd-dots-bottom, 20px)); }
   .pd-body { padding: 24px 16px 32px; font-size: var(--text-sm); line-height: var(--lh-sm); }
   .pd-kicker, .pd-desc, .pd-note { margin: 0; color: var(--pd-secondary); }
+  /* Page 1's top line: kind of planet on the left, distance from us on the right */
+  .pd-split { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .pd-split span:last-child { text-align: right; }
   .pd-title { margin: 8px 0 0; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; }
   .pd-desc { margin-top: 12px; }
   .pd-tiles { margin: 24px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -2138,7 +2141,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       fact('Planets around it', String(siblings)),
     ].filter(Boolean).join('');
     const art = `<div class="pd-hero"><img src="${img.src}" alt="Picture of ${esc(p.name)} (an artist’s idea, not a photo)"></div>`;
-    return page(0, art, `<p class="pd-kicker">${has(s) ? kindOf(s) + ' · ' : ''}${lyText(p.dist)} light-years away</p>
+    return page(0, art, `<p class="pd-kicker pd-split"><span>${has(s) ? kindOf(s) : ''}</span><span>${lyText(p.dist)} light-years away</span></p>
       <h2 class="pd-title" id="pdTitle">${esc(p.name)}</h2>${line ? `<p class="pd-desc">${line}.</p>` : ''}
       <dl class="pd-tiles">${tiles.map(([v, k]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       <h3 class="pd-h2">The planet</h3><dl class="pd-facts">${planet}</dl>
@@ -2176,7 +2179,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       has(light) && bar('Starlight', times(light), light),
       tempC !== null && bar('Temperature without air', `about ${tempC < 0 ? '−' : ''}${Math.abs(tempC).toLocaleString()} °C`, (tempC + 273) / 255, 'Earth without air: about −18 °C'),
     ].filter(Boolean).join('');
-    return page(1, art, `<p class="pd-kicker">Compared with Earth</p><h2 class="pd-title">${title}</h2>${desc ? `<p class="pd-desc">${desc}</p>` : ''}
+    return page(1, art, `<p class="pd-kicker">Compared to Earth</p><h2 class="pd-title">${title}</h2>${desc ? `<p class="pd-desc">${desc}</p>` : ''}
       <div class="pd-h2row"><h3 class="pd-h2">Measured against Earth</h3><span class="pd-mark"><i aria-hidden="true"></i>Earth</span></div>
       <dl class="pd-bars">${bars || '<div><p class="pd-note">The data doesn’t have this planet’s size or weight yet.</p></div>'}</dl>`);
   }
