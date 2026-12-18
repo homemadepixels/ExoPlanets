@@ -1858,7 +1858,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     document.getElementById('card').style.display = 'none';
     // A picked row in a Similar planets list stays marked only while its planet is the selected one
     if (slPicked && (!p || p.name !== slPicked)) { slPicked = null; document.querySelectorAll('#slPanel .sl-row[aria-pressed=true]').forEach(r => r.setAttribute('aria-pressed', 'false')); }
-    if (!p) { pnBadge.style.display = 'none'; if (pdPlanet) closeDetails(); return; }
+    if (!p) { pnBadge.style.display = 'none'; return; }   // the details sheet stays open; only its × closes it
     if (pdPlanet && p !== pdPlanet) openDetails(p);
     addRecent(p.name);
     renderBadgeList();
