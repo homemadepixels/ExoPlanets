@@ -294,6 +294,10 @@
   .pd-pair .pd-slot { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; }
   .pd-pair img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
   .pd-pair svg { width: 100%; height: 100%; }
+  .pd-orb { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
+  .pd-orb svg { width: 100%; height: 100%; min-height: 0; }
+  .pd-orb-cap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; text-align: center; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
+  .pd-orb-cap small { display: block; font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 400; color: var(--pd-secondary); }
   .pd-pair figcaption { margin-top: 8px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
   .pd-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   .pd-steps button { min-height: 44px; display: flex; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -348,7 +352,7 @@
   .pd-legend { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--pd-secondary); }
   .pd-legend span { display: flex; align-items: center; gap: 8px; }
   .pd-legend .line { width: 16px; height: 2px; border-radius: 1px; background: var(--pd-primary); }
-  .pd-legend .zone { width: 12px; height: 12px; border-radius: 2px; background: var(--pd-quaternary); }
+  .pd-legend .zone { box-sizing: border-box; width: 12px; height: 12px; border-radius: 2px; background: rgba(77,141,255,0.2); border: 1px solid #4D8DFF; }
   .pd-legend + .pd-note { margin-top: 8px; }
   #pdView button:focus-visible { outline: 2px solid #6b9eff; outline-offset: 2px; }
 
@@ -2201,16 +2205,44 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       }
       desc = parts.join(' ');
     }
-    // Each star's Goldilocks zone drawn the same size (the band), so the two orbits can be compared
-    const ring = posv => Math.max(14, Math.min(80, 36 + 0.44 * posv));
-    const panel = (label, posv) => {
-      const or = ring(posv), d = or / Math.SQRT2;
-      return `<figure><div class="pd-slot"><svg viewBox="0 0 164 164" aria-hidden="true"><g transform="translate(82 82)">
-        <circle r="58" fill="none" stroke="#737373" stroke-width="44"/><circle r="${or.toFixed(1)}" fill="none" stroke="#f5f5f5" stroke-width="2"/>
-        <circle r="9" fill="#d4d4d4"/><circle cx="${d.toFixed(1)}" cy="${(-d).toFixed(1)}" r="7" fill="#f5f5f5"/></g></svg></div><figcaption>${label}</figcaption></figure>`;
+    // True size: Earth's side always uses the same scale (Earth's orbit is always 36 px from the
+    // Sun). The planet's side uses that same scale when it fits. A system too small to see is
+    // zoomed in (a dashed circle on Earth's side marks how big it really is); one too big to fit is
+    // zoomed out (a dashed ring shows Earth's orbit at that smaller size).
+    const S = 36, R = 80, C1 = 84, C2 = 268, CY = 84;
+    const zoneBand = (cx, a, b) => `<circle cx="${cx}" cy="${CY}" r="${((a + b) / 2).toFixed(1)}" fill="none" stroke="rgba(77,141,255,0.2)" stroke-width="${Math.max(1, b - a).toFixed(1)}"/>
+      <circle cx="${cx}" cy="${CY}" r="${a.toFixed(1)}" fill="none" stroke="#4D8DFF" stroke-width="1"/><circle cx="${cx}" cy="${CY}" r="${b.toFixed(1)}" fill="none" stroke="#4D8DFF" stroke-width="1"/>`;
+    const system = (cx, k, orbitAU, z0, z1) => {
+      const or = Math.max(8, orbitAU * k), d = or / Math.SQRT2;
+      return `${zoneBand(cx, z0 * k, z1 * k)}<circle cx="${cx}" cy="${CY}" r="${or.toFixed(1)}" fill="none" stroke="#f5f5f5" stroke-width="1.5"/>
+        <circle cx="${cx}" cy="${CY}" r="4" fill="#d4d4d4"/><circle cx="${(cx + d).toFixed(1)}" cy="${(CY - d).toFixed(1)}" r="5" fill="#f5f5f5"/>`;
     };
-    const art = ok ? `<div class="pd-pair" role="img" aria-label="${esc(p.name)}’s orbit next to Earth’s, each drawn against its own star’s Goldilocks zone">${panel(esc(p.name), pos)}${panel('Earth', EARTH_ZONE)}</div>`
-                   : `<div class="pd-pair">${panel('Earth', EARTH_ZONE).replace('<figure>', '<figure style="grid-column: 1 / -1">')}</div>`;
+    const lum = ok && has(au) ? light * au * au : null;
+    let art, scaleNote = '';
+    if (lum !== null) {
+      const z0 = GZ_X0 * Math.sqrt(lum), z1 = GZ_X1 * Math.sqrt(lum), m = Math.max(au, z1), truePx = m * S;
+      let k = S, extra = '';
+      if (truePx > R) {
+        k = (R - 4) / m;
+        extra = `<circle cx="${C1}" cy="${CY}" r="${Math.max(2, k).toFixed(1)}" fill="none" stroke="rgba(245,245,245,0.6)" stroke-width="1" stroke-dasharray="3 3"/>`;
+        scaleNote = `${esc(p.name)}’s side is shrunk ${howMany(S / k)}× so it fits. The dashed ring is Earth’s orbit shrunk the same amount.`;
+      } else if (truePx < 28) {
+        k = (R - 10) / m;
+        extra = `<circle cx="${C1}" cy="${CY}" r="${R}" fill="#0a0a0a" stroke="rgba(245,245,245,0.5)" stroke-width="1"/>
+          <circle cx="${C2}" cy="${CY}" r="10" fill="none" stroke="#f5f5f5" stroke-width="1" stroke-dasharray="2 2"/>
+          <line x1="${C2 - 7}" y1="${CY - 7}" x2="${C1 + 40}" y2="${CY - 69}" stroke="rgba(245,245,245,0.5)" stroke-width="1" stroke-dasharray="2 3"/>
+          <line x1="${C2 - 7}" y1="${CY + 7}" x2="${C1 + 40}" y2="${CY + 69}" stroke="rgba(245,245,245,0.5)" stroke-width="1" stroke-dasharray="2 3"/>`;
+        scaleNote = `${esc(p.name)}’s side is zoomed in ${howMany(k / S)}× so you can see it. At true size its whole system would fit inside the dashed circle by the Sun.`;
+      } else scaleNote = 'Both sides are drawn to the same scale, so you can compare their real sizes.';
+      const zoomed = k !== S && truePx < 28;
+      art = `<div class="pd-orb" role="img" aria-label="${esc(p.name)}’s orbit and Goldilocks zone next to Earth’s. ${scaleNote}">
+        <svg viewBox="0 0 352 168" aria-hidden="true">${zoomed ? extra : ''}${system(C2, S, 1, GZ_X0, GZ_X1)}${system(C1, k, au, z0, z1)}${zoomed ? '' : extra}</svg>
+        <div class="pd-orb-cap"><span>${esc(p.name)}${k === S ? '<small>true size</small>' : `<small>${truePx < 28 ? 'zoomed in' : 'shrunk'} ${howMany(truePx < 28 ? k / S : S / k)}×</small>`}</span><span>Earth<small>true size</small></span></div></div>`;
+    } else {
+      art = `<div class="pd-orb" role="img" aria-label="Earth’s orbit and the Sun’s Goldilocks zone"><svg viewBox="0 0 352 168" aria-hidden="true">${system(176, S, 1, GZ_X0, GZ_X1)}</svg>
+        <div class="pd-orb-cap" style="grid-template-columns: 1fr"><span>Earth</span></div></div>`;
+      if (ok) scaleNote = 'The data doesn’t have this planet’s distance from its star, so its orbit can’t be drawn to scale yet.';
+    }
     const zoneBar = (name, posv) => `<div><div class="pd-row"><dt>${name}</dt><dd>${zoneWord(posv)}</dd></div>
       <div class="pd-track" aria-hidden="true"><span class="dot" style="left:${Math.max(0, Math.min(100, posv)).toFixed(1)}%"></span></div>
       <div class="pd-edges" aria-hidden="true"><span>Hot edge</span><span>Cold edge</span></div></div>`;
@@ -2228,7 +2260,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     }
     return page(2, art, `<p class="pd-kicker">Its orbit</p><h2 class="pd-title">${title}</h2><p class="pd-desc">${desc}</p>
       ${ok ? `<div class="pd-legend"><span><i class="line" aria-hidden="true"></i>Orbit</span><span><i class="zone" aria-hidden="true"></i>Goldilocks zone</span></div>
-      <p class="pd-note">Each star’s Goldilocks zone is drawn the same size so the two orbits can be compared side by side.</p>
+      ${scaleNote ? `<p class="pd-note">${scaleNote}</p>` : ''}
       <h3 class="pd-h2row pd-h2" style="display:block">Where each sits in its zone</h3><dl class="pd-bars">${zoneBar(esc(p.name), pos)}${zoneBar('Earth', EARTH_ZONE)}</dl>` : ''}
       ${numbers.length ? `<h3 class="pd-h2">The numbers</h3><dl class="pd-facts">${numbers.join('')}</dl>` : ''}`);
   }

@@ -396,3 +396,11 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - The sheet respects "reduce motion" (no sliding animation).
 - Touch targets on phones are larger than they look: sliders respond across their whole row, and gradient markers have extra tap area.
 - Text on the map (Sun label, scale bar) has a dark outline so it reads over the bright galaxy image.
+
+### Page 3 orbit drawing at true size (Dec 18, 2026)
+- Earth's side is always drawn the same way: Earth's orbit 36 px from the Sun, with the Sun's Goldilocks zone at its real size around it.
+- The planet's side uses that same scale when it fits ("true size" under both names).
+- A system too small to see (dim red stars like TRAPPIST-1) is zoomed in inside a magnifier circle, labeled "zoomed in 49×". A dashed circle by the Sun on Earth's side marks how big it really is, with dashed lines joining the two.
+- A system too big to fit (bright stars, far orbits like HR 8799 b) is shrunk, labeled "shrunk 32×". A dashed ring shows Earth's orbit shrunk the same amount.
+- The Goldilocks zone uses the blue highlight from the Similar planets graph (#4D8DFF line, 20% fill), in the drawing and the legend.
+- The note under the legend says which of the three cases you're looking at.
