@@ -241,3 +241,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 17, 2026: Planet details sheet only closes with its × (or Escape); tapping the map no longer closes it.
 - Dec 17, 2026: Planet details: "Compared to Earth" (was "with"); page 1's top line puts the kind of planet on the left and the distance on the right.
 - Dec 17, 2026: Planet details page 1: distance on the top line reads "635 ly away".
+- Dec 17, 2026: Red-lined all 6 sheet pages (3 explorer tabs, 3 planet details pages) on the "EXO · Similarity and distance visuals" canvas with a comparison board. Findings: section headings use 3 different sizes, page titles only on some pages, one off-ramp line height (14/24), weight 500 only in the explorer, explorer spacing off the 4 px grid (2, 5, 14, 10), row padding 20 vs 16. Side margins (16) and body text (14/20) already match.
