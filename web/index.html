@@ -2238,7 +2238,10 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
           <line x1="${C2 - 7}" y1="${CY - 7}" x2="${C1 + 40}" y2="${CY - 69}" stroke="rgba(245,245,245,0.5)" stroke-width="1" stroke-dasharray="2 3"/>
           <line x1="${C2 - 7}" y1="${CY + 7}" x2="${C1 + 40}" y2="${CY + 69}" stroke="rgba(245,245,245,0.5)" stroke-width="1" stroke-dasharray="2 3"/>`;
         scaleNote = `${esc(p.name)}’s side is zoomed in ${howMany(k / S)}× so you can see it. At true size its whole system would fit inside the dashed circle by the Sun.`;
-      } else scaleNote = 'Both sides are drawn to the same scale, so you can compare their real sizes.';
+      } else {
+        extra = `<circle cx="${C1}" cy="${CY}" r="${S}" fill="none" stroke="rgba(245,245,245,0.6)" stroke-width="1" stroke-dasharray="3 3"/>`;
+        scaleNote = 'Both sides are drawn to the same scale, so you can compare their real sizes. The dashed ring is Earth’s orbit.';
+      }
       const zoomed = k !== S && truePx < 28;
       art = `<div class="pd-orb" role="img" aria-label="${esc(p.name)}’s orbit and Goldilocks zone next to Earth’s. ${scaleNote}">
         <svg viewBox="0 0 352 168" aria-hidden="true">${zoomed ? extra : ''}${system(C2, S, 1, GZ_X0, GZ_X1)}${system(C1, k, au, z0, z1)}${zoomed ? '' : extra}</svg>
