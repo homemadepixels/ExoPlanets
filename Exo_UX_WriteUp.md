@@ -406,3 +406,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - The note under the legend says which of the three cases you're looking at.
 - The star's brightness on page 3 now comes from its size and temperature when the data has both. About 1 in 15 catalog starlight numbers don't match their own star (TOI-5893 b says 193× Earth's; its star and distance give about 28×), which made zones too big. Page 3's starlight number and "too hot / too cold" follow from the same brightness.
 - When both sides of page 3 are at true size, Earth's orbit is drawn as a dashed ring on the planet's side too, so every case (true size, zoomed in, shrunk) shows a size comparison.
+- Whenever the planet's side shows Earth's orbit as a dashed ring (true size or shrunk), two dashed lines join that ring to Earth's orbit on the right, matching the zoomed-in drawing.

@@ -2223,12 +2223,15 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
         <circle cx="${cx}" cy="${CY}" r="4" fill="#d4d4d4"/><circle cx="${(cx + d).toFixed(1)}" cy="${(CY - d).toFixed(1)}" r="5" fill="#f5f5f5"/>`;
     };
     const lum = ok && has(au) ? light * au * au : null;
-    let art, scaleNote = '';
+    // Two dashed lines joining a dashed ring on the planet's side (radius rr) to Earth's orbit
+    const links = rr => [-1, 1].map(sy => `<line x1="${(C1 + rr / 2).toFixed(1)}" y1="${(CY + sy * rr * 0.866).toFixed(1)}" x2="${(C2 - S / 2).toFixed(1)}" y2="${(CY + sy * S * 0.866).toFixed(1)}" stroke="rgba(245,245,245,0.5)" stroke-width="1" stroke-dasharray="2 3"/>`).join('');
+    let art, scaleNote = '', behind = '';
     if (lum !== null) {
       const z0 = GZ_X0 * Math.sqrt(lum), z1 = GZ_X1 * Math.sqrt(lum), m = Math.max(au, z1), truePx = m * S;
       let k = S, extra = '';
       if (truePx > R) {
         k = (R - 4) / m;
+        behind = links(Math.max(2, k));
         extra = `<circle cx="${C1}" cy="${CY}" r="${Math.max(2, k).toFixed(1)}" fill="none" stroke="rgba(245,245,245,0.6)" stroke-width="1" stroke-dasharray="3 3"/>`;
         scaleNote = `${esc(p.name)}’s side is shrunk ${howMany(S / k)}× so it fits. The dashed ring is Earth’s orbit shrunk the same amount.`;
       } else if (truePx < 28) {
@@ -2239,12 +2242,13 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
           <line x1="${C2 - 7}" y1="${CY + 7}" x2="${C1 + 40}" y2="${CY + 69}" stroke="rgba(245,245,245,0.5)" stroke-width="1" stroke-dasharray="2 3"/>`;
         scaleNote = `${esc(p.name)}’s side is zoomed in ${howMany(k / S)}× so you can see it. At true size its whole system would fit inside the dashed circle by the Sun.`;
       } else {
+        behind = links(S);
         extra = `<circle cx="${C1}" cy="${CY}" r="${S}" fill="none" stroke="rgba(245,245,245,0.6)" stroke-width="1" stroke-dasharray="3 3"/>`;
         scaleNote = 'Both sides are drawn to the same scale, so you can compare their real sizes. The dashed ring is Earth’s orbit.';
       }
       const zoomed = k !== S && truePx < 28;
       art = `<div class="pd-orb" role="img" aria-label="${esc(p.name)}’s orbit and Goldilocks zone next to Earth’s. ${scaleNote}">
-        <svg viewBox="0 0 352 168" aria-hidden="true">${zoomed ? extra : ''}${system(C2, S, 1, GZ_X0, GZ_X1)}${system(C1, k, au, z0, z1)}${zoomed ? '' : extra}</svg>
+        <svg viewBox="0 0 352 168" aria-hidden="true">${zoomed ? extra : behind}${system(C2, S, 1, GZ_X0, GZ_X1)}${system(C1, k, au, z0, z1)}${zoomed ? '' : extra}</svg>
         <div class="pd-orb-cap"><span>${esc(p.name)}${k === S ? '<small>true size</small>' : `<small>${truePx < 28 ? 'zoomed in' : 'shrunk'} ${howMany(truePx < 28 ? k / S : S / k)}×</small>`}</span><span>Earth<small>true size</small></span></div></div>`;
     } else {
       art = `<div class="pd-orb" role="img" aria-label="Earth’s orbit and the Sun’s Goldilocks zone"><svg viewBox="0 0 352 168" aria-hidden="true">${system(176, S, 1, GZ_X0, GZ_X1)}</svg>

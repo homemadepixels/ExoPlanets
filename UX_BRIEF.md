@@ -245,3 +245,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 18, 2026: Page 3 of Planet details now draws orbits and Goldilocks zones at true size. Earth's side never changes; small systems zoom in with a magnifier, big ones shrink. Zone color is the Similar planets graph blue.
 - Dec 18, 2026: Page 3 works out the star's brightness from its size and temperature (fixes wrong zone sizes such as TOI-5893 b). Orbit captions can no longer be text-selected by a long press.
 - Dec 18, 2026: Page 3 true-size drawings now show Earth's orbit as a dashed ring on the planet's side.
+- Dec 18, 2026: Page 3 dashed Earth rings now have two connecting lines to Earth's orbit, like the zoomed-in view.
