@@ -299,15 +299,16 @@
   .pd-steps button { min-height: 44px; display: flex; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
   .pd-steps span { display: block; width: 100%; height: 8px; border-radius: 4px; background: var(--pd-quaternary); }
   .pd-steps span.on { background: var(--pd-brand); }
-  /* One page marker for all 3 pages: an edge-to-edge strip right on the bottom of the part of the
-     sheet you can see (no gap to the screen's bottom edge at any sheet height; --sheet-y is the part
-     below the screen). It stays put while the pages slide and scroll under it. Its see-through
-     background keeps it readable when text passes beneath and fills down past the iPhone home bar;
-     each page ends with extra space so its last line can clear it. */
+  /* One page marker for all 3 pages: 3 white dots (the page you're on is solid white). It floats
+     over the pages at the same height from the sheet's top as the word "Search" in the explorer's
+     tabs (so it shows even at the lowest sheet height), and stays put while the pages slide and
+     scroll under it. A soft see-through pill keeps it readable over the picture or text. */
   #pdView { position: relative; }
-  .pd-float { position: absolute; left: 0; right: 0; bottom: var(--sheet-y, 0px); z-index: 2;
-    padding: 0 24px env(safe-area-inset-bottom, 0px); background: rgb(10 10 10 / 0.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-  #pdView .pd-body { padding-bottom: 88px; }
+  .pd-steps.pd-float { position: absolute; left: 50%; top: var(--pd-dots-top, 24px); z-index: 2; display: flex; gap: 0; padding: 0 6px;
+    border-radius: 999px; transform: translateX(-50%); background: rgb(10 10 10 / 0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .pd-steps.pd-float button { width: 24px; min-height: 28px; justify-content: center; }
+  .pd-steps.pd-float span { width: 8px; height: 8px; border-radius: 50%; background: rgb(255 255 255 / 0.35); }
+  .pd-steps.pd-float span.on { background: #ffffff; }
   .pd-body { padding: 24px 16px 32px; font-size: var(--text-sm); line-height: var(--lh-sm); }
   .pd-kicker, .pd-desc, .pd-note { margin: 0; color: var(--pd-secondary); }
   .pd-title { margin: 8px 0 0; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; }
@@ -2093,11 +2094,11 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     return pos < 33 ? 'near the warm inner edge of its star’s Goldilocks zone' : pos <= 67 ? 'sitting in the middle of its star’s Goldilocks zone' : 'near the cool outer edge of its star’s Goldilocks zone';
   }
   const fact = (label, value, note) => `<div><dt>${label}</dt><dd><b>${value}</b>${note ? `<span>${note}</span>` : ''}</dd></div>`;
-  // The single floating page marker (filled up to the page you're on)
+  // The single floating page marker (the page you're on is the solid dot)
   const pdSteps = document.getElementById('pdSteps');
   function pdShowSteps() {
     pdSteps.innerHTML = PD_PAGES.map((t, k) =>
-      `<button type="button" data-step="${k}" aria-label="${t}, ${k + 1} of 3"${k === pdIndex ? ' aria-current="step"' : ''}><span class="${k <= pdIndex ? 'on' : ''}"></span></button>`).join('');
+      `<button type="button" data-step="${k}" aria-label="${t}, ${k + 1} of 3"${k === pdIndex ? ' aria-current="step"' : ''}><span class="${k === pdIndex ? 'on' : ''}"></span></button>`).join('');
   }
   const page = (i, art, body) => `<section class="pd-page" aria-label="${PD_PAGES[i]}, ${i + 1} of 3"><div class="pd-art"><div class="pd-figure">${art}</div></div><div class="pd-body">${body}</div></section>`;
   // Planet pictures: the 256 px art (90% of the image is planet) or the badge's stand-in
@@ -2231,7 +2232,20 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     if (opening) { pdBack = sheet.state; pdIndex = 0; }
     pdPlanet = p;
     pdPages.innerHTML = pagePlanet(p) + pageEarth(p) + pageOrbit(p);
-    if (opening) { pdEl.classList.add('pd-on'); sheet.measure(); sheet.snap(Math.max(1, sheet.state)); }
+    if (opening) {
+      // How far below the sheet's top the word "Search" sits in the explorer (95 px today)
+      // (worked out from the sheet's fixed parts, handle + title + the tab row, which is the first thing
+      // in the explorer's body, so scrolling or a sheet still sliding can't throw it off)
+      const tab = document.getElementById('tab-search'), tabs = document.getElementById('tabs'), tb = tab.getBoundingClientRect();
+      const searchY = tb.height
+        ? document.getElementById('sheetHandle').offsetHeight + document.getElementById('sheetHead').offsetHeight
+          + parseFloat(getComputedStyle(tabs.parentElement).paddingTop) + (tb.top - tabs.getBoundingClientRect().top) + tb.height / 2
+        : 95;
+      pdEl.classList.add('pd-on'); sheet.measure(); sheet.snap(Math.max(1, sheet.state));
+      const view = document.getElementById('pdView');
+      pdShowSteps();   // draw the dots first so their height is known
+      view.style.setProperty('--pd-dots-top', `${Math.round(searchY - view.offsetTop - pdSteps.offsetHeight / 2)}px`);
+    }
     pdGo(pdIndex, false);   // a different planet: stay on the same page, at the top
     pdPages.querySelectorAll('.pd-page').forEach(pg => { pg.scrollTop = 0; });
     if (opening) document.getElementById('pdClose').focus({ preventScroll: true });

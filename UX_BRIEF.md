@@ -236,3 +236,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 16, 2026: Planet details: one floating page marker for all 3 pages (stays put under the picture while pages slide and scroll beneath it), instead of a marker on each page.
 - Dec 16, 2026: Planet details page marker moved to the bottom of the visible sheet (12 px above the screen edge at every height); pages end with extra space so their last line clears it.
 - Dec 16, 2026: Planet details page marker is now an edge-to-edge strip with no gap to the bottom of the screen.
+- Dec 17, 2026: Planet details page marker is now 3 white dots, placed at the same height as "Search" in the explorer's tabs (shows at the lowest sheet height too).
