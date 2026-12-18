@@ -2141,7 +2141,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       fact('Planets around it', String(siblings)),
     ].filter(Boolean).join('');
     const art = `<div class="pd-hero"><img src="${img.src}" alt="Picture of ${esc(p.name)} (an artist’s idea, not a photo)"></div>`;
-    return page(0, art, `<p class="pd-kicker pd-split"><span>${has(s) ? kindOf(s) : ''}</span><span>${lyText(p.dist)} light-years away</span></p>
+    return page(0, art, `<p class="pd-kicker pd-split"><span>${has(s) ? kindOf(s) : ''}</span><span>${lyText(p.dist)} ly away</span></p>
       <h2 class="pd-title" id="pdTitle">${esc(p.name)}</h2>${line ? `<p class="pd-desc">${line}.</p>` : ''}
       <dl class="pd-tiles">${tiles.map(([v, k]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       <h3 class="pd-h2">The planet</h3><dl class="pd-facts">${planet}</dl>

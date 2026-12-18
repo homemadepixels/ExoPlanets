@@ -240,3 +240,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 17, 2026: Planet details dots now stay at the bottom of the visible sheet while scrolling (same distance up as Search at the lowest height).
 - Dec 17, 2026: Planet details sheet only closes with its × (or Escape); tapping the map no longer closes it.
 - Dec 17, 2026: Planet details: "Compared to Earth" (was "with"); page 1's top line puts the kind of planet on the left and the distance on the right.
+- Dec 17, 2026: Planet details page 1: distance on the top line reads "635 ly away".
