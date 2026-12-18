@@ -299,16 +299,18 @@
   .pd-steps button { min-height: 44px; display: flex; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
   .pd-steps span { display: block; width: 100%; height: 8px; border-radius: 4px; background: var(--pd-quaternary); }
   .pd-steps span.on { background: var(--pd-brand); }
-  /* One page marker for all 3 pages: 3 white dots (the page you're on is solid white). It floats
-     over the pages at the same height from the sheet's top as the word "Search" in the explorer's
-     tabs (so it shows even at the lowest sheet height), and stays put while the pages slide and
-     scroll under it. A soft see-through pill keeps it readable over the picture or text. */
+  /* One page marker for all 3 pages: 3 white dots (the page you're on is solid white). It stays at
+     the bottom of the part of the sheet you can see (--sheet-y is the part below the screen), the
+     same distance up as the word "Search" sits in the explorer's tabs at the lowest sheet height, so
+     at the lowest height it lines up with "Search". It stays put while the pages slide and scroll
+     under it; a soft see-through pill keeps it readable, and each page ends with room to clear it. */
   #pdView { position: relative; }
-  .pd-steps.pd-float { position: absolute; left: 50%; top: var(--pd-dots-top, 24px); z-index: 2; display: flex; gap: 0; padding: 0 6px;
+  .pd-steps.pd-float { position: absolute; left: 50%; bottom: calc(var(--sheet-y, 0px) + var(--pd-dots-bottom, 20px)); z-index: 2; display: flex; gap: 0; padding: 0 6px;
     border-radius: 999px; transform: translateX(-50%); background: rgb(10 10 10 / 0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   .pd-steps.pd-float button { width: 24px; min-height: 28px; justify-content: center; }
   .pd-steps.pd-float span { width: 8px; height: 8px; border-radius: 50%; background: rgb(255 255 255 / 0.35); }
   .pd-steps.pd-float span.on { background: #ffffff; }
+  #pdView .pd-body { padding-bottom: calc(40px + var(--pd-dots-bottom, 20px)); }
   .pd-body { padding: 24px 16px 32px; font-size: var(--text-sm); line-height: var(--lh-sm); }
   .pd-kicker, .pd-desc, .pd-note { margin: 0; color: var(--pd-secondary); }
   .pd-title { margin: 8px 0 0; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; }
@@ -1330,7 +1332,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
       t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
     }
     handle.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); snap((state + 1) % 3); } });
-    return { measure, snap: st => snap(st), get state() { return state; } };
+    return { measure, snap: st => snap(st), get state() { return state; }, get lowest() { return minH; } };
   })();
 
   // The open map area is the part of the screen not covered by the sheet. The camera's center
@@ -2062,7 +2064,13 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   const EARTH_KG = 5.972e24, EARTH_DENSITY = 5.514, SUN_K = 5772, SUN_KM = 1391400, SUN_AGE = 4.6;
   const GZ_HOT = 1.75, GZ_COLD = 0.35;                       // Goldilocks zone: 1.75× to 0.35× Earth's starlight
   const GZ_X0 = 1 / Math.sqrt(GZ_HOT), GZ_X1 = 1 / Math.sqrt(GZ_COLD);   // the same, as distance (× √ star brightness)
-  let pdPlanet = null, pdBack = 0, pdIndex = 0;
+  let pdPlanet = null, pdBack = 0, pdIndex = 0, pdSearchY = 95;
+  // Dots: as far up from the bottom of the lowest sheet as "Search" sits from the bottom of the
+  // lowest explorer sheet (center to center)
+  function pdPlaceDots() {
+    const up = Math.max(8, Math.round(sheet.lowest - pdSearchY - pdSteps.offsetHeight / 2));
+    document.getElementById('pdView').style.setProperty('--pd-dots-bottom', `${up}px`);
+  }
   const has = v => typeof v === 'number' && isFinite(v);
   const r2 = v => v >= 100 ? Math.round(v).toLocaleString() : v >= 10 ? v.toFixed(1).replace(/\.0$/, '') : v >= 1 ? v.toFixed(2).replace(/0$/, '').replace(/\.0$/, '') : v.toPrecision(2);
   const times = v => `${r2(v)}×`;
@@ -2241,12 +2249,12 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
         ? document.getElementById('sheetHandle').offsetHeight + document.getElementById('sheetHead').offsetHeight
           + parseFloat(getComputedStyle(tabs.parentElement).paddingTop) + (tb.top - tabs.getBoundingClientRect().top) + tb.height / 2
         : 95;
+      pdSearchY = searchY;
       pdEl.classList.add('pd-on'); sheet.measure(); sheet.snap(Math.max(1, sheet.state));
-      const view = document.getElementById('pdView');
       pdShowSteps();   // draw the dots first so their height is known
-      view.style.setProperty('--pd-dots-top', `${Math.round(searchY - view.offsetTop - pdSteps.offsetHeight / 2)}px`);
     }
     pdGo(pdIndex, false);   // a different planet: stay on the same page, at the top
+    pdPlaceDots();
     pdPages.querySelectorAll('.pd-page').forEach(pg => { pg.scrollTop = 0; });
     if (opening) document.getElementById('pdClose').focus({ preventScroll: true });
   }
@@ -2280,7 +2288,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     if (e.key === 'Escape') { e.preventDefault(); closeDetails(); }
     else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input')) { e.preventDefault(); pdGo(pdIndex + (e.key === 'ArrowLeft' ? -1 : 1)); }
   });
-  addEventListener('resize', () => { if (pdPlanet) pdGo(pdIndex, false); });
+  addEventListener('resize', () => { if (pdPlanet) { pdGo(pdIndex, false); pdPlaceDots(); } });
 
   // ---------- Buttons ----------
   const nearView = () => ({ x: 0, z: 0, dist: fitDistance(REGION.size) });
