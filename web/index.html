@@ -285,7 +285,9 @@
      a line beside the next page while swiping. The pages still scroll the same. */
   .pd-page { scrollbar-width: none; }
   .pd-page::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  .pd-art { padding: 8px 16px 8px; border-bottom: 1px solid var(--pd-border); }
+  .pd-art { position: relative; padding: 8px 16px 8px; }
+  /* same divider as the rest of the page: inset to the 16 px side margins */
+  .pd-art::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; background: var(--pd-divider); }
   .pd-figure { aspect-ratio: 344 / 204; width: 100%; }
   .pd-hero { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; }
   .pd-hero img { height: 100%; aspect-ratio: 1; object-fit: contain; }
