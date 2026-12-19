@@ -2225,8 +2225,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
         <circle cx="${cx}" cy="${CY}" r="4" fill="#d4d4d4"/><circle cx="${(cx + d).toFixed(1)}" cy="${(CY - d).toFixed(1)}" r="5" fill="#f5f5f5"/>`;
     };
     const lum = ok && has(au) ? light * au * au : null;
-    // Two dashed lines joining a dashed ring on the planet's side (radius rr) to Earth's orbit
-    const links = rr => [-1, 1].map(sy => `<line x1="${(C1 + rr / 2).toFixed(1)}" y1="${(CY + sy * rr * 0.866).toFixed(1)}" x2="${(C2 - S / 2).toFixed(1)}" y2="${(CY + sy * S * 0.866).toFixed(1)}" stroke="rgba(245,245,245,0.5)" stroke-width="1" stroke-dasharray="2 3"/>`).join('');
+    // Two dashed lines joining the top and bottom of a dashed ring on the planet's side (radius rr)
+    // to the top and bottom of Earth's orbit
+    const links = rr => [-1, 1].map(sy => `<line x1="${C1}" y1="${(CY + sy * rr).toFixed(1)}" x2="${C2}" y2="${(CY + sy * S).toFixed(1)}" stroke="rgba(245,245,245,0.5)" stroke-width="1" stroke-dasharray="2 3"/>`).join('');
     let art, scaleNote = '', behind = '';
     if (lum !== null) {
       const z0 = GZ_X0 * Math.sqrt(lum), z1 = GZ_X1 * Math.sqrt(lum), m = Math.max(au, z1), truePx = m * S;

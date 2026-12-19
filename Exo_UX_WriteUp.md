@@ -408,3 +408,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - When both sides of page 3 are at true size, Earth's orbit is drawn as a dashed ring on the planet's side too, so every case (true size, zoomed in, shrunk) shows a size comparison.
 - Whenever the planet's side shows Earth's orbit as a dashed ring (true size or shrunk), two dashed lines join that ring to Earth's orbit on the right, matching the zoomed-in drawing.
 - The divider under the picture on all 3 details pages now matches the other dividers: same color (#222), inset to the 16 px side margins instead of running edge to edge.
+- The two connecting lines now run from the very top and bottom of the dashed Earth ring to the very top and bottom of Earth's orbit.
