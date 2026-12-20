@@ -248,3 +248,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 18, 2026: Page 3 dashed Earth rings now have two connecting lines to Earth's orbit, like the zoomed-in view.
 - Dec 18, 2026: Details pages' picture divider now inset and colored like the other dividers.
 - Dec 19, 2026: Page 3 connecting lines now meet the top and bottom of each orbit.
+- Dec 20, 2026: Page 3 orbit drawing planet dots 2 px wider (12 px).
