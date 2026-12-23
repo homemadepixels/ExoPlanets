@@ -417,3 +417,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - The Search tab's "Your saved planets" tile shows the real count ("2 planets · show on map"), or "Tap the heart on a planet to save it" when there are none. Tapping the tile still does nothing yet.
 - Moved the heart directly below the close × (8 px between them), still lined up 16 px from the right edge.
 - Moved the heart into the sheet header, to the left of the close × (8 px between them). It stays put while swiping between pages and shows each planet's own saved state.
+- Stars on the page 3 orbit drawing are now a yellow disc with a soft halo (#FAC775 center 9 px wide, #EF9F27 halo at 30%), on both sides. The closest an orbit is drawn went from 8 to 14 px from the star, so the planet dot never covers the star.

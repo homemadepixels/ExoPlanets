@@ -252,3 +252,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 22, 2026: Added a save (heart) button to Planet details, bottom-right of the picture area on all 3 pages; the Search tab's saved tile shows the real count.
 - Dec 22, 2026: Moved the save (heart) button directly below the close ×.
 - Dec 22, 2026: Moved the save (heart) button into the header, left of the close ×.
+- Dec 22, 2026: Page 3 star is now a yellow halo disc; closest orbit raised to 14 px.
