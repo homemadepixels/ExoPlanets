@@ -416,3 +416,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - Tap to save or unsave; the heart fills when saved, on all 3 pages at once. Saved planets are kept on this device.
 - The Search tab's "Your saved planets" tile shows the real count ("2 planets · show on map"), or "Tap the heart on a planet to save it" when there are none. Tapping the tile still does nothing yet.
 - Moved the heart directly below the close × (8 px between them), still lined up 16 px from the right edge.
+- Moved the heart into the sheet header, to the left of the close × (8 px between them). It stays put while swiping between pages and shows each planet's own saved state.
