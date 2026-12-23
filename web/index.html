@@ -273,6 +273,11 @@
   .pd-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--pd-control); border-radius: 8px;
     background: #0a0a0a; color: var(--pd-primary); cursor: pointer; }
   .pd-x:hover { background: #262626; }
+  /* Save (heart): same button as the close ×, in the picture area's bottom-right corner, as far from
+     the area's bottom (4 px) as the × is from its top */
+  .pd-fav { position: absolute; right: 16px; bottom: 4px; z-index: 1; }
+  .pd-fav svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: round; }
+  .pd-fav[aria-pressed="true"] svg { fill: currentColor; }
   .pd-x svg { width: 20px; height: 20px; }
   .pd-pages { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none;
     overscroll-behavior-x: contain; }
@@ -1980,8 +1985,11 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // Browse tiles. Each rule is a plain test on the planet's data.
   const goldilocks = r => num(r.starlight_earths) && r.starlight_earths >= 0.35 && r.starlight_earths <= 1.75;
   const gStar = r => /^G/.test(String(r.star_type || ''));
+  // Saved planets (the heart), kept on this device
+  let savedNames = [];
+  try { savedNames = JSON.parse(localStorage.getItem('exo-saved') || '[]'); } catch (e) {}
   const S_BROWSE = [
-    { title: 'Your saved planets', detail: () => '4 planets · show on map', icon: 'heart', outlined: true },   // saving comes later
+    { title: 'Your saved planets', detail: () => { const n = savedNames.length; return n ? `${n} planet${n === 1 ? '' : 's'} · show on map` : 'Tap the heart on a planet to save it'; }, icon: 'heart', outlined: true },
     { title: 'Goldilocks zone', test: goldilocks, extra: 'not too hot, not too cold', icon: 'orbit' },
     { title: 'Earth-size', test: r => num(r.planet_size_earths) && r.planet_size_earths >= 0.8 && r.planet_size_earths <= 1.25, icon: 'globe' },
     { title: 'Rocky worlds', test: r => num(r.planet_size_earths) && r.planet_size_earths <= 1.6, icon: 'rock' },
@@ -2117,7 +2125,9 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     pdSteps.innerHTML = PD_PAGES.map((t, k) =>
       `<button type="button" data-step="${k}" aria-label="${t}, ${k + 1} of 3"${k === pdIndex ? ' aria-current="step"' : ''}><span class="${k === pdIndex ? 'on' : ''}"></span></button>`).join('');
   }
-  const page = (i, art, body) => `<section class="pd-page" aria-label="${PD_PAGES[i]}, ${i + 1} of 3"><div class="pd-art"><div class="pd-figure">${art}</div></div><div class="pd-body">${body}</div></section>`;
+  const isSaved = n => savedNames.includes(n);
+  const favBtn = () => `<button type="button" class="pd-x pd-fav" aria-pressed="${isSaved(pdPlanet && pdPlanet.name)}" aria-label="Save ${esc(pdPlanet ? pdPlanet.name : '')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15.4 4 9.5A4.5 4.5 0 0 1 12 6.7a4.5 4.5 0 0 1 8 2.8C20 15.4 12 20 12 20Z"/></svg></button>`;
+  const page = (i, art, body) => `<section class="pd-page" aria-label="${PD_PAGES[i]}, ${i + 1} of 3"><div class="pd-art"><div class="pd-figure">${art}</div>${favBtn()}</div><div class="pd-body">${body}</div></section>`;
   // Planet pictures: the 256 px art (90% of the image is planet) or the badge's stand-in
   function bigImg(name) {
     const slug = thumbSlug(name);
@@ -2314,6 +2324,14 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
     sheet.measure(); sheet.snap(pdBack);
   }
   document.getElementById('pdClose').onclick = closeDetails;
+  pdPages.addEventListener('click', e => {
+    if (!e.target.closest('.pd-fav') || !pdPlanet) return;
+    const n = pdPlanet.name, on = !isSaved(n);
+    savedNames = on ? [...savedNames, n] : savedNames.filter(x => x !== n);
+    try { localStorage.setItem('exo-saved', JSON.stringify(savedNames)); } catch (err) {}
+    pdPages.querySelectorAll('.pd-fav').forEach(b => b.setAttribute('aria-pressed', on));
+    if (typeof renderSearch === 'function' && document.getElementById('tab-search')) { try { renderSearch(); } catch (err) {} }
+  });
   pdPages.addEventListener('scroll', () => {
     const i = Math.round(pdPages.scrollLeft / Math.max(1, pdPages.clientWidth));
     if (i === pdIndex) return;
