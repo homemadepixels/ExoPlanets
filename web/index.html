@@ -273,9 +273,8 @@
   .pd-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--pd-control); border-radius: 8px;
     background: #0a0a0a; color: var(--pd-primary); cursor: pointer; }
   .pd-x:hover { background: #262626; }
-  /* Save (heart): same button as the close ×, in the picture area's bottom-right corner, as far from
-     the area's bottom (4 px) as the × is from its top */
-  .pd-fav { position: absolute; right: 16px; bottom: 4px; z-index: 1; }
+  /* Save (heart): same button as the close ×, directly below it (8 px between the two buttons) */
+  .pd-fav { position: absolute; right: 16px; top: 4px; z-index: 1; }
   .pd-fav svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: round; }
   .pd-fav[aria-pressed="true"] svg { fill: currentColor; }
   .pd-x svg { width: 20px; height: 20px; }

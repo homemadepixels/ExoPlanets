@@ -415,3 +415,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - Same 44 px square button as the close ×, in the bottom-right corner of the picture area on all 3 pages: 16 px from the right edge (lined up with the ×) and 4 px above the bottom of the picture area (the same gap as between the × and the top of the picture area).
 - Tap to save or unsave; the heart fills when saved, on all 3 pages at once. Saved planets are kept on this device.
 - The Search tab's "Your saved planets" tile shows the real count ("2 planets · show on map"), or "Tap the heart on a planet to save it" when there are none. Tapping the tile still does nothing yet.
+- Moved the heart directly below the close × (8 px between them), still lined up 16 px from the right edge.
