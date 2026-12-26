@@ -1016,18 +1016,19 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   // its <name>_128.webp is added; other rows keep the plain gray circle.
   const EXO_THUMBS = new Set(['au-mic-d', 'epic-201754305-d', 'epic-201833600-c', 'epic-206032309-b', 'epic-206215704-b', 'epic-206317286-b', 'epic-220492298-b', 'g-192-15-b', 'gj-1002-b', 'gliese-12-b', 'hats-14-b', 'hats-58-a-b', 'hd-101581-b', 'hd-101581-c', 'k2-115-b', 'k2-239-c', 'k2-287-b', 'k2-315-b', 'k2-338-b', 'k2-411-b', 'k2-72-d', 'kepler-1047-c', 'kepler-1049-b', 'kepler-1053-b', 'kepler-1081-b', 'kepler-1150-b', 'kepler-1163-b', 'kepler-1169-b', 'kepler-1278-b', 'kepler-1285-b', 'kepler-1293-b', 'kepler-1297-b', 'kepler-130-b', 'kepler-1312-c', 'kepler-1328-b', 'kepler-1347-b', 'kepler-1387-b', 'kepler-1398-c', 'kepler-1417-b', 'kepler-1421-b', 'kepler-1425-b', 'kepler-1438-b', 'kepler-1443-b', 'kepler-1445-b', 'kepler-1464-c', 'kepler-1482-b', 'kepler-1505-b', 'kepler-1572-b', 'kepler-1598-b', 'kepler-1612-b', 'kepler-1616-b', 'kepler-1649-b', 'kepler-1650-b', 'kepler-167-e', 'kepler-1689-b', 'kepler-1693-c', 'kepler-1800-b', 'kepler-1898-b', 'kepler-1911-b', 'kepler-192-d', 'kepler-1947-b', 'kepler-1948-b', 'kepler-1957-b', 'kepler-197-b', 'kepler-1990-c', 'kepler-220-d', 'kepler-271-c', 'kepler-282-b', 'kepler-322-b', 'kepler-336-b', 'kepler-374-b', 'kepler-381-b', 'kepler-387-b', 'kepler-392-b', 'kepler-395-b', 'kepler-398-b', 'kepler-398-c', 'kepler-399-b', 'kepler-44-b', 'kepler-444-e', 'kepler-524-c', 'kepler-643-b', 'kepler-969-c', 'koi-134-b', 'kps-1-b', 'lhs-1678-d', 'lhs-475-b', 'lp-791-18-d', 'ngts-30-b', 'ngts-8-b', 'ph2-b', 'proxima-cen-b', 'teegardens-star-c', 'teegardens-star-d', 'tic-147027702-b', 'toi-1268-b', 'toi-1298-b', 'toi-1811-b', 'toi-2202-b', 'toi-2267-b', 'toi-2986-b', 'toi-4860-b', 'toi-4994-b', 'toi-5205-b', 'toi-5716-b', 'toi-5893-b', 'toi-6000-b', 'toi-622-b', 'toi-6383-a-b', 'toi-6662-b', 'toi-6716-b', 'toi-700-b', 'toi-892-b', 'trappist-1-f', 'wasp-129-b', 'wasp-171-b', 'wasp-2-b', 'wasp-45-b', 'yz-cet-d']);
   const thumbSlug = n => n.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  // Tapping a planet in any list zooms the map to it and opens its Planet details sheet. The
-  // tapped row stays marked and the planet gets the map's white selection ring. A finger that
-  // scrolls the list never counts as a tap: the browser only sends a click when the finger lifts
-  // without having moved the list.
+  // Tapping a planet in any list zooms the map to it, the way Mars's one match fills the view.
+  // The tapped row stays marked and the planet gets the map's white selection ring. Tapping it
+  // again zooms back out to all the matches. A finger that scrolls the list never counts as a tap:
+  // the browser only sends a click when the finger lifts without having moved the list.
   let slPicked = null, slPickedFor = null;
   const planetByName = name => state.planets.find(p => p.name === name);
   function pickListPlanet(name) {
-    slPicked = name; slPickedFor = SOLAR[spIndex].name;
+    const same = name === slPicked;
+    slPicked = same ? null : name; slPickedFor = SOLAR[spIndex].name;
     document.querySelectorAll('#slPanel .sl-row[role=button]').forEach(r => r.setAttribute('aria-pressed', String(r.dataset.name === slPicked)));
     const p = slPicked && planetByName(slPicked);
     select(p || null);
-    if (p) { flyTo(framePoints([[p.wx, p.wy, p.wz], [p.wx, 0, p.wz]]), 1200); openDetails(p); }
+    if (p) flyTo(framePoints([[p.wx, p.wy, p.wz], [p.wx, 0, p.wz]]), 1200);
     else frameShown();
   }
   const slPanelEl = document.getElementById('slPanel');
@@ -1099,7 +1100,7 @@ import { MapControls } from './vendor/three/controls/MapControls.js';
   function listRow(m, closest) {
     const sunText = m.sun == null ? 'Unknown' : fmtSun(m.sun);
     const temp = m.temp ? `${round2(m.temp / SUN_TEMP_K).toFixed(2)}× Sun's temp` : 'Star temp unknown';
-    return `<article class="sl-row" role="button" tabindex="0" data-name="${esc(m.name)}" aria-pressed="${m.name === slPicked}" aria-label="${esc(m.name)}, open planet details"><div class="sl-av${EXO_THUMBS.has(thumbSlug(m.name)) ? ' art" style="--art:url(\'images/exoplanets/' + thumbSlug(m.name) + '_128.webp\')' : ''}" role="img" aria-label="${esc(m.name)}"></div><div class="sl-info">
+    return `<article class="sl-row" role="button" tabindex="0" data-name="${esc(m.name)}" aria-pressed="${m.name === slPicked}" aria-label="${esc(m.name)}, show on map"><div class="sl-av${EXO_THUMBS.has(thumbSlug(m.name)) ? ' art" style="--art:url(\'images/exoplanets/' + thumbSlug(m.name) + '_128.webp\')' : ''}" role="img" aria-label="${esc(m.name)}"></div><div class="sl-info">
       <div class="sl-name"><b>${esc(m.name)}</b>${closest ? `<span class="sl-badge">${slTab === 'Distance' ? 'Closest to us' : 'Closest match'}</span>` : ''}</div>
       <div class="sl-line"><span${slTab === 'Size' ? ' class="sl-chip"' : ''}>${trimNum(m.size)}× size</span><span class="ic">${sunIconColored(sunColor(m.sun))}<span${slTab === 'Sunlight' ? ' class="sl-chip"' : ''}>${sunText}</span></span></div>
       <div class="sl-line"><span${slTab === 'Distance' ? ' class="sl-chip"' : ''}>${m.ly != null ? fmtLy(m.ly) : 'Distance unknown'}</span><span class="ic">${starIconColored(STAR_GROUPS.find(g => g.test(m.type)).color)}<span${slTab === 'Star' ? ' class="sl-chip"' : ''}>${temp}</span></span></div>

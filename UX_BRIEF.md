@@ -253,4 +253,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 22, 2026: Moved the save (heart) button directly below the close ×.
 - Dec 22, 2026: Moved the save (heart) button into the header, left of the close ×.
 - Dec 22, 2026: Page 3 star is now a yellow halo disc; closest orbit raised to 14 px.
-- Dec 26, 2026: Similar planets list rows now open the planet's details sheet; list scrolling unchanged.
+- Dec 26, 2026: Undid the change above at Marcus's request: Similar planets list rows zoom the map again (second tap zooms back out) and don't open the details sheet.
