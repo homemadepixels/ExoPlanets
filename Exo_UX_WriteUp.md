@@ -418,3 +418,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - Moved the heart directly below the close × (8 px between them), still lined up 16 px from the right edge.
 - Moved the heart into the sheet header, to the left of the close × (8 px between them). It stays put while swiping between pages and shows each planet's own saved state.
 - Stars on the page 3 orbit drawing are now a yellow disc with a soft halo (#FAC775 center 9 px wide, #EF9F27 halo at 30%), on both sides. The closest an orbit is drawn went from 8 to 14 px from the star, so the planet dot never covers the star.
+- Tapping a planet in the Similar planets lists (Earth-like, Venus-like, Saturn-like and so on) now opens its Planet details sheet, and still zooms the map to it. A finger that scrolls the list is never counted as a tap (tested: a drag scrolls the list and opens nothing).
