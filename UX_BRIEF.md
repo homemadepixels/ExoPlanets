@@ -255,3 +255,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 22, 2026: Page 3 star is now a yellow halo disc; closest orbit raised to 14 px.
 - Dec 26, 2026: Undid the change above at Marcus's request: Similar planets list rows zoom the map again (second tap zooms back out) and don't open the details sheet.
 - Dec 28, 2026: Added an ⓘ detail button to Similar planets rows; it opens Planet details, while the row tap still zooms the map.
+- Dec 28, 2026: The live app also has a glow and light-rays option (Display panel, added by another session on Dec 26) that isn't in git yet; merged it with the ⓘ change on the live page.
