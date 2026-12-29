@@ -426,3 +426,11 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - The ⓘ is now 40 px (doubled, line weight scaled with it) in a 48 px tap area, still 36 px from the screen's right edge.
 - The ⓘ is now 27 px (a third smaller than 40 px), in a 44 px tap area, still 36 px from the screen's right edge.
 - The ⓘ now uses the same gray (#A3A3A3) as the description text above the list ("Here is a number to stir the imagination…").
+
+### Tilt shift (miniature look) (Dec 28, 2026)
+- A stand-alone effect in the Display panel with its own on/off checkbox and settings, separate from depth of field, glow and light rays. Any mix of them can be on.
+- A sharp strip across the middle of the visible map (above the sheet; it follows the sheet as it moves). The blur builds smoothly above and below it to full at the edges. Colors get a little richer and slightly more contrasty.
+- Controls: Sharp band (default 20% of the visible map), Blur strength (60%), Color boost (25%). Off by default.
+- Fades out between 25° and 8° of camera tilt, so the straight-down view stays clean.
+- Labels, the scale bar, the sheet and buttons stay sharp (they're drawn on top of the map).
+- Roll back: the checkpoint before tilt shift is commit 0492583 (tag before-tilt-shift locally; GitHub refused the tag push).

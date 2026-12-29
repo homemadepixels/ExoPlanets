@@ -634,6 +634,16 @@
   <div class="dp-row"><span>Light rays strength</span><output id="raysAmtV"></output></div>
   <input type="range" id="raysAmt" min="0" max="200" step="1">
   <div class="dp-hint">Rays of light stream out from the galaxy's bright core, as if through dust</div>
+  <div class="dp-row" style="margin-top:16px"><span>Tilt shift (miniature look)</span></div>
+  <label class="dp-check"><input type="checkbox" id="tsOn"> On</label>
+  <div class="dp-row"><span>Sharp band</span><output id="tsBandV"></output></div>
+  <input type="range" id="tsBand" min="5" max="60" step="1">
+  <div class="dp-hint">How tall the sharp strip across the middle of the map is, as a % of the visible map</div>
+  <div class="dp-row"><span>Blur strength</span><output id="tsBlurV"></output></div>
+  <input type="range" id="tsBlur" min="0" max="100" step="1">
+  <div class="dp-row"><span>Color boost</span><output id="tsColorV"></output></div>
+  <input type="range" id="tsColor" min="0" max="100" step="1">
+  <div class="dp-hint">Blurs the top and bottom of the map so it looks like a tiny model, and makes colors a little richer. Fades away as you look straight down. Works on its own, with or without the effects above</div>
   <pre id="dcOut"></pre>
   <div class="btns"><button id="dcCopy">Copy settings</button><button id="dcReset">Reset</button></div>
 </div>
@@ -669,6 +679,11 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   // Depth cueing (like Softimage): the nearest planet on screen keeps full color, the farthest
   // planet on screen is darkened by this amount, and everything between is in proportion.
   // The range is recalculated from whatever is visible, so it works at any zoom.
+  // Tilt shift (Dec 28, 2026): a stand-alone effect with its own settings, separate from the
+  // depth, glow and light-rays settings. band = height of the sharp strip (share of the visible
+  // map); blur = how blurry the top and bottom get; color = how much richer the colors get.
+  const TILT_SHIFT_DEFAULTS = { on: false, band: 0.20, blur: 0.6, color: 0.25 };
+  const tiltFx = { ...TILT_SHIFT_DEFAULTS };
   const DEPTH_DEFAULTS = { on: true, farAlpha: 0, strength: 0.15, color: '#000000', nearSize: 1.8, farSize: 0.2,
                            start: 0, end: 100, curve: 1, lineFade: 1, preview: false, style: 'dots',
                            dof: false, dofSharp: 0.15, dofBlur: 0.5,
@@ -1354,6 +1369,58 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
       renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quad.material = this.addMat; this.quad.render(renderer);
     }
   }
+  // Tilt shift: blur that grows smoothly with distance from a sharp strip across the middle of the
+  // visible map, done in two steps (side to side, then up and down; the blur only depends on height
+  // on screen, so the two steps add up to a round blur). The second step also adds the color boost.
+  class TiltShiftPass extends Pass {
+    constructor() {
+      super();
+      this.tmp = new THREE.WebGLRenderTarget(1, 1);
+      const vs = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+      const fs = boost => `uniform sampler2D tDiffuse; uniform vec2 uStep; uniform float uCenter, uHalf, uRamp, uMaxR, uColor; varying vec2 vUv;
+        void main() {
+          float t = clamp((abs(vUv.y - uCenter) - uHalf) / max(uRamp, 1e-4), 0.0, 1.0);
+          float r = t * t * (3.0 - 2.0 * t) * uMaxR;                 // blur radius here, in pixels
+          vec4 c = texture2D(tDiffuse, vUv);
+          if (r > 0.3) {
+            vec4 sum = c; float wsum = 1.0;
+            for (int i = 1; i <= 8; i++) {
+              float x = float(i) / 8.0, w = exp(-x * x * 2.5);
+              vec2 o = uStep * r * x;
+              sum += (texture2D(tDiffuse, vUv + o) + texture2D(tDiffuse, vUv - o)) * w; wsum += 2.0 * w;
+            }
+            c = sum / wsum;
+          }
+          ${boost ? `float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+          c.rgb = mix(vec3(l), c.rgb, 1.0 + uColor);                     // richer colors
+          c.rgb = (c.rgb - 0.5) * (1.0 + 0.3 * uColor) + 0.5;            // a touch more contrast
+          c.rgb = clamp(c.rgb, 0.0, 1.0);` : ''}
+          gl_FragColor = c;
+        }`;
+      const uni = () => ({ tDiffuse: { value: null }, uStep: { value: new THREE.Vector2() }, uCenter: { value: 0.5 }, uHalf: { value: 0.1 },
+                           uRamp: { value: 0.35 }, uMaxR: { value: 0 }, uColor: { value: 0 } });
+      this.hMat = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs(false), uniforms: uni() });
+      this.vMat = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs(true), uniforms: uni() });
+      this.quad = new FullScreenQuad(); this.w = 1; this.h = 1;
+    }
+    setSize(w, h) { this.w = w; this.h = h; this.tmp.setSize(w, h); }
+    set(center, half, ramp, maxR, color) {
+      for (const m of [this.hMat, this.vMat]) { const u = m.uniforms; u.uCenter.value = center; u.uHalf.value = half; u.uRamp.value = ramp; u.uMaxR.value = maxR; u.uColor.value = color; }
+    }
+    render(renderer, writeBuffer, readBuffer) {
+      this.hMat.uniforms.tDiffuse.value = readBuffer.texture; this.hMat.uniforms.uStep.value.set(1 / this.w, 0);
+      renderer.setRenderTarget(this.tmp); this.quad.material = this.hMat; this.quad.render(renderer);
+      this.vMat.uniforms.tDiffuse.value = this.tmp.texture; this.vMat.uniforms.uStep.value.set(0, 1 / this.h);
+      renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quad.material = this.vMat; this.quad.render(renderer);
+    }
+  }
+  // How strong tilt shift is right now: 0 when it's off, fading in between 8° and 25° of camera tilt
+  // so the straight-down view stays clean.
+  function tiltShiftAmount() {
+    if (!tiltFx.on) return 0;
+    const deg = tilt() * 180 / Math.PI, x = Math.max(0, Math.min(1, (deg - 8) / 17));
+    return x * x * (3 - 2 * x);
+  }
   let fx = null;   // made the first time an effect is turned on
   function makeFx() {
     const rt = new THREE.WebGLRenderTarget(1, 1, { samples: 4 });   // smooth edges, like the normal screen
@@ -1363,8 +1430,9 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     const rays = new LightRaysPass();
     // Last step: a plain copy to the screen. (The glow's own last step would convert the colors a
     // second time and wash the map out.)
-    composer.addPass(scenePass); composer.addPass(bloom); composer.addPass(rays); composer.addPass(new ShaderPass(CopyShader));
-    fx = { composer, bloom, rays };
+    const tiltShift = new TiltShiftPass();
+    composer.addPass(scenePass); composer.addPass(bloom); composer.addPass(rays); composer.addPass(tiltShift); composer.addPass(new ShaderPass(CopyShader));
+    fx = { composer, bloom, rays, tiltShift };
     sizeFx();
   }
   function sizeFx() {
@@ -1374,8 +1442,15 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   }
   const GALAXY_CORE = new THREE.Vector3();
   function drawScene() {
-    if (!depth.bloom && !depth.rays) { renderer.render(scene, camera); return; }
+    const ts = tiltShiftAmount();
+    if (!depth.bloom && !depth.rays && ts <= 0) { renderer.render(scene, camera); return; }
     if (!fx) makeFx();
+    fx.tiltShift.enabled = ts > 0;
+    if (ts > 0) {   // sharp strip across the middle of the part of the map the sheet doesn't cover
+      const openH = view.side ? view.H : view.H - view.bottom;
+      fx.tiltShift.set(1 - (openH / 2) / view.H, (tiltFx.band / 2) * openH / view.H, 0.35 * openH / view.H,
+                       tiltFx.blur * 24 * renderer.getPixelRatio() * ts, tiltFx.color * ts);
+    }
     fx.bloom.enabled = depth.bloom; fx.bloom.strength = depth.bloomAmt * 0.8;
     fx.rays.enabled = depth.rays; fx.rays.addMat.uniforms.uAmount.value = depth.raysAmt;
     if (depth.rays) {   // where the galaxy's core is on screen; if it's behind the camera, flip it
@@ -2804,6 +2879,19 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   $('bloomAmt').oninput = e => { depth.bloomAmt = e.target.value / 100; applyDepth(); };
   $('raysOn').onchange = e => { depth.rays = e.target.checked; applyDepth(); };
   $('raysAmt').oninput = e => { depth.raysAmt = e.target.value / 100; applyDepth(); };
+  // Tilt shift's own controls
+  function applyTiltShift() {
+    $('tsOn').checked = tiltFx.on;
+    $('tsBand').value = Math.round(tiltFx.band * 100); $('tsBandV').textContent = Math.round(tiltFx.band * 100) + '%';
+    $('tsBlur').value = Math.round(tiltFx.blur * 100); $('tsBlurV').textContent = Math.round(tiltFx.blur * 100) + '%';
+    $('tsColor').value = Math.round(tiltFx.color * 100); $('tsColorV').textContent = Math.round(tiltFx.color * 100) + '%';
+    dirty = true;
+  }
+  $('tsOn').onchange = e => { tiltFx.on = e.target.checked; applyTiltShift(); };
+  $('tsBand').oninput = e => { tiltFx.band = e.target.value / 100; applyTiltShift(); };
+  $('tsBlur').oninput = e => { tiltFx.blur = e.target.value / 100; applyTiltShift(); };
+  $('tsColor').oninput = e => { tiltFx.color = e.target.value / 100; applyTiltShift(); };
+  applyTiltShift();
   $('dcReset').onclick = () => { Object.assign(depth, DEPTH_DEFAULTS); syncDepthInputs(); };
   $('dcCopy').onclick = async () => {
     try { await navigator.clipboard.writeText($('dcOut').textContent); $('dcCopy').textContent = 'Copied'; }
