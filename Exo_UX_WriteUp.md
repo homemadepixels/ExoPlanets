@@ -425,3 +425,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - Tested in a phone-size browser: a drag that starts on an ⓘ scrolls the list and opens nothing.
 - The ⓘ is now 40 px (doubled, line weight scaled with it) in a 48 px tap area, still 36 px from the screen's right edge.
 - The ⓘ is now 27 px (a third smaller than 40 px), in a 44 px tap area, still 36 px from the screen's right edge.
+- The ⓘ now uses the same gray (#A3A3A3) as the description text above the list ("Here is a number to stir the imagination…").
