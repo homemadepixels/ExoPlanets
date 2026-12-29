@@ -424,3 +424,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - 20 px icon with a 1.75 px line (Figma Make's icon size, same as the × and the row's sun/ring icons), in the page's text color, inside a 44 px tap area. The icon sits 36 px from the screen's right edge (double the mock's 18 px).
 - Tested in a phone-size browser: a drag that starts on an ⓘ scrolls the list and opens nothing.
 - The ⓘ is now 40 px (doubled, line weight scaled with it) in a 48 px tap area, still 36 px from the screen's right edge.
+- The ⓘ is now 27 px (a third smaller than 40 px), in a 44 px tap area, still 36 px from the screen's right edge.

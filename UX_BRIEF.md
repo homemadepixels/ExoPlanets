@@ -257,3 +257,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 28, 2026: Added an ⓘ detail button to Similar planets rows; it opens Planet details, while the row tap still zooms the map.
 - Dec 28, 2026: The live app also has a glow and light-rays option (Display panel, added by another session on Dec 26) that isn't in git yet; merged it with the ⓘ change on the live page.
 - Dec 28, 2026: Doubled the Similar planets ⓘ to 40 px.
+- Dec 28, 2026: Shrank the Similar planets ⓘ by a third, to 27 px.
