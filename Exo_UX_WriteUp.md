@@ -434,3 +434,12 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - Fades out between 25° and 8° of camera tilt, so the straight-down view stays clean.
 - Labels, the scale bar, the sheet and buttons stay sharp (they're drawn on top of the map).
 - Roll back: the checkpoint before tilt shift is commit 0492583 (tag before-tilt-shift locally; GitHub refused the tag push).
+
+### Depth of field, redone as a camera blur (Dec 29, 2026)
+- Replaces the old dots-only depth of field (dots grew and faded). Now the whole map blurs, the galaxy pictures and planet dots alike, the way a camera lens does.
+- Focus: where the middle of the visible map (above the sheet) meets the galaxy. Things nearer or farther blur more the farther they are from that distance; things in front go out of focus faster than things behind, like a real lens. Bright dots turn into soft round discs.
+- Each planet dot blurs by its own distance (dots float above and below the galaxy), the galaxy by its own.
+- Controls (same on/off as before): Sharp zone (default ±8%), Blur amount (50%, the blurriest anything gets), Lens (50%, how quickly things go out of focus). Off by default.
+- Fully independent of tilt shift, glow and light rays.
+- Labels, the scale bar, the sheet and buttons stay sharp.
+- Roll back: checkpoint commit "Checkpoint: before the new depth of field" (8ec1946).

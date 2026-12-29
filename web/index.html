@@ -617,12 +617,16 @@
   <div class="dp-hint">How much height lines and rings fade and dim with their planet. 100% = exactly like the dots, 0% = no fade</div>
   <div class="dp-row" style="margin-top:16px"><span>Depth of field</span></div>
   <label class="dp-check"><input type="checkbox" id="dofOn"> On</label>
+  <div class="dp-hint">Blurs the map like a camera lens. What's in the middle of the visible map is in focus; things nearer or farther away get blurrier, and bright dots turn into soft round discs</div>
   <div class="dp-row"><span>Sharp zone</span><output id="dofSharpV"></output></div>
   <input type="range" id="dofSharp" min="0" max="50" step="1">
-  <div class="dp-hint">Planets this close to the map's center (in front or behind, as a % of the camera's distance) stay sharp. Follows the camera as you zoom</div>
+  <div class="dp-hint">How far in front of or behind the focus point things stay fully sharp</div>
   <div class="dp-row"><span>Blur amount</span><output id="dofBlurV"></output></div>
   <input type="range" id="dofBlur" min="0" max="100" step="1">
-  <div class="dp-hint">How blurry the nearest and farthest planets on screen get</div>
+  <div class="dp-hint">The blurriest anything can get</div>
+  <div class="dp-row"><span>Lens</span><output id="dofLensV"></output></div>
+  <input type="range" id="dofLens" min="0" max="100" step="1">
+  <div class="dp-hint">How quickly things go out of focus away from the focus point, like opening up a camera's aperture</div>
   <div class="dp-hint" id="depthRange"></div>
   <div class="dp-row" style="margin-top:16px"><span>Glow (emissive bloom)</span></div>
   <label class="dp-check"><input type="checkbox" id="bloomOn"> On</label>
@@ -686,7 +690,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   const tiltFx = { ...TILT_SHIFT_DEFAULTS };
   const DEPTH_DEFAULTS = { on: true, farAlpha: 0, strength: 0.15, color: '#000000', nearSize: 1.8, farSize: 0.2,
                            start: 0, end: 100, curve: 1, lineFade: 1, preview: false, style: 'dots',
-                           dof: false, dofSharp: 0.15, dofBlur: 0.5,
+                           dof: false, dofSharp: 0.08, dofBlur: 0.5, dofLens: 0.5,
                            bloom: false, bloomAmt: 0.6, rays: false, raysAmt: 0.8,   // glow and light rays (Dec 26, 2026)
                            dotColorStart: '#4D8DFF', dotColor: '#4D8DFF', dotColorMid: '#E05CC8', dotColorFar: '#FFC23D', gradStops: [0, 0, 1735, 6310],   // stops in light-years (4 colors: start added Dec 8, 2026)
                            colorBy: 'size', gradStopsSize: [0.3, 1, 3.9, 11.2], gradStopsEarth: [-4, 0, 3.5, 7],   // Earth-like stops: Earth is 0 (see earthScore) sizeDots: false,   // sizeDots: in Planet size mode, also scale the dots (trial feature)   // size stops in × Earth: far left (0.3×), Earth, Neptune, Jupiter
@@ -1414,6 +1418,95 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
       renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quad.material = this.vMat; this.quad.render(renderer);
     }
   }
+  // Camera-style depth of field (Dec 29, 2026). Focus is where the middle of the visible map (above
+  // the sheet) meets the galaxy. Each pixel blurs by how far it is from that focus distance, the way
+  // a camera lens does: in front blurs fast, behind blurs up to a limit. Distances: a planet dot's
+  // own (from the hidden distance drawing), otherwise the galaxy's, which lies flat at height 0, so
+  // it's worked out exactly from the line of sight. The blur is done at half size with round discs
+  // (bright dots become soft circles), then blended back over the sharp picture.
+  class DofPass extends Pass {
+    constructor() {
+      super();
+      const opt = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
+      this.distRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      this.prepRT = new THREE.WebGLRenderTarget(1, 1, opt);
+      this.bokehRT = new THREE.WebGLRenderTarget(1, 1, opt);
+      const vs = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+      const common = `uniform sampler2D tDist; uniform mat4 uProjInv, uViewInv; uniform vec3 uCam, uFwd; uniform float uFocus, uSharp, uK, uMaxR;
+        varying vec2 vUv;
+        float depthRatio(vec2 uv) {                     // distance from the camera ÷ focus distance
+          float dd = texture2D(tDist, uv).r;
+          if (dd > 0.0) return dd;                      // a planet dot
+          vec4 v = uProjInv * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
+          vec3 dir = normalize((uViewInv * vec4(v.xyz / v.w, 0.0)).xyz);
+          if (dir.y > -1e-5) return 1e4;                // looking above the galaxy's level: very far
+          return (-uCam.y / dir.y) * dot(dir, uFwd) / uFocus;   // the galaxy, flat at height 0
+        }
+        // 0 at the focus distance, below 0 in front (grows fast), above 0 behind (up to 1)
+        float spread(vec2 uv) { return 1.0 - 1.0 / max(depthRatio(uv), 1e-4); }
+        float sizeOf(float s) { return clamp((abs(s) - uSharp) * uK, 0.0, uMaxR); }   // blur radius, half-size pixels
+`;
+      const uni = extra => Object.assign({ tDist: { value: this.distRT.texture }, uProjInv: { value: new THREE.Matrix4() }, uViewInv: { value: new THREE.Matrix4() },
+        uCam: { value: new THREE.Vector3() }, uFwd: { value: new THREE.Vector3() }, uFocus: { value: 1 }, uSharp: { value: 0.15 }, uK: { value: 10 }, uMaxR: { value: 10 } }, extra);
+      this.prepMat = new THREE.ShaderMaterial({ vertexShader: vs, uniforms: uni({ tColor: { value: null } }), fragmentShader: `${common} uniform sampler2D tColor;
+        void main() { gl_FragColor = vec4(texture2D(tColor, vUv).rgb, spread(vUv)); }` });
+      this.bokehMat = new THREE.ShaderMaterial({ vertexShader: vs, uniforms: uni({ tPrep: { value: this.prepRT.texture }, uPx: { value: new THREE.Vector2() } }), fragmentShader: `${common}
+        uniform sampler2D tPrep; uniform vec2 uPx;
+        void main() {
+          vec4 c0 = texture2D(tPrep, vUv); float cs = sizeOf(c0.a), reach = cs;
+          vec3 col = c0.rgb; float tot = 1.0, radius = 1.0, ang = 0.0;
+          for (int i = 0; i < 96; i++) {               // golden-angle spiral of samples out to the biggest blur
+            if (radius >= uMaxR) break;
+            vec4 sm = texture2D(tPrep, vUv + vec2(cos(ang), sin(ang)) * uPx * radius);
+            float ss = sizeOf(sm.a);
+            if (sm.a > c0.a) ss = min(ss, cs * 2.0);     // things behind don't spill over things in front
+            float m = smoothstep(radius - 0.5, radius + 0.5, ss);
+            if (m > 0.5) reach = max(reach, ss);         // a blurred thing in front spreads over this pixel
+            col += mix(col / tot, sm.rgb, m); tot += 1.0;
+            ang += 2.39996323; radius += 1.5 / radius;
+          }
+          gl_FragColor = vec4(col / tot, reach);
+        }` });
+      this.compMat = new THREE.ShaderMaterial({ vertexShader: vs, uniforms: uni({ tColor: { value: null }, tBokeh: { value: this.bokehRT.texture } }), fragmentShader: `${common}
+        uniform sampler2D tColor, tBokeh;
+        void main() {
+          vec4 sharp = texture2D(tColor, vUv), b = texture2D(tBokeh, vUv);
+          float w = smoothstep(0.3, 1.2, max(sizeOf(spread(vUv)), b.a));
+          gl_FragColor = vec4(mix(sharp.rgb, b.rgb, w), sharp.a);
+        }` });
+      this.quad = new FullScreenQuad(); this.cc = new THREE.Color();
+    }
+    setSize(w, h) {
+      const hw = Math.max(1, Math.round(w / 2)), hh = Math.max(1, Math.round(h / 2));
+      this.distRT.setSize(hw, hh); this.prepRT.setSize(hw, hh); this.bokehRT.setSize(hw, hh);
+      this.bokehMat.uniforms.uPx.value.set(1 / hw, 1 / hh);
+    }
+    set(focus, sharp, k, maxR) {   // k and maxR in full-size pixels
+      for (const m of [this.prepMat, this.bokehMat, this.compMat]) {
+        const u = m.uniforms; u.uFocus.value = focus; u.uSharp.value = sharp; u.uK.value = k / 2; u.uMaxR.value = maxR / 2;
+      }
+      pointDistMat.uniforms.uFocus.value = focus;
+    }
+    render(renderer, writeBuffer, readBuffer) {
+      for (const m of [this.prepMat, this.bokehMat, this.compMat]) {
+        const u = m.uniforms;
+        u.uProjInv.value.copy(camera.projectionMatrixInverse); u.uViewInv.value.copy(camera.matrixWorld);
+        u.uCam.value.copy(camera.position); camera.getWorldDirection(u.uFwd.value);
+      }
+      // 1. the dots' distances (only layer 1: the dots)
+      const mask = camera.layers.mask, ca = renderer.getClearAlpha(); renderer.getClearColor(this.cc);
+      points.material = pointDistMat; camera.layers.set(1);
+      renderer.setRenderTarget(this.distRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
+      points.material = pointMat; camera.layers.mask = mask; renderer.setClearColor(this.cc, ca);
+      // 2. color + spread at half size, 3. round blur, 4. blend over the sharp picture
+      this.prepMat.uniforms.tColor.value = readBuffer.texture;
+      renderer.setRenderTarget(this.prepRT); this.quad.material = this.prepMat; this.quad.render(renderer);
+      renderer.setRenderTarget(this.bokehRT); this.quad.material = this.bokehMat; this.quad.render(renderer);
+      this.compMat.uniforms.tColor.value = readBuffer.texture;
+      renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quad.material = this.compMat; this.quad.render(renderer);
+    }
+  }
+  const DOF_FWD = new THREE.Vector3();
   // How strong tilt shift is right now: 0 when it's off, fading in between 8° and 25° of camera tilt
   // so the straight-down view stays clean.
   function tiltShiftAmount() {
@@ -1431,8 +1524,9 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     // Last step: a plain copy to the screen. (The glow's own last step would convert the colors a
     // second time and wash the map out.)
     const tiltShift = new TiltShiftPass();
-    composer.addPass(scenePass); composer.addPass(bloom); composer.addPass(rays); composer.addPass(tiltShift); composer.addPass(new ShaderPass(CopyShader));
-    fx = { composer, bloom, rays, tiltShift };
+    const dof = new DofPass();
+    composer.addPass(scenePass); composer.addPass(dof); composer.addPass(bloom); composer.addPass(rays); composer.addPass(tiltShift); composer.addPass(new ShaderPass(CopyShader));
+    fx = { composer, bloom, rays, tiltShift, dof };
     sizeFx();
   }
   function sizeFx() {
@@ -1443,8 +1537,15 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   const GALAXY_CORE = new THREE.Vector3();
   function drawScene() {
     const ts = tiltShiftAmount();
-    if (!depth.bloom && !depth.rays && ts <= 0) { renderer.render(scene, camera); return; }
+    if (!depth.bloom && !depth.rays && ts <= 0 && !depth.dof) { renderer.render(scene, camera); return; }
     if (!fx) makeFx();
+    fx.dof.enabled = depth.dof;
+    if (depth.dof) {   // focus: where the middle of the visible map (the camera's center line) meets the galaxy
+      camera.getWorldDirection(DOF_FWD);
+      const focus = DOF_FWD.y < -1e-4 ? -camera.position.y / DOF_FWD.y : camera.position.distanceTo(controls.target);
+      const pr = renderer.getPixelRatio();
+      fx.dof.set(Math.max(focus, 1e-3), depth.dofSharp, depth.dofLens * 200 * pr, depth.dofBlur * 40 * pr);
+    }
     fx.tiltShift.enabled = ts > 0;
     if (ts > 0) {   // sharp strip across the middle of the part of the map the sheet doesn't cover
       const openH = view.side ? view.H : view.H - view.bottom;
@@ -1704,6 +1805,17 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   });
   const pointGeo = new THREE.BufferGeometry();
   const points = new THREE.Points(pointGeo, pointMat); points.renderOrder = 3; points.frustumCulled = false; scene.add(points);
+  // For the camera-style depth of field: the same dots drawn again into a hidden image that records
+  // each dot's distance from the camera (as a share of the focus distance) instead of its color.
+  // The dots are also on layer 1, so that drawing can leave everything else out.
+  const pointDistMat = new THREE.ShaderMaterial({
+    uniforms: { ...pointMat.uniforms, uFocus: { value: 1 } },
+    vertexShader: pointMat.vertexShader.replace('void main() {', 'varying float vDist;\n      void main() {').replace('gl_PointSize = vSize;', 'vDist = -mv.z; gl_PointSize = vSize;'),
+    fragmentShader: `uniform float uFocus; varying float vDist; varying float vA;
+      void main() { vec2 p = gl_PointCoord * 2.0 - 1.0; if (length(p) > 1.0 || vA < 0.05) discard; gl_FragColor = vec4(vDist / uFocus, 0.0, 0.0, 1.0); }`,
+    depthTest: true, depthWrite: true,
+  });
+  points.layers.enable(1);
   const stemMat = new THREE.ShaderMaterial({
     uniforms: { uOpacity: { value: 0 }, uUseDC: { value: 0 }, uColor: { value: new THREE.Color() }, ...DC },
     vertexShader: `attribute vec3 rgb; attribute vec3 foot; varying vec3 vRgb; varying float vA; uniform float uUseDC; uniform vec3 uColor; ${DC_GLSL}
@@ -1937,7 +2049,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     DC.uNear.value = near; DC.uFar.value = far;
     // Depth of field: focus at the map's center. A lone planet on screen is always kept sharp.
     DC.uFocus.value = mid;
-    DC.uDof.value = depth.dof && !depth.preview && !lone ? Math.max(depth.dofBlur, 1e-3) : 0;
+    DC.uDof.value = 0;   // the old dots-only depth of field (dots grew and faded) is replaced by the camera-style blur (DofPass)
     depthRange.textContent = !shown.length ? '' : depth.rangeMode === 'zoom'
       ? `In focus ${fmtNum(mid)} ly from the camera · full fade nearer than ${fmtNum(near)} ly or farther than ${fmtNum(far)} ly`
       : `Nearest on screen ${fmtNum(near)} ly · farthest ${fmtNum(far)} ly from the camera`;
@@ -2673,7 +2785,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     $('dcModeHint').textContent = depth.rangeMode === 'zoom'
       ? "The map's center is in focus. Planets fade and blur the farther they sit in front of or behind it, over a range that shrinks as you zoom in. Zoomed out, everything is in focus"
       : 'Fades from the nearest planet on screen (no fade) to the farthest (full fade)';
-    $('dofSharpV').textContent = '±' + Math.round(depth.dofSharp * 100) + '%'; $('dofBlurV').textContent = Math.round(depth.dofBlur * 100) + '%';
+    $('dofSharpV').textContent = '±' + Math.round(depth.dofSharp * 100) + '%'; $('dofBlurV').textContent = Math.round(depth.dofBlur * 100) + '%'; $('dofLensV').textContent = Math.round(depth.dofLens * 100) + '%';
     $('bloomAmtV').textContent = Math.round(depth.bloomAmt * 100) + '%'; $('raysAmtV').textContent = Math.round(depth.raysAmt * 100) + '%';
     document.querySelectorAll('#dcStyle button').forEach(b => b.classList.toggle('on', b.dataset.style === depth.style));
     $('dcOut').textContent = `Planet style: ${depth.style === 'spheres' ? 'shaded spheres' : 'dots'}\n` +
@@ -2689,7 +2801,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
       `Gradient positions (size): ${depth.gradStopsSize.map(v => fmtNum(v) + '× Earth').join(', ')}\n` +
       `Gradient positions (Earth-like): ${depth.gradStopsEarth.join(', ')}\nLine color: ${depth.lineColor}\nRing color: ${depth.ringColor}\n` +
       `Measure depth from: ${depth.rangeMode === 'zoom' ? 'camera zoom (±' + Math.round(depth.zoomRange * 100) + '%)' : 'nearest to farthest on screen'}\n` +
-      `Depth of field: ${depth.dof ? 'on' : 'off'}\nSharp zone: ±${Math.round(depth.dofSharp * 100)}%\nBlur amount: ${Math.round(depth.dofBlur * 100)}%\n` +
+      `Depth of field: ${depth.dof ? 'on' : 'off'}\nSharp zone: ±${Math.round(depth.dofSharp * 100)}%\nBlur amount: ${Math.round(depth.dofBlur * 100)}%\nLens: ${Math.round(depth.dofLens * 100)}%\n` +
       `Glow: ${depth.bloom ? 'on' : 'off'}, ${Math.round(depth.bloomAmt * 100)}%\nLight rays: ${depth.rays ? 'on' : 'off'}, ${Math.round(depth.raysAmt * 100)}%`;
     dirty = true;
   }
@@ -2840,7 +2952,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     $('spotIn').value = Math.round(depth.spotIn * 100); $('spotOut').value = Math.round(depth.spotOut * 100);
     $('spotMin').value = Math.round(depth.spotMin * 100); $('spotFrame').value = Math.round(depth.spotFrame * 100);
     $('spotSizeIn').value = Math.round(depth.spotSizeIn * 100); $('spotSizeOut').value = Math.round(depth.spotSizeOut * 100);
-    $('dofOn').checked = depth.dof; $('dofSharp').value = Math.round(depth.dofSharp * 100); $('dofBlur').value = Math.round(depth.dofBlur * 100);
+    $('dofOn').checked = depth.dof; $('dofSharp').value = Math.round(depth.dofSharp * 100); $('dofBlur').value = Math.round(depth.dofBlur * 100); $('dofLens').value = Math.round(depth.dofLens * 100);
     $('bloomOn').checked = depth.bloom; $('bloomAmt').value = Math.round(depth.bloomAmt * 100);
     $('raysOn').checked = depth.rays; $('raysAmt').value = Math.round(depth.raysAmt * 100);
     applyDepth();
@@ -2875,6 +2987,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   }
   $('dofSharp').oninput = e => { depth.dofSharp = e.target.value / 100; applyDepth(); };
   $('dofBlur').oninput = e => { depth.dofBlur = e.target.value / 100; applyDepth(); };
+  $('dofLens').oninput = e => { depth.dofLens = e.target.value / 100; applyDepth(); };
   $('bloomOn').onchange = e => { depth.bloom = e.target.checked; applyDepth(); };
   $('bloomAmt').oninput = e => { depth.bloomAmt = e.target.value / 100; applyDepth(); };
   $('raysOn').onchange = e => { depth.rays = e.target.checked; applyDepth(); };
