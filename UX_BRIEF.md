@@ -259,3 +259,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 28, 2026: Doubled the Similar planets ⓘ to 40 px.
 - Dec 28, 2026: Shrank the Similar planets ⓘ by a third, to 27 px.
 - Dec 28, 2026: Similar planets ⓘ now matches the description text's gray.
+- Dec 28, 2026: Checkpoint before tilt shift: git now matches the live app, including the glow and light rays option, random planet pictures and the 3D effect files. Tagged before-tilt-shift for an easy roll back.
