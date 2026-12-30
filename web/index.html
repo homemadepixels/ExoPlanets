@@ -2454,13 +2454,13 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   const isSaved = n => savedNames.includes(n);
   // Places each "Goldilocks Zone" label from where its drawing actually sits on screen (the drawing is
   // scaled to fit and may be centered with a little space at the sides). The text's top sits 6 px
-  // above the drawing (in the picture area's padding), so the line runs from 12 px down to the band.
+  // above the drawing (in the picture area's padding), so the line runs from 12 px down to 4 px above the band's middle.
   function placeHz() {
     document.querySelectorAll('.pd-hz').forEach(el => {
       const o = el.parentElement, sv = o.querySelector('svg'), m = sv && sv.getScreenCTM(), ob = o.getBoundingClientRect();
       if (!m || !ob.width) return;
       const x = m.e + (+el.dataset.cx) * m.a - ob.left, yb = m.f + (+el.dataset.cy) * m.d - ob.top, top = 12;
-      el.style.left = (x - 0.5).toFixed(1) + 'px'; el.style.top = top + 'px'; el.style.height = Math.max(6, yb - top).toFixed(1) + 'px';
+      el.style.left = (x - 0.5).toFixed(1) + 'px'; el.style.top = top + 'px'; el.style.height = Math.max(6, yb - top - 4).toFixed(1) + 'px';   // stops 4 px short of the band's middle
     });
   }
   new ResizeObserver(() => placeHz()).observe(document.getElementById('pdPages'));

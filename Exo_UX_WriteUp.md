@@ -457,3 +457,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - A 1 px blue line (#4D8DFF, the zone outline's blue) centered on Earth's circles, from just under the label down into the middle of Earth's blue band.
 - The words "Goldilocks Zone" sit on top of the line, their left edge on the line, in the same type as "true size" under "Earth" (12/18, regular), in the same blue.
 - Placed from where the drawing actually sits on screen, so it stays centered at any phone width (checked at 393 and 430 px). The label's top sits 6 px below the heart and × buttons.
+- The Goldilocks Zone line now stops 4 px sooner, 4 px above the middle of Earth's band.

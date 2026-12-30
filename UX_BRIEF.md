@@ -272,3 +272,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 29, 2026: Merged another session's live change (the ⓘ's circle drawn at 1.25 px and its stem at about 2 px) with the 10 px / 38 px placement.
 - Dec 29, 2026: Similar planets ⓘ moved back to 14 px / 34 px.
 - Dec 29, 2026: Added a "Goldilocks Zone" label with a blue line pointing into Earth's zone on page 3's orbit drawing.
+- Dec 29, 2026: Shortened the Goldilocks Zone line by 4 px inside Earth's zone.
