@@ -448,3 +448,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - 17 planets have an orbit distance and a star temperature but no star size or starlight (found by imaging, microlensing or eclipse timing), so page 3 used to show only Earth's side, with no explanation.
 - Their star's brightness is now estimated from its temperature (ordinary stars of a given temperature tend to be a predictable size: radius ≈ (temperature ÷ the Sun's)^1.8), so they get the full orbit drawing.
 - On those pages, the text under the drawing describes the orbit as usual, then adds: "Its star's brightness was never measured, so this Goldilocks zone is an estimate based on the star's temperature." The captions under the drawing are unchanged, so all three pages still line up.
+- The ⓘ now sits halfway between the text column and the screen's right edge (24 px each side), on any phone width.
