@@ -273,3 +273,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 29, 2026: Similar planets ⓘ moved back to 14 px / 34 px.
 - Dec 29, 2026: Added a "Goldilocks Zone" label with a blue line pointing into Earth's zone on page 3's orbit drawing.
 - Dec 29, 2026: Shortened the Goldilocks Zone line by 4 px inside Earth's zone.
+- Dec 29, 2026: Updated the "Details · Its orbit" red-line on the design canvas with the current page (true-size drawing, yellow stars, captions, Goldilocks Zone label, heart button) and refreshed the comparison board's numbers.
