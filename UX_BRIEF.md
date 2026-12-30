@@ -266,3 +266,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 29, 2026: Page 3 now estimates the Goldilocks zone from the star's temperature for the 17 planets with no star size or starlight, with a sentence saying so.
 - Dec 29, 2026: Merged another session's live change (tilt shift's color boost is now its own Color boost setting in the Display panel) into git with the estimated-zone change.
 - Dec 29, 2026: Similar planets ⓘ centered between the text column and the screen edge (24 px each side).
+- Dec 29, 2026: Merged another session's live changes (Color boost on by default at 20%; sliders reset when moving to Planet filter or Search) into git with the ⓘ centering.

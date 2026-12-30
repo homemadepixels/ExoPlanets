@@ -494,7 +494,6 @@
       <div class="counts" id="counts"></div>
       <div class="btns">
         <button id="resetFilters">Reset sliders</button>
-        <button id="resetView">Reset view</button>
       </div>
     </div>
     <div class="pane" id="pane-search" role="tabpanel" aria-labelledby="tab-search" hidden>
@@ -696,7 +695,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
                            start: 0, end: 100, curve: 1, lineFade: 1, preview: false, style: 'dots',
                            dof: false, dofSharp: 0.08, dofBlur: 0.5, dofLens: 0.5,
                            bloom: false, bloomAmt: 0.6, rays: false, raysAmt: 0.8,   // glow and light rays (Dec 26, 2026)
-                           colorBoost: false, colorBoostAmt: 0.25,   // richer colors over the whole map (Dec 29, 2026; was part of tilt shift)
+                           colorBoost: true, colorBoostAmt: 0.2,   // richer colors over the whole map (Dec 29, 2026; was part of tilt shift). On by default at 20%
                            dotColorStart: '#4D8DFF', dotColor: '#4D8DFF', dotColorMid: '#E05CC8', dotColorFar: '#FFC23D', gradStops: [0, 0, 1735, 6310],   // stops in light-years (4 colors: start added Dec 8, 2026)
                            colorBy: 'size', gradStopsSize: [0.3, 1, 3.9, 11.2], gradStopsEarth: [-4, 0, 3.5, 7],   // Earth-like stops: Earth is 0 (see earthScore) sizeDots: false,   // sizeDots: in Planet size mode, also scale the dots (trial feature)   // size stops in × Earth: far left (0.3×), Earth, Neptune, Jupiter
                            rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFD35C', ringColor: '#FFF3A8',
@@ -2707,6 +2706,13 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   // Tabs: each shows its own set of controls in the sheet
   const tabBtns = [...document.querySelectorAll('#tabs [role=tab]')];
   function showTab(btn) {
+    // Coming to Planet filter while the sliders are still set by a Similar planets pick starts them
+    // fresh (from Similar planets directly, or by way of Search), then frames every planet shown.
+    // Sliders set by hand stay (Dec 29, 2026)
+    if (btn.id === 'tab-filter' && similar.planet) { document.getElementById('resetFilters').click(); frameShown(); }
+    // Opening Search always starts with every planet shown: any slider in use is reset and the map
+    // fits them all. With no sliders in use, nothing changes and the map stays put (Dec 29, 2026)
+    if (btn.id === 'tab-search' && SLIDERS.some(f => f.active)) { document.getElementById('resetFilters').click(); frameShown(); }
     tabBtns.forEach(b => {
       const on = b === btn;
       b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
@@ -2723,7 +2729,6 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     };
   });
   showTab(tabBtns[0]);
-  document.getElementById('resetView').onclick = () => flyTo(galaxyView());
   // Where to put the camera so every point fits in the open map area, seen from the current tilt
   // and heading (those stay the same). Each planet counts twice: its dot, and its ring on the
   // galaxy floor, so the height line between them is in view too. The middle of all the points is
