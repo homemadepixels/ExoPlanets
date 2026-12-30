@@ -2514,7 +2514,14 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     // catalog starlight numbers don't match their own star); the planet's starlight then follows
     // from its distance. Otherwise the catalog's starlight number is used.
     const r = p.raw, au = r.star_distance_au;
-    const starLum = has(r.star_size_suns) && has(r.star_temp_k) ? r.star_size_suns ** 2 * (r.star_temp_k / SUN_K) ** 4 : null;
+    let starLum = has(r.star_size_suns) && has(r.star_temp_k) ? r.star_size_suns ** 2 * (r.star_temp_k / SUN_K) ** 4 : null;
+    // No size and no starlight, but a temperature (17 planets, mostly found by imaging, microlensing or
+    // eclipse timing): estimate the star's size from its temperature, the way ordinary stars of that
+    // temperature tend to be sized (radius ≈ (T ÷ the Sun's)^1.8), and say so on the page.
+    let lumEstimated = false;
+    if (starLum === null && !has(r.starlight_earths) && has(r.star_temp_k)) {
+      const tr = r.star_temp_k / SUN_K; starLum = (tr ** 1.8) ** 2 * tr ** 4; lumEstimated = true;
+    }
     const light = starLum !== null && has(au) && au > 0 ? starLum / (au * au) : r.starlight_earths;
     const ok = has(light) && light > 0, pos = ok ? zonePos(light) : null;
     let title = 'Its orbit', desc = 'The data doesn’t have enough about this planet’s orbit to place it in its star’s Goldilocks zone yet.';
@@ -2529,6 +2536,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
         const near = au >= 0.8 && au <= 1.25;
         parts.push(`${esc(p.name)} orbits ${near ? 'about as far from its star as Earth is from the Sun' : au < 1 ? `${howMany(1 / au)} times closer to its star than Earth does to the Sun` : `${howMany(au)} times farther from its star than Earth is from the Sun`}${end}.`);
       }
+      if (lumEstimated) parts.push('Its star’s brightness was never measured, so this Goldilocks zone is an estimate based on the star’s temperature.');
       desc = parts.join(' ');
     }
     // True size: Earth's side always uses the same scale (Earth's orbit is always 36 px from the

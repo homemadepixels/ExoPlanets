@@ -443,3 +443,8 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - Fully independent of tilt shift, glow and light rays.
 - Labels, the scale bar, the sheet and buttons stay sharp.
 - Roll back: checkpoint commit "Checkpoint: before the new depth of field" (8ec1946).
+
+### Estimated Goldilocks zones (Dec 29, 2026)
+- 17 planets have an orbit distance and a star temperature but no star size or starlight (found by imaging, microlensing or eclipse timing), so page 3 used to show only Earth's side, with no explanation.
+- Their star's brightness is now estimated from its temperature (ordinary stars of a given temperature tend to be a predictable size: radius ≈ (temperature ÷ the Sun's)^1.8), so they get the full orbit drawing.
+- On those pages, the text under the drawing describes the orbit as usual, then adds: "Its star's brightness was never measured, so this Goldilocks zone is an estimate based on the star's temperature." The captions under the drawing are unchanged, so all three pages still line up.

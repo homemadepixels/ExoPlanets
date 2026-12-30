@@ -263,3 +263,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 28, 2026: Added tilt shift (Display panel, own on/off). To roll back, revert this commit or go back to checkpoint 0492583.
 - Dec 29, 2026: Checkpoint before the new camera-style depth of field. To roll back, go back to this commit (the one titled "Checkpoint: before the new depth of field").
 - Dec 29, 2026: Depth of field redone as a camera blur (whole map, focus at the middle of the visible map). To roll back, go back to checkpoint 8ec1946.
+- Dec 29, 2026: Page 3 now estimates the Goldilocks zone from the star's temperature for the 17 planets with no star size or starlight, with a sentence saying so.
