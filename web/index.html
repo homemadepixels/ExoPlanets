@@ -180,10 +180,10 @@
   .sl-av.art::before { content: ''; position: absolute; inset: -4px; background: var(--art) center / contain no-repeat; pointer-events: none; }
   .sl-info { flex: 1; min-width: 0; }
   /* ⓘ detail button (like iOS Settings' Wi-Fi list): the row zooms the map, the ⓘ opens Planet
-     details. 27 px icon (line scaled with it) in a 44 px tap area. It sits 10 px from the text
-     column and 38 px from the screen's right edge. */
+     details. 27 px icon (line scaled with it) in a 44 px tap area. It sits 14 px from the text
+     column and 34 px from the screen's right edge. */
   .sl-row[role="button"] { align-items: center; }
-  .sl-ib { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -12px 10px -12px -8px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); transform: translateX(-2.5px); cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* same gray as the description text above the list */
+  .sl-ib { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -12px 10px -12px -8px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); transform: translateX(1.5px); cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* same gray as the description text above the list */
   .sl-ib:active { background: #262626; }
   .sl-ib:focus-visible { outline: 2px solid var(--label-accent); outline-offset: -2px; }
   .sl-ib svg { width: 27px; height: 27px; }   /* drawn on a 24-unit grid shown at 27 px: the circle's 1.111 = 1.25 px on screen, the stem's 1.75 = about 2 px (Dec 29, 2026) */
