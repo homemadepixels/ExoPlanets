@@ -564,6 +564,11 @@
   <div class="dp-hint" id="gradHint"></div>
   <div id="colorRows"></div>
   <div class="dp-hint">Planets blend from the start color to the middle color to the end color, positioned with the gradient bar above. Pick a color, type a hex value, or set red, green and blue (0–255)</div>
+  <div class="dp-row"><span>Color boost</span></div>
+  <label class="dp-check"><input type="checkbox" id="cbOn"> On</label>
+  <div class="dp-row"><span>Strength</span><output id="cbAmtV"></output></div>
+  <input type="range" id="cbAmt" min="0" max="100" step="1">
+  <div class="dp-hint">Makes every color on the map richer, with a touch more contrast. Works on its own, with or without the effects below</div>
   <div class="dp-row" style="margin-top:0"><span>Spotlight fade (trial)</span></div>
   <label class="dp-check"><input type="checkbox" id="spotOn"> On: fade dots by how far they are from the middle of the view</label>
   <div id="spotBox">
@@ -645,9 +650,7 @@
   <div class="dp-hint">How tall the sharp strip across the middle of the map is, as a % of the visible map</div>
   <div class="dp-row"><span>Blur strength</span><output id="tsBlurV"></output></div>
   <input type="range" id="tsBlur" min="0" max="100" step="1">
-  <div class="dp-row"><span>Color boost</span><output id="tsColorV"></output></div>
-  <input type="range" id="tsColor" min="0" max="100" step="1">
-  <div class="dp-hint">Blurs the top and bottom of the map so it looks like a tiny model, and makes colors a little richer. Fades away as you look straight down. Works on its own, with or without the effects above</div>
+  <div class="dp-hint">Blurs the top and bottom of the map so it looks like a tiny model. Fades away as you look straight down. Works on its own, with or without the effects above</div>
   <pre id="dcOut"></pre>
   <div class="btns"><button id="dcCopy">Copy settings</button><button id="dcReset">Reset</button></div>
 </div>
@@ -685,13 +688,14 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   // The range is recalculated from whatever is visible, so it works at any zoom.
   // Tilt shift (Dec 28, 2026): a stand-alone effect with its own settings, separate from the
   // depth, glow and light-rays settings. band = height of the sharp strip (share of the visible
-  // map); blur = how blurry the top and bottom get; color = how much richer the colors get.
-  const TILT_SHIFT_DEFAULTS = { on: false, band: 0.20, blur: 0.6, color: 0.25 };
+  // map); blur = how blurry the top and bottom get. (Its color boost became its own setting, Dec 29.)
+  const TILT_SHIFT_DEFAULTS = { on: false, band: 0.20, blur: 0.6 };
   const tiltFx = { ...TILT_SHIFT_DEFAULTS };
   const DEPTH_DEFAULTS = { on: true, farAlpha: 0, strength: 0.15, color: '#000000', nearSize: 1.8, farSize: 0.2,
                            start: 0, end: 100, curve: 1, lineFade: 1, preview: false, style: 'dots',
                            dof: false, dofSharp: 0.08, dofBlur: 0.5, dofLens: 0.5,
                            bloom: false, bloomAmt: 0.6, rays: false, raysAmt: 0.8,   // glow and light rays (Dec 26, 2026)
+                           colorBoost: false, colorBoostAmt: 0.25,   // richer colors over the whole map (Dec 29, 2026; was part of tilt shift)
                            dotColorStart: '#4D8DFF', dotColor: '#4D8DFF', dotColorMid: '#E05CC8', dotColorFar: '#FFC23D', gradStops: [0, 0, 1735, 6310],   // stops in light-years (4 colors: start added Dec 8, 2026)
                            colorBy: 'size', gradStopsSize: [0.3, 1, 3.9, 11.2], gradStopsEarth: [-4, 0, 3.5, 7],   // Earth-like stops: Earth is 0 (see earthScore) sizeDots: false,   // sizeDots: in Planet size mode, also scale the dots (trial feature)   // size stops in × Earth: far left (0.3×), Earth, Neptune, Jupiter
                            rangeMode: 'screen', zoomRange: 0.5, lineColor: '#FFD35C', ringColor: '#FFF3A8',
@@ -1381,7 +1385,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
       super();
       this.tmp = new THREE.WebGLRenderTarget(1, 1);
       const vs = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-      const fs = boost => `uniform sampler2D tDiffuse; uniform vec2 uStep; uniform float uCenter, uHalf, uRamp, uMaxR, uColor; varying vec2 vUv;
+      const fs = () => `uniform sampler2D tDiffuse; uniform vec2 uStep; uniform float uCenter, uHalf, uRamp, uMaxR; varying vec2 vUv;
         void main() {
           float t = clamp((abs(vUv.y - uCenter) - uHalf) / max(uRamp, 1e-4), 0.0, 1.0);
           float r = t * t * (3.0 - 2.0 * t) * uMaxR;                 // blur radius here, in pixels
@@ -1395,21 +1399,17 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
             }
             c = sum / wsum;
           }
-          ${boost ? `float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
-          c.rgb = mix(vec3(l), c.rgb, 1.0 + uColor);                     // richer colors
-          c.rgb = (c.rgb - 0.5) * (1.0 + 0.3 * uColor) + 0.5;            // a touch more contrast
-          c.rgb = clamp(c.rgb, 0.0, 1.0);` : ''}
           gl_FragColor = c;
         }`;
       const uni = () => ({ tDiffuse: { value: null }, uStep: { value: new THREE.Vector2() }, uCenter: { value: 0.5 }, uHalf: { value: 0.1 },
-                           uRamp: { value: 0.35 }, uMaxR: { value: 0 }, uColor: { value: 0 } });
-      this.hMat = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs(false), uniforms: uni() });
-      this.vMat = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs(true), uniforms: uni() });
+                           uRamp: { value: 0.35 }, uMaxR: { value: 0 } });
+      this.hMat = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs(), uniforms: uni() });
+      this.vMat = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs(), uniforms: uni() });
       this.quad = new FullScreenQuad(); this.w = 1; this.h = 1;
     }
     setSize(w, h) { this.w = w; this.h = h; this.tmp.setSize(w, h); }
-    set(center, half, ramp, maxR, color) {
-      for (const m of [this.hMat, this.vMat]) { const u = m.uniforms; u.uCenter.value = center; u.uHalf.value = half; u.uRamp.value = ramp; u.uMaxR.value = maxR; u.uColor.value = color; }
+    set(center, half, ramp, maxR) {
+      for (const m of [this.hMat, this.vMat]) { const u = m.uniforms; u.uCenter.value = center; u.uHalf.value = half; u.uRamp.value = ramp; u.uMaxR.value = maxR; }
     }
     render(renderer, writeBuffer, readBuffer) {
       this.hMat.uniforms.tDiffuse.value = readBuffer.texture; this.hMat.uniforms.uStep.value.set(1 / this.w, 0);
@@ -1524,9 +1524,20 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     // Last step: a plain copy to the screen. (The glow's own last step would convert the colors a
     // second time and wash the map out.)
     const tiltShift = new TiltShiftPass();
+    // Color boost: richer colors (more saturation) and a touch more contrast, over the finished map
+    const colorBoost = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uAmount: { value: 0.25 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float uAmount; varying vec2 vUv;
+        void main() {
+          vec4 c = texture2D(tDiffuse, vUv);
+          float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+          c.rgb = mix(vec3(l), c.rgb, 1.0 + uAmount);                     // richer colors
+          c.rgb = (c.rgb - 0.5) * (1.0 + 0.3 * uAmount) + 0.5;            // a touch more contrast
+          gl_FragColor = vec4(clamp(c.rgb, 0.0, 1.0), c.a);
+        }` });
     const dof = new DofPass();
-    composer.addPass(scenePass); composer.addPass(dof); composer.addPass(bloom); composer.addPass(rays); composer.addPass(tiltShift); composer.addPass(new ShaderPass(CopyShader));
-    fx = { composer, bloom, rays, tiltShift, dof };
+    composer.addPass(scenePass); composer.addPass(dof); composer.addPass(bloom); composer.addPass(rays); composer.addPass(tiltShift); composer.addPass(colorBoost); composer.addPass(new ShaderPass(CopyShader));
+    fx = { composer, bloom, rays, tiltShift, dof, colorBoost };
     sizeFx();
   }
   function sizeFx() {
@@ -1537,7 +1548,8 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   const GALAXY_CORE = new THREE.Vector3();
   function drawScene() {
     const ts = tiltShiftAmount();
-    if (!depth.bloom && !depth.rays && ts <= 0 && !depth.dof) { renderer.render(scene, camera); return; }
+    const boost = depth.colorBoost ? depth.colorBoostAmt : 0;
+    if (!depth.bloom && !depth.rays && ts <= 0 && !depth.dof && boost <= 0) { renderer.render(scene, camera); return; }
     if (!fx) makeFx();
     fx.dof.enabled = depth.dof;
     if (depth.dof) {   // focus: where the middle of the visible map (the camera's center line) meets the galaxy
@@ -1550,8 +1562,9 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     if (ts > 0) {   // sharp strip across the middle of the part of the map the sheet doesn't cover
       const openH = view.side ? view.H : view.H - view.bottom;
       fx.tiltShift.set(1 - (openH / 2) / view.H, (tiltFx.band / 2) * openH / view.H, 0.35 * openH / view.H,
-                       tiltFx.blur * 24 * renderer.getPixelRatio() * ts, tiltFx.color * ts);
+                       tiltFx.blur * 24 * renderer.getPixelRatio() * ts);
     }
+    fx.colorBoost.enabled = boost > 0; fx.colorBoost.uniforms.uAmount.value = boost;
     fx.bloom.enabled = depth.bloom; fx.bloom.strength = depth.bloomAmt * 0.8;
     fx.rays.enabled = depth.rays; fx.rays.addMat.uniforms.uAmount.value = depth.raysAmt;
     if (depth.rays) {   // where the galaxy's core is on screen; if it's behind the camera, flip it
@@ -2794,6 +2807,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
       ? "The map's center is in focus. Planets fade and blur the farther they sit in front of or behind it, over a range that shrinks as you zoom in. Zoomed out, everything is in focus"
       : 'Fades from the nearest planet on screen (no fade) to the farthest (full fade)';
     $('dofSharpV').textContent = '±' + Math.round(depth.dofSharp * 100) + '%'; $('dofBlurV').textContent = Math.round(depth.dofBlur * 100) + '%'; $('dofLensV').textContent = Math.round(depth.dofLens * 100) + '%';
+    $('cbAmtV').textContent = Math.round(depth.colorBoostAmt * 100) + '%';
     $('bloomAmtV').textContent = Math.round(depth.bloomAmt * 100) + '%'; $('raysAmtV').textContent = Math.round(depth.raysAmt * 100) + '%';
     document.querySelectorAll('#dcStyle button').forEach(b => b.classList.toggle('on', b.dataset.style === depth.style));
     $('dcOut').textContent = `Planet style: ${depth.style === 'spheres' ? 'shaded spheres' : 'dots'}\n` +
@@ -2810,6 +2824,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
       `Gradient positions (Earth-like): ${depth.gradStopsEarth.join(', ')}\nLine color: ${depth.lineColor}\nRing color: ${depth.ringColor}\n` +
       `Measure depth from: ${depth.rangeMode === 'zoom' ? 'camera zoom (±' + Math.round(depth.zoomRange * 100) + '%)' : 'nearest to farthest on screen'}\n` +
       `Depth of field: ${depth.dof ? 'on' : 'off'}\nSharp zone: ±${Math.round(depth.dofSharp * 100)}%\nBlur amount: ${Math.round(depth.dofBlur * 100)}%\nLens: ${Math.round(depth.dofLens * 100)}%\n` +
+      `Color boost: ${depth.colorBoost ? 'on' : 'off'}, ${Math.round(depth.colorBoostAmt * 100)}%\n` +
       `Glow: ${depth.bloom ? 'on' : 'off'}, ${Math.round(depth.bloomAmt * 100)}%\nLight rays: ${depth.rays ? 'on' : 'off'}, ${Math.round(depth.raysAmt * 100)}%`;
     dirty = true;
   }
@@ -2961,6 +2976,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     $('spotMin').value = Math.round(depth.spotMin * 100); $('spotFrame').value = Math.round(depth.spotFrame * 100);
     $('spotSizeIn').value = Math.round(depth.spotSizeIn * 100); $('spotSizeOut').value = Math.round(depth.spotSizeOut * 100);
     $('dofOn').checked = depth.dof; $('dofSharp').value = Math.round(depth.dofSharp * 100); $('dofBlur').value = Math.round(depth.dofBlur * 100); $('dofLens').value = Math.round(depth.dofLens * 100);
+    $('cbOn').checked = depth.colorBoost; $('cbAmt').value = Math.round(depth.colorBoostAmt * 100);
     $('bloomOn').checked = depth.bloom; $('bloomAmt').value = Math.round(depth.bloomAmt * 100);
     $('raysOn').checked = depth.rays; $('raysAmt').value = Math.round(depth.raysAmt * 100);
     applyDepth();
@@ -2996,6 +3012,8 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   $('dofSharp').oninput = e => { depth.dofSharp = e.target.value / 100; applyDepth(); };
   $('dofBlur').oninput = e => { depth.dofBlur = e.target.value / 100; applyDepth(); };
   $('dofLens').oninput = e => { depth.dofLens = e.target.value / 100; applyDepth(); };
+  $('cbOn').onchange = e => { depth.colorBoost = e.target.checked; applyDepth(); };
+  $('cbAmt').oninput = e => { depth.colorBoostAmt = e.target.value / 100; applyDepth(); };
   $('bloomOn').onchange = e => { depth.bloom = e.target.checked; applyDepth(); };
   $('bloomAmt').oninput = e => { depth.bloomAmt = e.target.value / 100; applyDepth(); };
   $('raysOn').onchange = e => { depth.rays = e.target.checked; applyDepth(); };
@@ -3005,13 +3023,11 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     $('tsOn').checked = tiltFx.on;
     $('tsBand').value = Math.round(tiltFx.band * 100); $('tsBandV').textContent = Math.round(tiltFx.band * 100) + '%';
     $('tsBlur').value = Math.round(tiltFx.blur * 100); $('tsBlurV').textContent = Math.round(tiltFx.blur * 100) + '%';
-    $('tsColor').value = Math.round(tiltFx.color * 100); $('tsColorV').textContent = Math.round(tiltFx.color * 100) + '%';
     dirty = true;
   }
   $('tsOn').onchange = e => { tiltFx.on = e.target.checked; applyTiltShift(); };
   $('tsBand').oninput = e => { tiltFx.band = e.target.value / 100; applyTiltShift(); };
   $('tsBlur').oninput = e => { tiltFx.blur = e.target.value / 100; applyTiltShift(); };
-  $('tsColor').oninput = e => { tiltFx.color = e.target.value / 100; applyTiltShift(); };
   applyTiltShift();
   $('dcReset').onclick = () => { Object.assign(depth, DEPTH_DEFAULTS); syncDepthInputs(); };
   $('dcCopy').onclick = async () => {
