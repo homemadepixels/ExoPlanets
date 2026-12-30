@@ -450,3 +450,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - On those pages, the text under the drawing describes the orbit as usual, then adds: "Its star's brightness was never measured, so this Goldilocks zone is an estimate based on the star's temperature." The captions under the drawing are unchanged, so all three pages still line up.
 - The ⓘ now sits halfway between the text column and the screen's right edge (24 px each side), on any phone width.
 - The ⓘ now sits 14 px from the text column and 34 px from the screen's right edge.
+- The ⓘ now sits 10 px from the text column and 38 px from the screen's right edge.
