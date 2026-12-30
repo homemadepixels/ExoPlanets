@@ -269,3 +269,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 29, 2026: Merged another session's live changes (Color boost on by default at 20%; sliders reset when moving to Planet filter or Search) into git with the ⓘ centering.
 - Dec 29, 2026: Similar planets ⓘ placed 14 px from the text column, 34 px from the screen edge.
 - Dec 29, 2026: Similar planets ⓘ placed 10 px from the text column, 38 px from the screen edge.
+- Dec 29, 2026: Merged another session's live change (the ⓘ's circle drawn at 1.25 px and its stem at about 2 px) with the 10 px / 38 px placement.
