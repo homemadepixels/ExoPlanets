@@ -2663,7 +2663,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   function closeDetails() {
     if (!pdPlanet) return;
     pdPlanet = null; pdEl.classList.remove('pd-on'); pdPages.innerHTML = '';
-    sheet.measure(); sheet.snap(pdBack);
+    sheet.measure(); sheet.snap(sheet.state);   // the explorer opens to whatever height the details sheet was at
   }
   document.getElementById('pdClose').onclick = closeDetails;
   pdFav.addEventListener('click', () => {
