@@ -464,3 +464,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - **Page 2 subtitle (Dec 30, 2026):** "Planets to Scale" sits under "Next to Earth · 2 of 3", in the same spot, size and gray as page 3's key. Page 1 has no subtitle.
 - **Closing details keeps the sheet height (Dec 30, 2026):** pressing × returns to the Explorer at whatever height the details sheet was dragged to (lowest, middle or highest). Before, it jumped back to the height the Explorer had when details opened.
 - **Same lowest height (Dec 30, 2026):** at its lowest point the planet details sheet now stops at exactly the same height as the Explorer sheet (it used its own 15%-of-screen rule before and sat 2 px lower). Checked on 393×852, 430×932 and 375×667 screens.
+- **Page dots 10 px lower (Dec 30, 2026):** the three page dots on planet details now sit 10 px lower than the line of the word "Search" in the Explorer tabs. Pages still end with room to clear them.

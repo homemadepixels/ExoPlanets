@@ -2411,9 +2411,9 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
   const GZ_X0 = 1 / Math.sqrt(GZ_HOT), GZ_X1 = 1 / Math.sqrt(GZ_COLD);   // the same, as distance (× √ star brightness)
   let pdPlanet = null, pdBack = 0, pdIndex = 0, pdSearchY = 95;
   // Dots: as far up from the bottom of the lowest sheet as "Search" sits from the bottom of the
-  // lowest explorer sheet (center to center)
+  // lowest explorer sheet (center to center), then 10 px lower
   function pdPlaceDots() {
-    const up = Math.max(8, Math.round(sheet.lowest - pdSearchY - pdSteps.offsetHeight / 2));
+    const up = Math.max(8, Math.round(sheet.lowest - pdSearchY - pdSteps.offsetHeight / 2) - 10);
     document.getElementById('pdView').style.setProperty('--pd-dots-bottom', `${up}px`);
   }
   const has = v => typeof v === 'number' && isFinite(v);
