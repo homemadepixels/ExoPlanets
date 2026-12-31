@@ -277,3 +277,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 29, 2026: Saved the six red-lined sheet pages as web page files for importing into Figma with html.to.design.
 - Dec 30, 2026: Top-aligned the details page title ("The planet · 1 of 3") with the heart and × buttons, so it sits 33 px below the top of the sheet, the same as "Exoplanets of the Milky Way".
 - Dec 30, 2026: Moved the orbit drawing's key (Orbit / Goldilocks zone) from the text below the drawing into the header on page 3, right under "Its orbit · 3 of 3", as a subtitle.
+- Dec 30, 2026: Removed the "Goldilocks Zone" label and its blue line above Earth's drawing on page 3 (the key in the header now explains the blue zone).

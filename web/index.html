@@ -308,12 +308,6 @@
   .pd-pair .pd-slot { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; }
   .pd-pair img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
   .pd-pair svg { width: 100%; height: 100%; }
-  /* "Goldilocks Zone" label over Earth's drawing: a 1 px blue line centered on Earth's circles, from
-     just under the text down into the middle of the blue band, with the text's left edge on the line.
-     Same type as "true size" under "Earth", in the zone outline's blue. Placed from the drawing's
-     on-screen position (placeHz), so it stays centered at any width. */
-  .pd-hz { position: absolute; left: 0; top: 0; width: 1px; height: 0; background: #4D8DFF; pointer-events: none; }
-  .pd-hz span { position: absolute; left: 0; bottom: 100%; white-space: nowrap; color: #4D8DFF; font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 400; }
   .pd-orb { position: relative; -webkit-user-select: none; user-select: none; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
   .pd-orb svg { width: 100%; height: 100%; min-height: 0; }
   .pd-orb-cap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; text-align: center; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
@@ -2457,18 +2451,6 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
       `<button type="button" data-step="${k}" aria-label="${t}, ${k + 1} of 3"${k === pdIndex ? ' aria-current="step"' : ''}><span class="${k === pdIndex ? 'on' : ''}"></span></button>`).join('');
   }
   const isSaved = n => savedNames.includes(n);
-  // Places each "Goldilocks Zone" label from where its drawing actually sits on screen (the drawing is
-  // scaled to fit and may be centered with a little space at the sides). The text's top sits 6 px
-  // above the drawing (in the picture area's padding), so the line runs from 12 px down to 4 px above the band's middle.
-  function placeHz() {
-    document.querySelectorAll('.pd-hz').forEach(el => {
-      const o = el.parentElement, sv = o.querySelector('svg'), m = sv && sv.getScreenCTM(), ob = o.getBoundingClientRect();
-      if (!m || !ob.width) return;
-      const x = m.e + (+el.dataset.cx) * m.a - ob.left, yb = m.f + (+el.dataset.cy) * m.d - ob.top, top = 12;
-      el.style.left = (x - 0.5).toFixed(1) + 'px'; el.style.top = top + 'px'; el.style.height = Math.max(6, yb - top - 4).toFixed(1) + 'px';   // stops 4 px short of the band's middle
-    });
-  }
-  new ResizeObserver(() => placeHz()).observe(document.getElementById('pdPages'));
   const pdFav = document.getElementById('pdFav');
   const showFav = () => { if (!pdPlanet) return; pdFav.setAttribute('aria-pressed', isSaved(pdPlanet.name)); pdFav.setAttribute('aria-label', `Save ${pdPlanet.name}`); };
   const page = (i, art, body) => `<section class="pd-page" aria-label="${PD_PAGES[i]}, ${i + 1} of 3"><div class="pd-art"><div class="pd-figure">${art}</div></div><div class="pd-body">${body}</div></section>`;
@@ -2589,7 +2571,6 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     };
     const lum = ok && has(au) ? light * au * au : null;
     // "Goldilocks Zone" label over Earth's drawing: centered on x = cx, line ending in the middle of the band
-    const hzLabel = cx => `<div class="pd-hz" data-cx="${cx}" data-cy="${(CY - (GZ_X0 + GZ_X1) / 2 * S).toFixed(1)}" aria-hidden="true"><span>Goldilocks Zone</span></div>`;
     // Two dashed lines joining the top and bottom of a dashed ring on the planet's side (radius rr)
     // to the top and bottom of Earth's orbit
     const links = rr => [-1, 1].map(sy => `<line x1="${C1}" y1="${(CY + sy * rr).toFixed(1)}" x2="${C2}" y2="${(CY + sy * S).toFixed(1)}" stroke="rgba(245,245,245,0.5)" stroke-width="1" stroke-dasharray="2 3"/>`).join('');
@@ -2616,10 +2597,10 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
       }
       const zoomed = k !== S && truePx < 28;
       art = `<div class="pd-orb" role="img" aria-label="${esc(p.name)}’s orbit and Goldilocks zone next to Earth’s. ${scaleNote}">
-        <svg viewBox="0 0 352 168" aria-hidden="true">${zoomed ? extra : behind}${system(C2, S, 1, GZ_X0, GZ_X1)}${system(C1, k, au, z0, z1)}${zoomed ? '' : extra}</svg>${hzLabel(C2)}
+        <svg viewBox="0 0 352 168" aria-hidden="true">${zoomed ? extra : behind}${system(C2, S, 1, GZ_X0, GZ_X1)}${system(C1, k, au, z0, z1)}${zoomed ? '' : extra}</svg>
         <div class="pd-orb-cap"><span>${esc(p.name)}${k === S ? '<small>true size</small>' : `<small>${truePx < 28 ? 'zoomed in' : 'shrunk'} ${howMany(truePx < 28 ? k / S : S / k)}×</small>`}</span><span>Earth<small>true size</small></span></div></div>`;
     } else {
-      art = `<div class="pd-orb" role="img" aria-label="Earth’s orbit and the Sun’s Goldilocks zone"><svg viewBox="0 0 352 168" aria-hidden="true">${system(176, S, 1, GZ_X0, GZ_X1)}</svg>${hzLabel(176)}
+      art = `<div class="pd-orb" role="img" aria-label="Earth’s orbit and the Sun’s Goldilocks zone"><svg viewBox="0 0 352 168" aria-hidden="true">${system(176, S, 1, GZ_X0, GZ_X1)}</svg>
         <div class="pd-orb-cap" style="grid-template-columns: 1fr"><span>Earth</span></div></div>`;
       if (ok) scaleNote = 'The data doesn’t have this planet’s distance from its star, so its orbit can’t be drawn to scale yet.';
     }
@@ -2656,7 +2637,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     if (opening) { pdBack = sheet.state; pdIndex = 0; }
     pdPlanet = p;
     pdPages.innerHTML = pagePlanet(p) + pageEarth(p) + pageOrbit(p);
-    showFav(); pdShowLabel(); requestAnimationFrame(placeHz);
+    showFav(); pdShowLabel();
     if (opening) {
       // How far below the sheet's top the word "Search" sits in the explorer (95 px today)
       // (worked out from the sheet's fixed parts, handle + title + the tab row, which is the first thing
