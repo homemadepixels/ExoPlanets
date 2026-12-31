@@ -459,3 +459,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - The words "Goldilocks Zone" sit on top of the line, their left edge on the line, in the same type as "true size" under "Earth" (12/18, regular), in the same blue.
 - Placed from where the drawing actually sits on screen, so it stays centered at any phone width (checked at 393 and 430 px). The label's top sits 6 px below the heart and × buttons.
 - The Goldilocks Zone line now stops 4 px sooner, 4 px above the middle of Earth's band.
+- **Orbit key moved to the header (Dec 30, 2026):** on page 3 the key (white line = Orbit, blue square = Goldilocks zone) now sits right under the title "Its orbit · 3 of 3" as a subtitle, 4 px below it, in 14 px gray text. Title and key together fit within the 44 px height of the heart and × buttons, so the header stays the same height on every page. The key only shows on page 3.

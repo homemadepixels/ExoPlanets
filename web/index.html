@@ -369,6 +369,11 @@
   .pd-track .dot { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--pd-primary); background: var(--pd-brand); transform: translate(-50%, -50%); }
   .pd-edges { margin-top: 8px; display: flex; justify-content: space-between; gap: 12px; color: var(--pd-secondary); }
   .pd-bars .pd-note { margin-top: 8px; }
+  /* Page 3: the orbit drawing's key sits in the header under the title, as a subtitle (fits inside the 44 px button height) */
+  .pd-head-text { min-width: 0; }
+  .pd-head .pd-legend { margin-top: 4px; }
+  .pd-legend[hidden] { display: none; }
+  .pd-desc + .pd-note { margin-top: 8px; }
   .pd-legend { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--pd-secondary); }
   .pd-legend span { display: flex; align-items: center; gap: 8px; }
   .pd-legend .line { width: 16px; height: 2px; border-radius: 1px; background: var(--pd-primary); }
@@ -544,7 +549,7 @@
     </div>
   </div>
   <div id="pdView" role="region" aria-label="Planet details">
-    <div class="pd-head" id="pdHead"><p class="pd-label" id="pdLabel" aria-live="polite"></p>
+    <div class="pd-head" id="pdHead"><div class="pd-head-text"><p class="pd-label" id="pdLabel" aria-live="polite"></p><div class="pd-legend" id="pdHeadLegend" hidden><span><i class="line" aria-hidden="true"></i>Orbit</span><span><i class="zone" aria-hidden="true"></i>Goldilocks zone</span></div></div>
       <div class="pd-head-btns"><button type="button" class="pd-x pd-fav" id="pdFav" aria-pressed="false" aria-label="Save this planet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15.4 4 9.5A4.5 4.5 0 0 1 12 6.7a4.5 4.5 0 0 1 8 2.8C20 15.4 12 20 12 20Z"/></svg></button>
       <button type="button" class="pd-x" id="pdClose" aria-label="Close planet details"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div>
     <div class="pd-pages" id="pdPages" tabindex="-1"></div>
@@ -2634,13 +2639,14 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
       numbers.push(fact('Star in the sky', k >= 1 ? `${r2(k)}× wider than the Sun` : `${r2(k)}× as wide as the Sun`, tone));
     }
     return page(2, art, `<p class="pd-kicker">Its orbit</p><h2 class="pd-title">${title}</h2><p class="pd-desc">${desc}</p>
-      ${ok ? `<div class="pd-legend"><span><i class="line" aria-hidden="true"></i>Orbit</span><span><i class="zone" aria-hidden="true"></i>Goldilocks zone</span></div>
+      ${ok ? `<i class="pd-legend-flag" hidden></i>
       ${scaleNote ? `<p class="pd-note">${scaleNote}</p>` : ''}
       <h3 class="pd-h2row pd-h2" style="display:block">Where each sits in its zone</h3><dl class="pd-bars">${zoneBar(esc(p.name), pos)}${zoneBar('Earth', EARTH_ZONE)}</dl>` : ''}
       ${numbers.length ? `<h3 class="pd-h2">The numbers</h3><dl class="pd-facts">${numbers.join('')}</dl>` : ''}`);
   }
 
-  function pdShowLabel() { document.getElementById('pdLabel').textContent = `${PD_PAGES[pdIndex]} · ${pdIndex + 1} of 3`; pdShowSteps(); }
+  function pdShowLabel() { document.getElementById('pdLabel').textContent = `${PD_PAGES[pdIndex]} · ${pdIndex + 1} of 3`;
+    document.getElementById('pdHeadLegend').hidden = !(pdIndex === 2 && document.querySelector('#pdPages .pd-legend-flag')); pdShowSteps(); }
   function pdGo(i, smooth = true) {
     pdIndex = Math.max(0, Math.min(2, i)); pdShowLabel();
     pdPages.scrollTo({ left: pdIndex * pdPages.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
@@ -2650,7 +2656,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     if (opening) { pdBack = sheet.state; pdIndex = 0; }
     pdPlanet = p;
     pdPages.innerHTML = pagePlanet(p) + pageEarth(p) + pageOrbit(p);
-    showFav(); requestAnimationFrame(placeHz);
+    showFav(); pdShowLabel(); requestAnimationFrame(placeHz);
     if (opening) {
       // How far below the sheet's top the word "Search" sits in the explorer (95 px today)
       // (worked out from the sheet's fixed parts, handle + title + the tab row, which is the first thing
