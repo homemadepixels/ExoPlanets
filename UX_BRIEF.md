@@ -280,3 +280,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 30, 2026: Removed the "Goldilocks Zone" label and its blue line above Earth's drawing on page 3 (the key in the header now explains the blue zone).
 - Dec 30, 2026: Added the subtitle "Planets to Scale" under "Next to Earth · 2 of 3" on page 2, matching page 3's key.
 - Dec 30, 2026: Closing planet details with × now keeps the sheet at the height the details sheet was at (lowest, middle or highest), instead of going back to the Explorer's earlier height.
+- Dec 30, 2026: The planet details sheet's lowest height now matches the Explorer sheet's lowest height exactly (before, it sat 2 px lower).

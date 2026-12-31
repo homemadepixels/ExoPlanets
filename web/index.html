@@ -1603,7 +1603,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     const el = document.getElementById('panel'), handle = document.getElementById('sheetHandle');
     const head = document.getElementById('sheetHead');
     const body = el.querySelector('.body'), views = document.getElementById('tabs');
-    let minH = 0, y = 0, state = 0;                 // state: 0 = title + tabs, 1 = 50%, 2 = 85%
+    let minH = 0, exMinH = 0, y = 0, state = 0;   // exMinH: the explorer's lowest height, reused by planet details                 // state: 0 = title + tabs, 1 = 50%, 2 = 85%
     const closedY = () => Math.max(0, el.offsetHeight - minH);
     // How far the 85%-tall sheet slides down for each resting point
     const stops = () => [closedY(), Math.min(closedY(), el.offsetHeight - innerHeight * 0.5), 0];
@@ -1614,11 +1614,11 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     };
     function measure() {
       // Lowest position shows the handle, the title row, the gap, and the view buttons
-      if (el.classList.contains('pd-on')) {   // planet details: lowest is 15% of the screen (at least the handle and its header)
-        minH = Math.max(Math.round(innerHeight * 0.15), handle.offsetHeight + document.getElementById('pdHead').offsetHeight + 8);
+      if (el.classList.contains('pd-on')) {   // planet details: same lowest height as the explorer (at least the handle and its header)
+        minH = Math.max(exMinH || Math.round(innerHeight * 0.15), handle.offsetHeight + document.getElementById('pdHead').offsetHeight + 8);
       } else {
         const bodyPad = parseFloat(getComputedStyle(body).paddingTop);
-        minH = handle.offsetHeight + head.offsetHeight + bodyPad + views.offsetHeight + 14;
+        minH = exMinH = handle.offsetHeight + head.offsetHeight + bodyPad + views.offsetHeight + 14;
       }
       document.documentElement.style.setProperty('--sheet-min', minH + 'px');
       el.classList.add('dragging'); snap(state); void el.offsetHeight; el.classList.remove('dragging');

@@ -463,3 +463,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - **Goldilocks Zone label removed (Dec 30, 2026):** the blue "Goldilocks Zone" text and line over Earth's drawing are gone. The key under the page title now explains the blue zone.
 - **Page 2 subtitle (Dec 30, 2026):** "Planets to Scale" sits under "Next to Earth · 2 of 3", in the same spot, size and gray as page 3's key. Page 1 has no subtitle.
 - **Closing details keeps the sheet height (Dec 30, 2026):** pressing × returns to the Explorer at whatever height the details sheet was dragged to (lowest, middle or highest). Before, it jumped back to the height the Explorer had when details opened.
+- **Same lowest height (Dec 30, 2026):** at its lowest point the planet details sheet now stops at exactly the same height as the Explorer sheet (it used its own 15%-of-screen rule before and sat 2 px lower). Checked on 393×852, 430×932 and 375×667 screens.
