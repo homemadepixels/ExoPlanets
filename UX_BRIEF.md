@@ -288,3 +288,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Jan 1, 2027 (trial, roll back to checkpoint 5c0060b / commit a801536 if not kept): On pages 2 and 3, the subtitle ("Planets to Scale" / the Orbit key) slides up behind the title as the page scrolls; the title has a solid black background. The header itself stays fixed.
 - Jan 1, 2027: Kept the sliding subtitles. Renamed page 2's subtitle to "Planets drawn to scale" and page 3's title to "Comparing orbits · 3 of 3".
 - Jan 1, 2027: Page 2 subtitle changed back to "Planets to scale".
+- Jan 1, 2027: Page 3 fact label "Star in the sky" renamed to "Star size in its sky" (the star's width as seen from the planet, compared to the Sun seen from Earth). Explored but not chosen: naming the planet in the label, a sentence-style value, "Its sun vs our Sun", "Standing on …", and a full-Moons comparison.

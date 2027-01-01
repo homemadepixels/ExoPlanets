@@ -2625,7 +2625,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     if (has(au) && has(r.star_size_suns)) {
       const k = r.star_size_suns / au, t = r.star_temp_k;
       const tone = !has(t) ? '' : t < 5000 ? 'redder than the Sun' : t > 6500 ? 'whiter than the Sun' : '';
-      numbers.push(fact('Star in the sky', k >= 1 ? `${r2(k)}× wider than the Sun` : `${r2(k)}× as wide as the Sun`, tone));
+      numbers.push(fact('Star size in its sky', k >= 1 ? `${r2(k)}× wider than the Sun` : `${r2(k)}× as wide as the Sun`, tone));
     }
     return page(2, art, `<p class="pd-kicker">Its orbit</p><h2 class="pd-title">${title}</h2><p class="pd-desc">${desc}</p>
       ${ok ? `<i class="pd-legend-flag" hidden></i>
