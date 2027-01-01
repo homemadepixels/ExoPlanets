@@ -285,3 +285,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Jan 1, 2027: The fourth stat tile on page 1 now shows the star's temperature as a ratio to the Sun's (for example "0.44×" over "Sun’s temperature"), matching the other three tiles. The Kelvin value stays in the star facts below.
 - Jan 1, 2027 (trial, checkpoint 5c0060b to roll back): Planet details titles now scroll with each page; only the heart and × stay fixed top-right, and content scrolls under them and under the grab handle.
 - Jan 1, 2027: Rolled back the scrolling-titles trial to checkpoint 5c0060b. The details header (title, heart and ×) stays fixed again. Not chosen: titles scrolling with the page.
+- Jan 1, 2027 (trial, roll back to checkpoint 5c0060b / commit a801536 if not kept): On pages 2 and 3, the subtitle ("Planets to Scale" / the Orbit key) slides up behind the title as the page scrolls; the title has a solid black background. The header itself stays fixed.

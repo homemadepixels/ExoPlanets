@@ -364,7 +364,12 @@
   .pd-edges { margin-top: 8px; display: flex; justify-content: space-between; gap: 12px; color: var(--pd-secondary); }
   .pd-bars .pd-note { margin-top: 8px; }
   /* Page 3: the orbit drawing's key sits in the header under the title, as a subtitle (fits inside the 44 px button height) */
-  .pd-head-text { min-width: 0; }
+  .pd-head-text { min-width: 0; position: relative; }
+  /* Subtitles slide up behind the title as the page scrolls (Jan 1, 2027): the title has a solid
+     black background, and the subtitle or key moves up by as much as the page has scrolled, up to
+     24 px, which hides it fully behind the title. The title, buttons and header stay fixed. */
+  .pd-head .pd-label { position: relative; z-index: 1; background: #0a0a0a; }
+  .pd-head .pd-sub, .pd-head .pd-legend { transform: translateY(calc(-1px * var(--pd-sub-shift, 0))); }
   .pd-head .pd-legend { margin-top: 4px; }
   /* Page 2: "Planets to Scale" in the same spot and gray as page 3's key */
   .pd-sub { margin: 4px 0 0; color: var(--pd-secondary); }
@@ -2631,7 +2636,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
 
   function pdShowLabel() { document.getElementById('pdLabel').textContent = `${PD_PAGES[pdIndex]} · ${pdIndex + 1} of 3`;
     document.getElementById('pdHeadSub').hidden = pdIndex !== 1;
-    document.getElementById('pdHeadLegend').hidden = !(pdIndex === 2 && document.querySelector('#pdPages .pd-legend-flag')); pdShowSteps(); }
+    document.getElementById('pdHeadLegend').hidden = !(pdIndex === 2 && document.querySelector('#pdPages .pd-legend-flag')); pdShowSteps(); if (typeof pdSubShift === 'function') pdSubShift(); }
   function pdGo(i, smooth = true) {
     pdIndex = Math.max(0, Math.min(2, i)); pdShowLabel();
     pdPages.scrollTo({ left: pdIndex * pdPages.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
@@ -2679,6 +2684,11 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     if (i === pdIndex) return;
     pdIndex = i; pdShowLabel();
   }, { passive: true });
+  // How far the subtitle has slid up behind the title: as far as the current page has scrolled, at most 24 px
+  function pdSubShift() {
+    const pg = pdPages.children[pdIndex];
+    document.getElementById('pdHead').style.setProperty('--pd-sub-shift', Math.min(24, Math.max(0, pg ? pg.scrollTop : 0)));
+  }
   // Every page you swipe to starts at its top: the pages you're not on are kept at the top while you
   // scroll, and the page you left goes back to its top once the swipe has finished
   let pdSettle = 0;
@@ -2690,7 +2700,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
       pdSettle = setTimeout(() => { if (Math.abs(pdPages.scrollLeft - pdIndex * pdPages.clientWidth) < 2) pdTopOthers(); }, 150);
       return;
     }
-    if (pdPages.children[pdIndex] === t) pdTopOthers();
+    if (pdPages.children[pdIndex] === t) { pdTopOthers(); pdSubShift(); }
   }, { capture: true, passive: true });
   pdSteps.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) pdGo(+b.dataset.step); });
   pdEl.addEventListener('keydown', e => {
