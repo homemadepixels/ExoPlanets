@@ -289,3 +289,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Jan 1, 2027: Kept the sliding subtitles. Renamed page 2's subtitle to "Planets drawn to scale" and page 3's title to "Comparing orbits · 3 of 3".
 - Jan 1, 2027: Page 2 subtitle changed back to "Planets to scale".
 - Jan 1, 2027: Page 3 fact label "Star in the sky" renamed to "Star size in its sky" (the star's width as seen from the planet, compared to the Sun seen from Earth). Explored but not chosen: naming the planet in the label, a sentence-style value, "Its sun vs our Sun", "Standing on …", and a full-Moons comparison.
+- Jan 1, 2027: "Star size in its sky" value now reads "…× larger than the Sun" (was "wider").

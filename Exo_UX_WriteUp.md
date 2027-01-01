@@ -472,3 +472,4 @@ Each slider has a name and value on one row, then the slider, then a short muted
 - **Sliding subtitles kept; new wording (Jan 1, 2027):** page 2's subtitle is now "Planets drawn to scale", and page 3's title is now "Comparing orbits · 3 of 3" (the small "Its orbit" label above the page's heading is unchanged).
 - **Page 2 subtitle (Jan 1, 2027):** back to "Planets to scale" (lowercase "scale").
 - **"Star size in its sky" (Jan 1, 2027):** the page 3 fact once called "Star in the sky" now has a label that makes clear it's the star's size as seen from the planet. The value ("3× wider than the Sun") and the color line underneath are unchanged.
+- **"larger" instead of "wider" (Jan 1, 2027):** the "Star size in its sky" value reads "3× larger than the Sun". Stars that look smaller than the Sun still read "0.5× as wide as the Sun".
