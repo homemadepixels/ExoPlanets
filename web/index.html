@@ -2469,7 +2469,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     const noun = has(s) ? (s <= 1.6 ? 'A rocky world' : s <= 8 ? 'A gas-wrapped world' : 'A gas giant') : 'A world';
     const line = [has(s) ? `${noun} ${sizePhrase(s)}` : '', zonePhrase(light)].filter(Boolean).join(', ');
     const tiles = [[has(s) ? times(s) : '—', 'Earth’s size'], [has(light) ? times(light) : '—', 'Earth’s starlight'],
-      [has(g) ? times(g) : '—', 'Earth’s gravity'], [has(r.star_temp_k) ? `${Math.round(r.star_temp_k).toLocaleString()} K` : '—', 'Star temperature']];
+      [has(g) ? times(g) : '—', 'Earth’s gravity'], [has(r.star_temp_k) ? times(r.star_temp_k / SUN_K) : '—', 'Sun’s temperature']];
     const planet = [
       has(m) && fact('Weight (mass)', `${sci(m * EARTH_KG)} kg`, `${times(m)} Earth`),
       has(m) && has(s) && fact('Density', `${(m / s ** 3 * EARTH_DENSITY).toFixed(1)} g/cm³`, `${times(m / s ** 3)} Earth`),

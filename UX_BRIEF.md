@@ -282,3 +282,4 @@ Shared by all three: the filter sheet from option 3 gains a "Saved planets only"
 - Dec 30, 2026: Closing planet details with × now keeps the sheet at the height the details sheet was at (lowest, middle or highest), instead of going back to the Explorer's earlier height.
 - Dec 30, 2026: The planet details sheet's lowest height now matches the Explorer sheet's lowest height exactly (before, it sat 2 px lower).
 - Dec 30, 2026: Moved the planet details page dots 10 px lower (they no longer line up with "Search" in the Explorer).
+- Jan 1, 2027: The fourth stat tile on page 1 now shows the star's temperature as a ratio to the Sun's (for example "0.44×" over "Sun’s temperature"), matching the other three tiles. The Kelvin value stays in the star facts below.
