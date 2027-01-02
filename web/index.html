@@ -139,6 +139,10 @@
   .sp-chart { position: relative; height: 0; padding-bottom: 24.16%; border-radius: 9px;
     background: var(--chart-bg); overflow: hidden; }
   .sp-chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Chart labels (Jan 1, 2027): a title naming the planet, a row pointing at the two corners, and
+     "↑ heavier" / "bigger →" inside the chart's top-left and bottom-right corners */
+  .sp-corners { display: flex; justify-content: space-between; margin: -4px 0 6px; font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--muted); }
+  .sp-chart small.sp-br { left: auto; top: auto; right: 8px; bottom: 4px; }
   .sp-chart small { position: absolute; left: 8px; top: 4px; font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--muted); pointer-events: none; }
   .sp-label { position: relative; height: 20px; margin-top: 8px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; color: var(--label-accent); }
   .sp-label span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
@@ -533,8 +537,9 @@
       <div class="sp-car" id="spCar" aria-label="Solar system planets"></div>
       <div class="sp-swipe" id="spSwipe">
         <h2 class="sp-title" id="spTitle" aria-live="polite"></h2>
-        <div class="sp-chart-head"><span>Every exoplanet by size &amp; mass</span><span>smaller → bigger</span></div>
-        <div class="sp-chart"><canvas id="spChart" role="img"></canvas><small>↑ heavier</small></div>
+        <div class="sp-chart-head"><span id="spChartTitle">Where Earth sits among every exoplanet</span></div>
+        <div class="sp-corners" aria-hidden="true"><span>↙ small &amp; light</span><span>big &amp; heavy ↗</span></div>
+        <div class="sp-chart"><canvas id="spChart" role="img"></canvas><small>↑ heavier</small><small class="sp-br">bigger →</small></div>
         <div class="sp-label"><span id="spLabel"></span></div>
         <div class="sp-count" id="spCount"></div>
         <p class="sp-body" id="spBody"></p>
@@ -1055,6 +1060,7 @@ import { CopyShader } from './vendor/three/shaders/CopyShader.js';
     const pl = SOLAR[spIndex];
     spItems.forEach((it, i) => { const on = i === spIndex; it.classList.toggle('on', on); it.setAttribute('aria-current', String(on)); it.tabIndex = on ? 0 : -1; });
     document.getElementById('spTitle').textContent = pl.name;
+    document.getElementById('spChartTitle').textContent = `Where ${pl.name} sits among every exoplanet`;
     document.getElementById('spBody').textContent = pl.text || '';
     drawSimilarChart(pl);
     document.getElementById('slPanel').style.minHeight = '';
